@@ -1,0 +1,11 @@
+[package]
+name = "vastu-mesh"
+description = "Shared mesh, material and scene types for Vastu (the contract between crates)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+serde = { workspace = true }
