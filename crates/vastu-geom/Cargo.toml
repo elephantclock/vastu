@@ -1,0 +1,18 @@
+[package]
+name = "vastu-geom"
+description = "Deterministic solid construction and mesh utilities for Vastu"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+vastu-mesh = { path = "../vastu-mesh" }
+glam = "0.30"
+geo = { version = "0.31", default-features = false, features = ["earcutr"] }
+rstar = "0.12"
+thiserror = "2"
+
+[dev-dependencies]
+proptest = { version = "1.9", default-features = false, features = ["std"] }
