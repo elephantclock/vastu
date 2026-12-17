@@ -1,0 +1,7 @@
+world.name = "bad"
+look = {sun_azimuth=10}
+path = [{id="Bad", points=[[0,0]]}]
+structure = [{id="house", kind="box", size=[1,2,3], array={count=2},
+  openings=[{kind="rect", face="roof", width=1, z0=nan, spring=1, depth=[-1,1]}]}]
+scatter = [{id="trees", species="oak", spacing=1, height=[1,2]}]
+checks.image = {cameras=["north"], refs="refs/approved", max_diff=0.02}

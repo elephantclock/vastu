@@ -1,0 +1,4 @@
+world.name = "bad"
+scatter = [{id="row", species="oak", along=["p"], spacing=1, height=[1,2]}]
+structure = [{id="g", kind="group", children=["s"]}]
+checks.bounds.tower = {top=1,tol=1}

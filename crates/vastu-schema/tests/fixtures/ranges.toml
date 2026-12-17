@@ -1,0 +1,8 @@
+world.name = "bad"
+[[structure]]
+id = "cube"
+kind = "box"
+size = [-1,2,3]
+openings = [{kind="rect", face="all", width=0, z0=0, spring=1, depth=[-1,1]}]
+[checks.bounds.cube]
+tol = 0
