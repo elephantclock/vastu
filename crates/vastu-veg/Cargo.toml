@@ -1,0 +1,13 @@
+[package]
+name = "vastu-veg"
+description = "Deterministic tree meshes and vegetation scatter for Vastu"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+glam = "0.30"
+thiserror = "2"
+vastu-mesh = { path = "../vastu-mesh" }
