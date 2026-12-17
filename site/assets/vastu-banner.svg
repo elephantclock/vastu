@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 320" role="img" aria-labelledby="t d">
+  <title id="t">Vastu</title>
+  <desc id="d">Describe a place. Walk through it in seconds. Exact to the centimetre.</desc>
+  <rect width="1200" height="320" fill="#2D3628"/>
+  <circle cx="1080" cy="40" r="150" fill="#000" opacity="0.10"/>
+  <circle cx="110" cy="300" r="120" fill="#000" opacity="0.10"/>
+  <!-- emblem: pointed arch under an onion dome -->
+  <g transform="translate(90,70)" fill="none" stroke="#C29B40" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M30 170 L30 105 A60 60 0 0 1 90 47 A60 60 0 0 1 150 105 L150 170"/>
+    <path d="M60 170 L60 115 A30 30 0 0 1 90 85 A30 30 0 0 1 120 115 L120 170"/>
+    <path d="M55 47 C55 10 90 0 90 -20 C90 0 125 10 125 47 Z" fill="#C29B40" fill-opacity="0.15"/>
+    <line x1="90" y1="-20" x2="90" y2="-38"/>
+    <line x1="10" y1="170" x2="170" y2="170"/>
+  </g>
+  <rect x="300" y="88" width="60" height="5" rx="2.5" fill="#C29B40"/>
+  <text x="300" y="168" font-family="Helvetica, Arial, sans-serif" font-size="78" font-weight="700" fill="#FFFFFF">Vastu</text>
+  <text x="300" y="214" font-family="Helvetica, Arial, sans-serif" font-size="26" fill="#E8DCC6">Describe a place. <tspan fill="#C29B40" font-weight="700">Walk through it in seconds.</tspan></text>
+  <text x="300" y="252" font-family="Helvetica, Arial, sans-serif" font-size="20" fill="#E8DCC6" opacity="0.85">The pure-Rust world compiler for AI agents · built with Mestri, the builder agent</text>
+  <text x="1170" y="300" text-anchor="end" font-family="Helvetica, Arial, sans-serif" font-size="15" fill="#C29B40">elephantclock.ae</text>
+</svg>

@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Vastu: describe a place, walk through it in seconds</title>
+  <meta name="description" content="Vastu is an open-source, pure-Rust world compiler built for AI agents. Describe a place in text; get a verified, walkable 3D world. Build it with us using your AI agent.">
+  <meta property="og:title" content="Vastu: the world compiler for AI agents">
+  <meta property="og:description" content="Describe a place in text. Get a verified, walkable 3D world. Open source, pure Rust, built together.">
+  <meta property="og:image" content="assets/taj-prototype.jpg">
+  <link rel="icon" href="assets/vastu-mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="top">
+  <nav aria-label="Primary">
+    <a class="brand" href="./"><img src="assets/vastu-mark.svg" alt="" width="28" height="28"> Vastu</a>
+    <ul>
+      <li><a href="#how">How it works</a></li>
+      <li><a href="#roadmap">Roadmap</a></li>
+      <li><a href="#join">Build with us</a></li>
+      <li><a class="gh" href="https://github.com/elephantclock/vastu">GitHub</a></li>
+    </ul>
+  </nav>
+</header>
+
+<main id="main">
+  <section class="hero" aria-labelledby="hero-title">
+    <div class="hero-text">
+      <h1 id="hero-title">Describe a place.<br>Walk through it in seconds.</h1>
+      <p class="lede">Vastu is an open-source world compiler written entirely in Rust and built for AI agents. A text file goes in; a verified, beautiful, walkable 3D world comes out, exact to the centimetre.</p>
+      <p class="actions">
+        <a class="btn primary" href="https://github.com/elephantclock/vastu/issues?q=is%3Aopen+label%3Aagent-ready">Pick an agent-ready task</a>
+        <a class="btn" href="https://github.com/elephantclock/vastu/blob/main/docs/DESIGN.md">Read the design</a>
+      </p>
+    </div>
+
+    <div class="compile" role="group" aria-label="A world description and the world it produces">
+      <figure class="source">
+        <figcaption>world.toml</figcaption>
+<pre><code><span class="k">[world]</span>
+name  = <span class="s">"taj"</span>
+look  = <span class="s">"golden_hour"</span>
+
+<span class="k">[[structure]]</span>
+id         = <span class="s">"dome"</span>
+kind       = <span class="s">"lathe"</span>
+profile    = <span class="s">"onion"</span>
+height     = <span class="n">24</span>      <span class="c"># metres</span>
+max_radius = <span class="n">14.9</span>
+
+<span class="k">[[scatter]]</span>
+species = <span class="s">"cypress"</span>
+along   = [<span class="s">"canal_north"</span>]
+spacing = <span class="n">9</span>
+
+<span class="k">[checks]</span>
+bounds = { finial = { top = <span class="n">73.0</span>, tol = <span class="n">0.01</span> } }</code></pre>
+      </figure>
+      <figure class="result">
+        <video id="clip" src="assets/taj-clip.mp4" poster="assets/taj-prototype.jpg" muted loop playsinline preload="metadata" aria-label="Drone fly-through of the prototype Taj Mahal"></video>
+        <figcaption>R&amp;D prototype render (Unreal Engine). Vastu's own renderer arrives in milestone M3.</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section class="why" aria-labelledby="why-title">
+    <h2 id="why-title">Engines were built for people clicking. Agents need something else.</h2>
+    <p class="intro">Building a Taj Mahal prototype with agents in Blender and Unreal, we hit every wall: booleans that failed silently, errors with no message, async-only tools, and no way to prove the result was right. Vastu answers each one.</p>
+    <dl class="contrast">
+      <div><dt>Text an agent can read and diff</dt><dd>One <code>world.toml</code>, with a JSON Schema the agent can ask for.</dd></div>
+      <div><dt>Feedback it can trust</dt><dd>Deterministic, cached builds. Every command prints JSON.</dd></div>
+      <div><dt>Errors it can fix</dt><dd>A code, the exact line, and a ready-to-apply JSON Patch.</dd></div>
+      <div><dt>Proof instead of promises</dt><dd>Dimension checks, budgets, and image regression against frames a human approved.</dd></div>
+      <div><dt>Results people want to share</dt><dd>Beautiful defaults, live preview, a build timelapse, and one offline file for any phone.</dd></div>
+    </dl>
+  </section>
+
+  <section class="how" id="how" aria-labelledby="how-title">
+    <h2 id="how-title">Vastu is the tool. Mestri is the builder.</h2>
+    <p class="intro"><strong>Vastu</strong> (Sanskrit: the science of building places) is deterministic, pure Rust, with no AI inside. <strong>Mestri</strong> (the master mason) is the guide any AI coding agent follows to build worlds with it.</p>
+    <ol class="loop">
+      <li><h3>Clarify</h3><p>Purpose, scale, real references, time of day.</p></li>
+      <li><h3>Describe</h3><p>Write or edit <code>world.toml</code>.</p></li>
+      <li><h3>Build</h3><p><code>vastu build</code> compiles only what changed.</p></li>
+      <li><h3>Check</h3><p><code>vastu check</code> measures everything and suggests fixes.</p></li>
+      <li><h3>Look</h3><p><code>vastu preview</code> renders a contact sheet to inspect.</p></li>
+      <li><h3>Share</h3><p><code>vastu share</code> writes one offline file; <code>export</code> goes to Unreal, Godot or Blender.</p></li>
+    </ol>
+  </section>
+
+  <section class="proto" aria-labelledby="proto-title">
+    <h2 id="proto-title">Where the design came from</h2>
+    <p class="intro">These come from our R&amp;D prototype, not from Vastu itself (yet). They set the quality bar, and every bug we hit making them became a design rule.</p>
+    <figure class="wide"><img src="assets/taj-flythrough.jpg" alt="Six frames from a drone fly-through of a Taj Mahal prototype: canal approach, facade, dome close-up and aerial garden view" loading="lazy" width="1600" height="604"><figcaption>Fly-through frames: geometry generated in Unreal, golden-hour light, procedural trees.</figcaption></figure>
+    <figure class="wide"><img src="assets/materials.jpg" alt="Close-up comparison of the mausoleum facade before and after locally generated marble and inlay materials" loading="lazy" width="1400" height="533"><figcaption>Surfaces: scanned materials (left) and locally generated, upscaled marble and inlay (right). Geometry stays exact.</figcaption></figure>
+  </section>
+
+  <section class="roadmap" id="roadmap" aria-labelledby="roadmap-title">
+    <h2 id="roadmap-title">Roadmap to the first lovable release</h2>
+    <p class="intro">About 8–10 weeks if enough of us build in parallel. Live status is on the <a href="https://github.com/elephantclock/vastu/projects">project board</a>.</p>
+    <ol class="milestones">
+      <li class="now"><span class="m">M0</span><div><h3>Skeleton</h3><p>Workspace, CI, pure-Rust gate, <code>schema</code> / <code>validate</code> / <code>doctor</code>.</p><span class="state">In progress</span></div></li>
+      <li><span class="m">M1</span><div><h3>Geometry and builds</h3><p>Arches, domes, towers, robust booleans, cached build graph, glTF export.</p></div></li>
+      <li><span class="m">M2</span><div><h3>Terrain, water, trees</h3><p>Heightfields, rivers, procedural trees that keep their leaves at every distance.</p></div></li>
+      <li><span class="m">M3</span><div><h3>Renderer and preview</h3><p>wgpu lighting, shadows, sky and water; image regression.</p></div></li>
+      <li><span class="m">M4</span><div><h3>Viewer and sharing</h3><p>Browser walkthrough, live reload under a second, one-file sharing.</p></div></li>
+      <li><span class="m">M5</span><div><h3>Lovable polish</h3><p>Look presets, templates, build timelapse, the Mestri guide.</p></div></li>
+      <li><span class="m">M6</span><div><h3>Hardening</h3><p>The Taj Mahal acceptance world passes every check.</p></div></li>
+    </ol>
+    <p class="later">After that: exact CAD, cities, quality tiers for phones, a live runtime, a game layer and multiplayer worlds. <a href="https://github.com/elephantclock/vastu/blob/main/docs/ROADMAP.md">Full roadmap</a></p>
+  </section>
+
+  <section class="join" id="join" aria-labelledby="join-title">
+    <h2 id="join-title">Build it with us, using the AI agent you already have</h2>
+    <p class="intro">Every task is sized for one agent session, with clear acceptance tests. Free tiers and local models are welcome; a human reviews every merge.</p>
+    <ol class="steps">
+      <li><h3>Pick a task</h3><p>Choose an issue labelled <a href="https://github.com/elephantclock/vastu/issues?q=is%3Aopen+label%3Aagent-ready"><code>agent-ready</code></a> and comment that you're on it.</p></li>
+      <li><h3>Brief your agent</h3><p>Point it at <a href="https://github.com/elephantclock/vastu/blob/main/AGENTS.md"><code>AGENTS.md</code></a>: the rules, commands and definition of done.</p></li>
+      <li><h3>Open a pull request</h3><p>Tests pass, the pure-Rust gate passes, and you note which agent helped.</p></li>
+    </ol>
+    <p class="also">Not writing code? Test on hardware we don't have, write worlds that break things, or critique the look. Say hello in <a href="https://github.com/elephantclock/vastu/discussions">Discussions</a>.</p>
+  </section>
+
+  <section class="story" aria-labelledby="story-title">
+    <div class="story-inner">
+      <h2 id="story-title">Built the way the Elephant Clock was built</h2>
+      <p>In the 12th century, Ismail al-Jazari designed the Elephant Clock from ideas that came from Greek, Indian, Persian, African, Egyptian and Chinese makers. It worked because many traditions fit together precisely.</p>
+      <p>Vastu takes the same view: open, exact, and made by many people, now each working alongside their own AI agents. <a href="https://elephantclock.ae">ElephantClock</a>, an AI technology company in Abu Dhabi, stewards the project.</p>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <p>Vastu is free and open source under MIT or Apache-2.0.</p>
+  <p><a href="https://github.com/elephantclock/vastu">Source</a> <a href="https://github.com/elephantclock/vastu/blob/main/CODE_OF_CONDUCT.md">Code of conduct</a> <a href="https://elephantclock.ae">elephantclock.ae</a></p>
+</footer>
+
+<script>
+  // Play the fly-through only if the visitor hasn't asked for reduced motion.
+  const v = document.getElementById('clip');
+  if (v && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    v.play().catch(() => {});
+  } else if (v) { v.controls = true; }
+</script>
+</body>
+</html>

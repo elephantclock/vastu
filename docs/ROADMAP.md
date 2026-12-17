@@ -1,0 +1,29 @@
+# Vastu roadmap
+
+Live tracking: the **GitHub Project board** (status per task), **milestones** (M0–M6) and **labels** (`ws:*`, `agent-ready`, …).
+This file is the plan; the board is the truth for status.
+
+## Minimum Lovable Product (≈ 8–10 weeks with a parallel agent swarm)
+
+| Milestone | Goal | Exit criteria |
+|---|---|---|
+| **M0 Skeleton** | Workspace, CI, pure-Rust gate, report types, error codes, `schema`/`validate`/`doctor` | CI green on macOS/Linux/Windows; `vastu doctor --json` works |
+| **M1 Geometry + build** | Primitives, lathe/prism/sweep, arches + openings, robust booleans, build graph + cache, glTF export | Taj structures match bounds within ±1 cm; booleans watertight; no silent failures |
+| **M2 Terrain, water, vegetation** | Heightfields, pads, rivers, auto-materials, procedural trees + impostors, scatter | Budgets met; trees keep leaves at all LODs |
+| **M3 Renderer + preview** | wgpu PBR, shadows, sky, fog, water, foliage, headless capture, image regression | Reference frames approved for the Taj |
+| **M4 Viewer, live reload, share** | WASM viewer (WebGPU + WebGL2), measure tool, `watch` under 1 s, `share` HTML ≤ 60 MB | Runs on desktop + one iOS + one Android phone |
+| **M5 Lovable polish** | Look presets, 3 templates, `replay` (rav1e), `explain`, **Mestri** guide + subagent | Mestri builds each template from a one-line request to green |
+| **M6 Hardening** | Known-bad fixtures, cross-OS determinism, perf budgets, Unreal adapter, launch demo | MLP acceptance (DESIGN §15) passes |
+
+## After the MLP
+1. **Architecture+:** pure-Rust exact CAD (B-rep), fillets, STEP, facade grammars, dimensioned drawings.
+2. **Cities and worlds:** roads, parcels, building generators, streaming, navigation.
+3. **Quality tiers everywhere:** device probe, automatic tiers, pure-Rust ETC2/ASTC encoders.
+4. **Optional AI plugins:** materials, upscaling, paired visual QA (never structural).
+5. **Live runtime:** walk/fly, physics, JSON-RPC control surface, record/replay.
+6. **Game layer:** sandboxed WASM gameplay scripts, characters, save/load, packaged builds.
+7. **Multiplayer + platform:** visit-together links → authoritative servers → publishing (private beta).
+8. **High-end rendering:** virtual geometry, ray-traced GI, cinematic output.
+
+## Research tracks (pure-Rust gaps)
+ETC2/ASTC texture encoders · Zstd/Basis encoders · B-rep booleans with tangent faces · a Luau-compatible VM in Rust · AV1 replay pipeline (rav1e).

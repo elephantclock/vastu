@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Questions & ideas (Discussions)
+    url: https://github.com/elephantclock/vastu/discussions
+    about: Ask, share worlds, discuss design
+  - name: Security vulnerability
+    url: https://github.com/elephantclock/vastu/security/advisories/new
+    about: Report privately

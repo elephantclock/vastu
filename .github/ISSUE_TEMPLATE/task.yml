@@ -1,0 +1,39 @@
+name: Task (agent-ready)
+description: A scoped unit of work that one contributor + their AI agent can finish in one PR
+title: "[ws?] "
+labels: ["type:task", "status:triage"]
+body:
+  - type: dropdown
+    id: workstream
+    attributes:
+      label: Workstream
+      options: [WS1 schema+CLI, WS2 geometry core, WS3 booleans+architecture, WS4 terrain+water, WS5 vegetation, WS6 renderer, WS7 viewer+serve+share, WS8 verify+export, infra/CI, docs, research]
+    validations: { required: true }
+  - type: dropdown
+    id: milestone
+    attributes:
+      label: Milestone
+      options: [M0, M1, M2, M3, M4, M5, M6, post-MLP]
+    validations: { required: true }
+  - type: textarea
+    id: context
+    attributes:
+      label: Context
+      description: Why this matters; links to DESIGN.md sections
+    validations: { required: true }
+  - type: textarea
+    id: scope
+    attributes:
+      label: Scope (files/crates to touch, out of scope)
+    validations: { required: true }
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria (testable)
+      placeholder: "- [ ] ...\n- [ ] tests: ..."
+    validations: { required: true }
+  - type: textarea
+    id: depends
+    attributes:
+      label: Depends on
+      placeholder: "#12, #15"
