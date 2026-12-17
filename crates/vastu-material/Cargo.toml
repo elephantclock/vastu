@@ -1,0 +1,17 @@
+[package]
+name = "vastu-material"
+description = "Material library, solar lighting and procedural ornaments for Vastu"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+vastu-mesh = { path = "../vastu-mesh" }
+thiserror = "2.0"
+image = { version = "0.25", default-features = false, features = ["png"] }
+tiny-skia = { version = "0.11", default-features = false, features = ["std"] }
+
+[dev-dependencies]
+serde_json = "1.0"
