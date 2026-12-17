@@ -1,0 +1,38 @@
+# Appendix A with inline structures, concrete kiosk dimensions and an extruded hall.
+world = {name="taj", units="m", seed=42, look="golden_hour", origin={lat=27.1751, lon=78.0421}}
+look = {date="2026-03-21", time="17:30"}
+path = [
+  {id="yamuna", points=[[-1200,260],[-400,320],[400,250],[1200,300]]},
+  {id="canal_north", points=[[0,-55],[0,-165]]}, {id="canal_south", points=[[0,-190],[0,-330]]},
+]
+structure = [
+  {id="chhatri", kind="kiosk", columns=8, radius=3.7, height=4.4, dome="onion", dome_height=6.3, finial="gold"},
+  {id="plinth", kind="box", size=[95.5,95.5,7], material="white_marble", openings=[
+    {kind="pointed_arch", face="all", array={count=21, spacing=4.2}, width=2.6, z0=1.6, spring=4.4, depth=[-1,0.45]}]},
+  {id="mausoleum", kind="prism", position=[0,0,7], direction=[0,0,1], depth=26, material="white_marble",
+    outline=[[-16.5,-28.5],[16.5,-28.5],[28.5,-16.5],[28.5,16.5],[16.5,28.5],[-16.5,28.5],[-28.5,16.5],[-28.5,-16.5]],
+    openings=[
+      {id="iwan", kind="pointed_arch", face="cardinal", width=16, z0=8, spring=22, depth=[-2,5],
+       frame_steps=[{width=17.4,depth=0.25},{width=16.7,depth=0.48}], hood={radius=6.6,center_depth=3}},
+      {id="side_alcoves", kind="pointed_arch", face="cardinal", offsets=[-14.3,14.3], levels=[0,11],
+       width=3.6, z0=9, spring=17, depth=[-1,2.2], hood={}}],
+    bands=[{id="calligraphy", around="iwan", width=1.25, text_file="inscriptions/south.txt", font="fonts/thuluth.ttf"}],
+    panels=[{id="spandrels", above="iwan", material="pietra_dura"}]},
+  {id="dome", kind="lathe", profile="onion", base=[0,0,40], height=24, max_radius=14.9, material="white_marble"},
+  {id="finial", kind="lathe", profile=[[0,0],[0.7,0],[0,9]], base=[0,0,64], material="gold"},
+  {id="minaret_ne", kind="tower", position=[43,43,7], base_radius=3.1, top_radius=2.35, height=32,
+   balconies=[16,27,39], cap={use="chhatri", s=0.62}, mirror=["x","y"]},
+]
+scatter = [{id="cypress_rows", species="cypress", along=["canal_north","canal_south"], both_sides=true, offset=13.5, spacing=9, height=[9.5,11]}]
+camera = [{id="front", position=[0,-199,2.9], target=[0,0,35]}, {id="aerial", position=[235,-330,165], target=[0,-80,0]}]
+[terrain]
+size = [3000,3000]
+resolution = 2.0
+base_height = -0.05
+pads = [{id="complex_pad", polygon=[[-152,-376],[152,-376],[152,56],[-152,56]], falloff=300}]
+river = {path="yamuna", width=300, depth=4.5, bank=50, water_level=-1.5}
+[checks]
+bounds = {finial={top=73.0,tol=0.01}, plinth={size_xy=[95.5,95.5],tol=0.01}, mausoleum={half_width=29.1,tol=0.01}}
+budget = {triangles=3_000_000, memory_mb=2000, build_seconds=60, share_mb=60}
+image = {cameras=["front","aerial"], refs="refs/approved", max_diff=0.02}
+assert = ["watertight(mausoleum)", "watertight(plinth)", "distance(minaret_ne, minaret_sw) == 121.62 +- 0.01"]

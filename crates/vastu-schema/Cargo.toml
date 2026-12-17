@@ -1,0 +1,15 @@
+[package]
+name = "vastu-schema"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+schemars = "1.2"
+strsim = "0.11"
+thiserror = "2"
+toml = { version = "1.2", default-features = false, features = ["std", "parse", "serde", "preserve_order"] }
+vastu-core = { path = "../vastu-core" }
