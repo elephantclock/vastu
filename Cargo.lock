@@ -546,6 +546,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "vastu-veg"
+version = "0.0.1"
+dependencies = [
+ "glam",
+ "thiserror",
+ "vastu-mesh",
+]
+
+[[package]]
 name = "windows-link"
 version = "0.101.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
