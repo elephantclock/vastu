@@ -1,0 +1,17 @@
+[package]
+name = "vastu-export"
+description = "Deterministic glTF 2.0 binary export for Vastu scenes"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+vastu-mesh = { path = "../vastu-mesh" }
+glam = "0.30"
+serde_json = "1"
+thiserror = "2"
+
+[dev-dependencies]
+gltf = { version = "1.4", default-features = false, features = ["utils", "names", "extras", "extensions"] }
