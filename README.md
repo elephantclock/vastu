@@ -6,7 +6,7 @@
   <a href="https://elephantclock.github.io/vastu/"><b>Website</b></a> ·
   <a href="docs/DESIGN.md"><b>Design</b></a> ·
   <a href="docs/ROADMAP.md"><b>Roadmap</b></a> ·
-  <a href="https://github.com/elephantclock/vastu/projects"><b>Project board</b></a> ·
+  <a href="https://github.com/users/elephantclock/projects/1"><b>Project board</b></a> ·
   <a href="CONTRIBUTING.md"><b>Build with us</b></a> ·
   <a href="https://github.com/elephantclock/vastu/discussions"><b>Discussions</b></a>
 </p>
@@ -62,7 +62,7 @@ Vastu is the opposite by design:
 | M5 | Look presets, templates, replay, **Mestri** | ⚪ planned |
 | M6 | Hardening + the Taj Mahal acceptance world | ⚪ planned |
 
-Live status: **[project board](https://github.com/elephantclock/vastu/projects)** · plan: **[ROADMAP](docs/ROADMAP.md)**.
+Live status: **[project board](https://github.com/users/elephantclock/projects/1)** · plan: **[ROADMAP](docs/ROADMAP.md)**.
 
 ## Principles
 
