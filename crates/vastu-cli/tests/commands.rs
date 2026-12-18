@@ -42,3 +42,72 @@ fn default_path_and_malformed_arguments() {
     let doc: Value = serde_json::from_slice(&out.stdout).unwrap();
     assert_eq!(doc["diagnostics"][0]["code"], "E-SCHEMA-016");
 }
+
+#[test]
+fn build_and_export_use_the_world_root_and_json_contract() {
+    use std::fs;
+    let dir = std::env::temp_dir().join(format!("vastu-cli-build-{}", std::process::id()));
+    fs::create_dir_all(dir.join("garden")).unwrap();
+    let world = dir.join("garden/world.toml");
+    let source = "world.name='garden'\n[[structure]]\nid='base'\nkind='box'\nsize=[3,4,5]";
+    fs::write(&world, source).unwrap();
+    let invoke = |verb: &str, args: &[&str], status: i32| {
+        let out = Command::new(env!("CARGO_BIN_EXE_vastu"))
+            .current_dir(&dir)
+            .args([verb, "--world", "garden/world.toml"])
+            .args(args)
+            .output()
+            .unwrap();
+        let doc: Value = serde_json::from_slice(&out.stdout).unwrap();
+        assert_eq!(out.status.code(), Some(status), "{doc}");
+        assert_eq!(doc["schema_version"], 1);
+        assert_eq!(doc["command"], verb);
+        assert_eq!(doc["ok"], status == 0);
+        doc
+    };
+    let cold = invoke("build", &["--jobs", "1", "--profile"], 0);
+    assert_eq!(cold["totals"]["cached"], 0);
+    assert!(cold["timing_ms"]["nodes"]["base"].is_number());
+    let warm = invoke("build", &["--jobs", "8"], 0);
+    assert!(warm["timing_ms"].get("nodes").is_none());
+    assert_eq!(warm["totals"]["built"], 0);
+    assert_eq!(cold["output_hash"], warm["output_hash"]);
+    let exported = invoke(
+        "export",
+        &["--format", "glb", "--out", "deliver/garden.glb"],
+        0,
+    );
+    assert_eq!(exported["totals"]["built"], 0);
+    let path = dir.join(exported["path"].as_str().unwrap());
+    assert_eq!(path, dir.join("garden/deliver/garden.glb"));
+    let bytes = fs::read(path).unwrap();
+    assert_eq!(exported["bytes"], bytes.len());
+    assert_eq!(&bytes[..4], b"glTF");
+    assert_eq!(invoke("export", &[], 0)["bytes"], bytes.len());
+    assert_eq!(
+        invoke("build", &["--only", "base"], 0)["totals"]["nodes"],
+        2
+    );
+    invoke("build", &["--only", "absent"], 2);
+    invoke("build", &["--jobs", "0"], 2);
+    invoke("build", &["--jobs", "invalid"], 2);
+    invoke("export", &["--format", "fbx"], 2);
+    invoke("export", &["--out", "deliver"], 4);
+    fs::write(&world, "world.unknown=5").unwrap();
+    invoke("build", &[], 2);
+    fs::write(&world, "include=['tower.toml']\nworld.name='garden'").unwrap();
+    fs::write(
+        dir.join("garden/tower.toml"),
+        "[[structure]]\nid='minaret'\nkind='tower'\nheight=10\nbase_radius=2\ntop_radius=1",
+    )
+    .unwrap();
+    let failed = invoke("export", &["--out", "broken.glb"], 3);
+    assert!(!dir.join("garden/broken.glb").exists());
+    let diagnostic = &failed["diagnostics"][0];
+    assert_eq!(diagnostic["code"], "E-BUILD-001");
+    assert_eq!(diagnostic["source"]["file"], "garden/tower.toml");
+    assert_eq!(diagnostic["source"]["line"], 2);
+    assert!(run(&["explain", "W-BOOL-000"], 0)["fix_hint"].is_string());
+    assert!(run(&["explain", "E-BUILD-001"], 0)["fix_hint"].is_string());
+    fs::remove_dir_all(dir).unwrap();
+}

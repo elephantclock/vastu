@@ -1,4 +1,4 @@
-# Appendix A with inline structures, concrete kiosk dimensions and an extruded hall.
+# Appendix A with inline structures, concrete kiosk dimensions and an octagonal hall.
 world = {name="taj", units="m", seed=42, look="golden_hour", origin={lat=27.1751, lon=78.0421}}
 look = {date="2026-03-21", time="17:30"}
 path = [
@@ -9,8 +9,8 @@ structure = [
   {id="chhatri", kind="kiosk", columns=8, radius=3.7, height=4.4, dome="onion", dome_height=6.3, finial="gold"},
   {id="plinth", kind="box", size=[95.5,95.5,7], material="white_marble", openings=[
     {kind="pointed_arch", face="all", array={count=21, spacing=4.2}, width=2.6, z0=1.6, spring=4.4, depth=[-1,0.45]}]},
-  {id="mausoleum", kind="prism", position=[0,0,7], direction=[0,0,1], depth=26, material="white_marble",
-    outline=[[-16.5,-28.5],[16.5,-28.5],[28.5,-16.5],[28.5,16.5],[16.5,28.5],[-16.5,28.5],[-28.5,16.5],[-28.5,-16.5]],
+  {id="mausoleum", kind="octagon_hall", half_width=28.5, chamfer=12, z0=7, height=26, material="white_marble",
+    pishtaq={faces="cardinal", width=24, height=31.5, projection=0.6},
     openings=[
       {id="iwan", kind="pointed_arch", face="cardinal", width=16, z0=8, spring=22, depth=[-2,5],
        frame_steps=[{width=17.4,depth=0.25},{width=16.7,depth=0.48}], hood={radius=6.6,center_depth=3}},
