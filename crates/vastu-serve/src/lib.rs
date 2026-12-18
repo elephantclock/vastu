@@ -253,6 +253,9 @@ fn accept_loop(listener: TcpListener, shared: &Arc<Shared>) {
 type ConnectionResult = Result<(), Box<dyn std::error::Error>>;
 
 fn connection(mut stream: TcpStream, shared: &Shared) -> ConnectionResult {
+    // On macOS and the BSDs an accepted socket inherits O_NONBLOCK from the
+    // listener; large responses would then fail with WouldBlock part-way.
+    stream.set_nonblocking(false)?;
     stream.set_read_timeout(Some(WAIT))?;
     stream.set_write_timeout(Some(WRITE_TIMEOUT))?;
     stream.set_nodelay(true)?;
