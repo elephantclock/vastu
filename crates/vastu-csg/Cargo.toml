@@ -1,0 +1,15 @@
+[package]
+name = "vastu-csg"
+description = "Deterministic BSP mesh booleans and cutter diagnostics"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+vastu-mesh = { path = "../vastu-mesh" }
+thiserror = "2.0"
+
+[dev-dependencies]
+proptest = { version = "1.12", default-features = false, features = ["std"] }
