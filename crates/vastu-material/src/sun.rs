@@ -2,7 +2,8 @@ use crate::Error;
 use vastu_mesh::Look;
 
 /// Artist-tuned golden_hour, midday, overcast and dusk lighting in linear RGB.
-/// Fog density is inverse metres. The preview transmits `exp(-density * distance)`.
+/// Fog density is inverse metres. Previews transmit `exp(-density * distance)`
+/// with additional distant haze beyond 450 m in terrain scenes.
 pub fn look_preset(name: &str) -> Result<Look, Error> {
     #[rustfmt::skip]
     let ([az, el], sun_color, sun_intensity, sky_color, fog_density, exposure) = match name {

@@ -21,7 +21,12 @@ pub struct Frame {
     sun: [f32; 3],
     exposure: f32,
     radiance: [f32; 4],
-    sky_color: [f32; 4],
+    sky_color: [f32; 3],
+    ground_z: f32,
+    // Centre in light clip space, magnification, and caster pass index.
+    focus: [f32; 4],
+    // Terrain centre and reciprocal half extents. Zero disables the horizon plane.
+    terrain: [f32; 4],
 }
 
 /// Two vec4s per vertex, with one texture coordinate in each unused fourth lane.
@@ -93,8 +98,26 @@ pub(super) fn prepare<'a>(
             indices,
         });
     }
+    let bounds = scene.bounds();
+    let mut frame = frame(&scene.look, bounds, camera, aspect)?;
+    frame.focus = shadow_focus(bounds, camera, &frame);
+    // The compiler emits its heightfield as a single world-space mesh. Use
+    // its footprint, since the river end caps can extend well beyond it.
+    if let Some(node) = scene.nodes.iter().find(|node| node.id == "terrain")
+        && let [transform] = node.instances.as_slice()
+        && scene.meshes[&node.mesh]
+            .material_slots
+            .iter()
+            .any(|key| key == "terrain_grass")
+    {
+        let mut extent = Aabb::EMPTY;
+        for &point in &scene.meshes[&node.mesh].positions {
+            extent.expand(transform.apply_point(point));
+        }
+        frame.set_terrain(extent)?;
+    }
     Ok(PreparedScene {
-        frame: frame(&scene.look, scene.bounds(), camera, aspect)?,
+        frame,
         batches,
         materials,
     })
@@ -238,12 +261,57 @@ fn up(direction: DVec3) -> DVec3 {
     }
 }
 
+fn shadow_radius(bounds: Aabb) -> f64 {
+    // Pad the enclosing sphere by 2% so all nine shadow taps stay within the texture.
+    DVec3::from(bounds.size()).length() * 0.51
+}
+
 fn shadow_projection(bounds: Aabb, sun: DVec3) -> DMat4 {
     let center = (DVec3::from(bounds.max) + DVec3::from(bounds.min)) * 0.5;
-    // Pad the enclosing sphere by 2% so all nine shadow taps stay within the texture.
-    let radius = DVec3::from(bounds.size()).length() * 0.51;
+    let radius = shadow_radius(bounds);
     let view = DMat4::look_to_rh(center, -sun, up(sun));
     DMat4::orthographic_rh(-radius, radius, -radius, radius, radius, -radius) * view
+}
+
+// Crop only the light's XY axes. Even a distant, off-camera caster must
+// retain its original depth when its shadow falls across the subject.
+#[cfg(not(target_arch = "wasm32"))]
+fn shadow_focus(bounds: Aabb, camera: &Camera, frame: &Frame) -> [f32; 4] {
+    let target = DVec3::from(camera.target);
+    let distance = target.distance(DVec3::from(camera.position));
+    let half_height = distance * (camera.vertical_fov_deg.to_radians() * 0.5).tan();
+    let scale = (shadow_radius(bounds) / half_height).min(128.0);
+    let center =
+        glam::Mat4::from_cols_array_2d(&frame.light_projection).transform_point3(target.as_vec3());
+    if scale < 1.5 || !center.is_finite() || center.truncate().abs().max_element() > 1.0 {
+        return [0.0; 4];
+    }
+    [center.x, center.y, scale as f32, 0.0]
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+impl Frame {
+    fn set_terrain(&mut self, extent: Aabb) -> Result<(), RenderError> {
+        let [w, h, _] = extent.size();
+        let center = (DVec3::from(extent.min) + DVec3::from(extent.max)) * 0.5;
+        let terrain = [center.x, center.y, 2.0 / w, 2.0 / h].map(|v| v as f32);
+        if !terrain.iter().all(|v| v.is_finite()) || w <= 0.0 || h <= 0.0 {
+            return Err(Invalid(
+                "terrain needs a finite, nonempty XY footprint".into(),
+            ));
+        }
+        self.terrain = terrain;
+        self.ground_z = center.z as f32;
+        Ok(())
+    }
+
+    pub(super) fn focused_caster(&self) -> Option<Self> {
+        (self.focus[2] > 1.0).then(|| {
+            let mut caster = *self;
+            caster.focus[3] = 1.0;
+            caster
+        })
+    }
 }
 
 /// Compute the Z-up, infinite reverse-Z camera matrix used for rendering and picking.
@@ -315,7 +383,12 @@ pub fn frame(
         sun: sun.as_vec3().to_array(),
         exposure: look.exposure,
         radiance: radiance.extend(0.0).to_array(),
-        sky_color: Vec3::from(look.sky_color).extend(0.0).to_array(),
+        sky_color: look.sky_color,
+        ground_z: 0.0,
+        // Browser shadows are cached across camera moves. Only the headless
+        // host supplies the camera-dependent second tile and terrain bounds.
+        focus: [0.0; 4],
+        terrain: [0.0; 4],
     };
     if bytemuck::cast_slice::<Frame, f32>(&[frame])
         .iter()
@@ -331,6 +404,89 @@ pub fn frame(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[cfg(not(target_arch = "wasm32"))]
+    #[test]
+    fn front_camera_resolves_the_portal_without_losing_distant_casters() {
+        let bounds = Aabb {
+            min: [-1000., -800., -6.],
+            max: [1000., 800., 73.],
+        };
+        let camera = Camera {
+            id: "front".into(),
+            position: [0., -199., 2.9],
+            target: [0., 0., 35.],
+            vertical_fov_deg: 50.,
+        };
+        let look = vastu_mesh::Look {
+            sun_direction: [-0.683, -0.683, 0.259],
+            ..Default::default()
+        };
+        let mut uniforms = frame(&look, bounds, &camera, 16. / 9.).unwrap();
+        // The viewer updates camera uniforms without re-rendering shadows.
+        assert!(uniforms.focused_caster().is_none());
+        uniforms.focus = shadow_focus(bounds, &camera, &uniforms);
+        let caster = uniforms.focused_caster().unwrap();
+        assert_eq!(caster.light_projection, uniforms.light_projection);
+        assert_eq!(caster.focus[3], 1.);
+        let [x, y, scale, _] = uniforms.focus;
+        let texel = 2. * shadow_radius(bounds) / (f64::from(scale) * 2048.);
+        assert!(texel < 0.1, "{texel} metres per texel");
+        let light = glam::Mat4::from_cols_array_2d(&uniforms.light_projection);
+        for px in [-12., 12.] {
+            for py in [-29.1, -23.5] {
+                for pz in [7., 38.5] {
+                    let p = Vec3::new(px, py, pz);
+                    let clip = light.transform_point3(p);
+                    let local = (clip.truncate() - glam::vec2(x, y)) * scale;
+                    assert!(local.abs().max_element() < 0.85);
+                    let blocker = light.transform_point3(p + Vec3::from(uniforms.sun) * 150.);
+                    assert!((blocker.truncate() - clip.truncate()).length() < 1e-6);
+                    assert!(blocker.z > clip.z && blocker.z < 1.);
+                }
+            }
+        }
+    }
+
+    #[cfg(not(target_arch = "wasm32"))]
+    #[test]
+    fn horizon_uses_the_transformed_land_without_river_caps() {
+        let mut scene = Scene::default();
+        scene.cameras.push(Camera {
+            id: "aerial".into(),
+            position: [235., -330., 165.],
+            target: [0., -80., 0.],
+            vertical_fov_deg: 45.,
+        });
+        for (name, key, span) in [
+            ("terrain", "terrain_grass", 800.),
+            ("river", "water", 1000.),
+        ] {
+            scene.materials.insert(key.into(), Material::default());
+            scene.meshes.insert(
+                name.into(),
+                Mesh {
+                    positions: vec![[-span, -200., -2.], [span, -200., 2.], [0., 200., 0.]],
+                    material_slots: vec![key.into()],
+                    indices: vec![0, 1, 2],
+                    ..Default::default()
+                },
+            );
+            scene.nodes.push(vastu_mesh::Node {
+                id: name.into(),
+                mesh: name.into(),
+                instances: vec![Transform::translation([10., -50., 6.])],
+            });
+        }
+        let uniforms = prepare(&scene, "aerial", 1.).unwrap().frame;
+        assert_eq!(uniforms.terrain, [10., -50., 1. / 800., 1. / 200.]);
+        assert_eq!(uniforms.ground_z, 6.);
+        let land = scene.meshes.get_mut("terrain").unwrap();
+        land.positions[2] = [0., -200., 10.];
+        assert!(
+            matches!(prepare(&scene, "aerial", 1.), Err(Invalid(msg)) if msg.contains("terrain needs"))
+        );
+    }
 
     #[test]
     fn shadow_frustum_contains_all_corners_with_room_for_pcf() {

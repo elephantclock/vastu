@@ -254,3 +254,109 @@ fn sun_disc_fog_and_exposure_follow_the_look() -> Result<(), RenderError> {
     assert!(black.pixels().all(|pixel| pixel.0 == [0, 0, 0, 255]));
     Ok(())
 }
+
+#[test]
+fn kilometre_scale_ground_preserves_the_near_shadow() -> Result<(), RenderError> {
+    let mut scene = common::scene();
+    let render = |s: &Scene| render_to_rgba(s, "main", 256, 256, &RenderOptions::default());
+    let small = match render(&scene) {
+        Err(error @ RenderError::NoAdapter) => {
+            eprintln!("Skipping focused shadow readback: {error}");
+            return Ok(());
+        }
+        result => result?,
+    };
+    // The same two-metre box and camera on a 1.6 km plane. The full-scene
+    // map alone has metre-sized texels and loses the shadow under slope bias.
+    scene.nodes[1].instances[0] = Transform::scale([800. / 9., 800. / 9., 1.]);
+    let large = render(&scene)?;
+    for x in [49, 207] {
+        assert!(small[(x, 166)][0].abs_diff(large[(x, 166)][0]) <= 2);
+    }
+    assert!(large[(207, 166)][0].saturating_sub(large[(49, 166)][0]) > 30);
+    Ok(())
+}
+
+#[test]
+fn golden_sky_and_ground_meet_across_the_terrain_edge() -> Result<(), RenderError> {
+    let mut scene = common::scene();
+    scene.nodes.remove(0);
+    scene.nodes[0].id = "terrain".into();
+    let plane = scene.meshes.get_mut("ground").unwrap();
+    plane.transform(&Transform::scale([800. / 9., 800. / 9., 1.]));
+    plane.material_slots = vec!["terrain_grass".into()];
+    scene.materials.insert(
+        "terrain_grass".into(),
+        Material {
+            base_color: [0.12, 0.24, 0.054, 1.],
+            ..Material::default()
+        },
+    );
+    scene.look = vastu_mesh::Look {
+        sun_direction: [-0.683, -0.683, 0.259],
+        sun_color: [1., 0.62, 0.32],
+        sun_intensity: 3.9,
+        sky_color: [0.91, 0.56, 0.31],
+        fog_density: 0.00016,
+        exposure: 1.22,
+    };
+    scene.cameras[0].position = [0., 0., 165.];
+    scene.cameras[0].target = [0., 400., 165.];
+    let image = match render_to_rgba(&scene, "main", 257, 257, &RenderOptions::default()) {
+        Err(error @ RenderError::NoAdapter) => {
+            eprintln!("Skipping terrain readback: {error}");
+            return Ok(());
+        }
+        result => result?,
+    };
+    let top = image[(128, 4)];
+    let horizon = image[(128, 128)];
+    assert!(top[2].saturating_sub(top[0]) > 35, "{top:?}");
+    assert!(horizon[0] > horizon[1] && horizon[1] > horizon[2]);
+    // At 52 degrees vertical FOV the edge lies 54.3 pixels below centre.
+    for y in 180..185 {
+        for c in 0..3 {
+            let jump = image[(128, y)][c].abs_diff(image[(128, y + 1)][c]);
+            assert!(jump < 8, "terrain seam at row {y}, channel {c}: {jump}");
+        }
+    }
+    Ok(())
+}
+
+#[test]
+fn water_reflects_the_sky_with_fixed_ripples_even_without_maps() -> Result<(), RenderError> {
+    let mut scene = common::scene();
+    scene.nodes.remove(0);
+    scene.cameras[0].position = [0., -7., 1.2];
+    scene.cameras[0].target = [0., 0., 1.2];
+    let water = Material {
+        base_color: [0.025, 0.15, 0.19, 0.55],
+        roughness: 0.065,
+        ..Material::default()
+    };
+    scene.materials.insert("water".into(), water.clone());
+    scene.materials.insert("paint".into(), water);
+    scene.meshes.get_mut("ground").unwrap().material_slots = vec!["water".into()];
+    let render = |s: &Scene| render_to_rgba(s, "main", 257, 257, &RenderOptions::default());
+    let reflected = match render(&scene) {
+        Err(error @ RenderError::NoAdapter) => {
+            eprintln!("Skipping water readback: {error}");
+            return Ok(());
+        }
+        result => result?,
+    };
+    let repeat = render(&scene)?;
+    assert!(
+        reflected
+            .iter()
+            .zip(repeat.iter())
+            .all(|(a, b)| a.abs_diff(*b) <= 1)
+    );
+    scene.meshes.get_mut("ground").unwrap().material_slots = vec!["paint".into()];
+    let painted = render(&scene)?;
+    // At grazing incidence water is much brighter than an identical pigment.
+    assert!(reflected[(128, 158)][0].saturating_sub(painted[(128, 158)][0]) > 50);
+    let row = (86..170).map(|x| reflected[(x, 185)][0]);
+    assert!(row.clone().max().unwrap() - row.min().unwrap() > 5);
+    Ok(())
+}
