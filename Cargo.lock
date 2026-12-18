@@ -1654,13 +1654,17 @@ dependencies = [
  "clap",
  "image",
  "serde_json",
+ "toml",
+ "tungstenite",
  "vastu-build",
  "vastu-core",
  "vastu-material",
  "vastu-mesh",
  "vastu-render",
  "vastu-schema",
+ "vastu-serve",
  "vastu-verify",
+ "vastu-viewer",
 ]
 
 [[package]]
