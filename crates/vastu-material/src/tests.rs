@@ -134,3 +134,71 @@ fn reproducible_tiles_and_relief() {
     ));
     fs::remove_dir_all(root).unwrap();
 }
+
+#[test]
+fn preview_atmospheres_and_sun_elevations() {
+    for (name, range) in [
+        ("golden_hour", 12.0..=18.0),
+        ("midday", 60.0..=85.0),
+        ("overcast", 30.0..=55.0),
+        ("dusk", -6.0..=0.0),
+    ] {
+        let look = look_preset(name).unwrap();
+        let elevation = look.sun_direction[2].asin().to_degrees();
+        assert!(range.contains(&elevation), "{name}: {elevation}");
+        for value in look.sun_color.into_iter().chain(look.sky_color).chain([
+            look.sun_intensity,
+            look.exposure,
+            look.fog_density,
+        ]) {
+            assert!(value.is_finite() && value > 0., "{name}: {value}");
+        }
+        // preview.wgsl mixes the atmosphere with the surface by transmittance.
+        let fog = 1. - (-400. * look.fog_density).exp();
+        assert!(fog <= 0.25, "{name}: {fog}");
+    }
+    let golden = look_preset("golden_hour").unwrap();
+    let noon = look_preset("midday").unwrap();
+    let grey = look_preset("overcast").unwrap();
+    let dusk = look_preset("dusk").unwrap();
+    assert!(golden.sun_color[0] > 2.5 * golden.sun_color[2]);
+    assert!(golden.sky_color[0] > golden.sky_color[1] && golden.sky_color[1] > golden.sky_color[2]);
+    assert_eq!(noon.sun_color, [1.; 3]);
+    assert!(noon.sky_color[2] > 2. * noon.sky_color[0]);
+    assert!(noon.fog_density < golden.fog_density && golden.fog_density < grey.fog_density);
+    assert!((grey.sky_color[0] - grey.sky_color[2]).abs() < 0.1);
+    assert!(grey.sun_intensity < 1. && dusk.sun_intensity < 1.);
+    assert!(dusk.sky_color[0] > 2. * dusk.sky_color[1]);
+}
+
+/// Specialization of preview.wgsl for a front-on, unshadowed vertical wall
+/// facing the sun's azimuth, with no texture or fog. Karis, Real Shading in
+/// Unreal Engine 4 (2013), and Narkowicz, ACES Filmic Tone Mapping Curve (2016).
+#[test]
+fn sunlit_marble_is_bright_with_highlight_headroom() {
+    let marble = &library()["white_marble"];
+    let pi = std::f32::consts::PI;
+    let alpha_squared = marble.roughness.powi(4);
+    let k = (marble.roughness + 1.).powi(2) / 8.;
+    for name in ["golden_hour", "midday", "overcast", "dusk"] {
+        let look = look_preset(name).unwrap();
+        let elevation = look.sun_direction[2].asin() as f32;
+        let nl = elevation.cos();
+        let nh = (elevation / 2.).cos();
+        let distribution = alpha_squared / (pi * (nh * nh * (alpha_squared - 1.) + 1.).powi(2));
+        let fresnel = 0.04 + 0.96 * (1. - nh).powi(5);
+        let specular = fresnel * distribution / (4. * (nl * (1. - k) + k));
+        let rgb = std::array::from_fn(|i| {
+            let base = marble.base_color[i];
+            let diffuse = (1. - fresnel) * base / pi;
+            let direct = (specular + diffuse) * look.sun_color[i] * look.sun_intensity * nl;
+            let ambient = ([0.12, 0.09, 0.07][i] + 0.42 * look.sky_color[i]) * 0.5;
+            let x = (direct + ambient * base) * look.exposure;
+            x * (2.51 * x + 0.03) / (x * (2.43 * x + 0.59) + 0.14)
+        });
+        let [r, g, b] = rgb;
+        let luminance = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+        assert!(luminance > 0.6, "{name}: {rgb:?}");
+        assert!(rgb.iter().all(|&c| c < 0.98), "{name}: {rgb:?}");
+    }
+}
