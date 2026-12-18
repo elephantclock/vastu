@@ -1,6 +1,9 @@
 #![cfg(target_arch = "wasm32")]
 
 mod gpu;
+mod materials;
+mod shader;
+mod shadow_cache;
 
 use std::{
     cell::{OnceCell, RefCell},

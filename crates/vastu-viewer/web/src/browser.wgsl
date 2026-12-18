@@ -19,7 +19,14 @@ fn browser_vertex(a: Attributes) -> Surface {
 
 @vertex
 fn browser_light(a: Attributes) -> Surface {
-    return transform_vertex(Vertex(a.position_u, a.normal_v), model(a), frame.light_projection);
+    return transform_caster(Vertex(a.position_u, a.normal_v), model(a));
+}
+
+// Clear just the detail tile using its viewport when its neighbours are cached.
+@vertex
+fn clear_shadow_tile(@builtin(vertex_index) index: u32) -> @builtin(position) vec4f {
+    let corner = vec2f(f32(index & 1u), f32(index >> 1u));
+    return vec4f(corner * 4.0 - 1.0, 0.0, 1.0);
 }
 
 fn display_srgb(color: vec4f) -> vec4f {

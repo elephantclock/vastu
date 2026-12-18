@@ -1,5 +1,5 @@
 use std::{
-    collections::BTreeMap,
+    collections::{BTreeMap, BTreeSet},
     sync::{
         Arc,
         atomic::{AtomicBool, Ordering},
@@ -8,15 +8,20 @@ use std::{
 
 use glam::Vec3;
 use vastu_mesh::{Aabb, Camera, Material};
-use vastu_render::{PREVIEW_WGSL, prepare};
+use vastu_render::prepare::{self, Horizon, SHADOW_SIZE};
 use vastu_viewer::{Changes, Frustum, ViewerScene, placed_bounds};
 use web_sys::HtmlCanvasElement;
 use wgpu::{util::DeviceExt, *};
 
+use crate::{
+    materials::{embedded_map, generated_maps},
+    shader,
+    shadow_cache::{ShadowCache, ShadowUpdate},
+};
+
 type Matrix = [[f32; 4]; 4];
 type Result<T> = std::result::Result<T, String>;
 
-const SHADOW_SIZE: u32 = 2048;
 const VERTEX: [VertexAttribute; 2] = vertex_attr_array![0 => Float32x4, 1 => Float32x4];
 const INSTANCE: [VertexAttribute; 4] =
     vertex_attr_array![2 => Float32x4, 3 => Float32x4, 4 => Float32x4, 5 => Float32x4];
@@ -47,9 +52,7 @@ pub(crate) struct Gpu {
     queue: Queue,
     sky: RenderPipeline,
     forward: RenderPipeline,
-    caster: Option<RenderPipeline>,
-    shadow: Option<TextureView>,
-    shadow_dirty: bool,
+    shadows: Option<Shadows>,
     depth_format: TextureFormat,
     depth: TextureView,
     sampler: Sampler,
@@ -63,6 +66,7 @@ pub(crate) struct Gpu {
     flat_normal: TextureView,
     maps: BTreeMap<(String, bool), TextureView>,
     bounds: Aabb,
+    horizon: Horizon,
     webgpu: bool,
     device_lost: Arc<AtomicBool>,
     last_view: Option<Matrix>,
@@ -70,7 +74,21 @@ pub(crate) struct Gpu {
 
 struct GpuMaterial {
     forward: BindGroup,
-    caster: Option<BindGroup>,
+    casters: Option<[BindGroup; 2]>,
+}
+
+struct Shadows {
+    atlas: TextureView,
+    caster: RenderPipeline,
+    clear_tile: RenderPipeline,
+    focused_frame: Buffer,
+    cache: ShadowCache,
+}
+
+#[derive(Clone, Copy)]
+enum ShadowTile {
+    Coarse,
+    Focused,
 }
 
 struct Primitive {
@@ -152,9 +170,7 @@ impl Gpu {
         };
         let shader = device.create_shader_module(ShaderModuleDescriptor {
             label: Some("Vastu preview shader"),
-            source: ShaderSource::Wgsl(
-                format!("{PREVIEW_WGSL}\n{}", include_str!("browser.wgsl")).into(),
-            ),
+            source: ShaderSource::Wgsl(shader::source().into()),
         });
         let srgb = config.format.has_srgb_suffix();
         let sky = pipeline(
@@ -181,25 +197,8 @@ impl Gpu {
             depth_format,
             true,
         );
-        let caster = webgpu.then(|| {
-            pipeline(
-                &device,
-                &shader,
-                "browser_light",
-                "caster",
-                None,
-                depth_format,
-                true,
-            )
-        });
-        let shadow =
-            webgpu.then(|| depth_target(&device, SHADOW_SIZE, SHADOW_SIZE, depth_format, true));
-        let frame = device.create_buffer(&BufferDescriptor {
-            label: Some("frame uniforms"),
-            size: size_of::<prepare::Frame>() as u64,
-            usage: BufferUsages::UNIFORM | BufferUsages::COPY_DST,
-            mapped_at_creation: false,
-        });
+        let shadows = webgpu.then(|| Shadows::new(&device, &shader, depth_format));
+        let frame = frame_buffer(&device, "frame uniforms");
         let sampler = device.create_sampler(&SamplerDescriptor {
             address_mode_u: AddressMode::Repeat,
             address_mode_v: AddressMode::Repeat,
@@ -214,16 +213,15 @@ impl Gpu {
         let fallback = material_bindings(
             &device,
             &forward,
-            caster.as_ref(),
+            shadows.as_ref(),
             Maps {
                 base: &srgb_white,
                 normal: &flat_normal,
                 roughness: &white,
-                shadow: shadow.as_ref(),
             },
             &frame,
             &sampler,
-            &Material::default(),
+            prepare::material_uniform("", &Material::default()),
         );
         let depth = depth_target(&device, 1, 1, depth_format, false);
         let mut gpu = Self {
@@ -234,9 +232,7 @@ impl Gpu {
             queue,
             sky,
             forward,
-            caster,
-            shadow,
-            shadow_dirty: true,
+            shadows,
             depth_format,
             depth,
             sampler,
@@ -250,6 +246,7 @@ impl Gpu {
             flat_normal,
             maps: BTreeMap::new(),
             bounds: Aabb::EMPTY,
+            horizon: Horizon::default(),
             webgpu,
             device_lost,
             last_view: None,
@@ -294,51 +291,6 @@ impl Gpu {
     }
 
     pub(crate) fn sync(&mut self, world: &ViewerScene, patch: Option<&Changes>) -> Result<()> {
-        if let Some(patch) = patch {
-            self.maps
-                .retain(|(key, _), _| !patch.textures.contains(key));
-        }
-        self.materials
-            .retain(|key, _| world.scene.materials.contains_key(key));
-        for (key, mat) in &world.scene.materials {
-            let changed = patch.is_none_or(|p| {
-                p.materials.contains(key)
-                    || [
-                        &mat.base_color_texture,
-                        &mat.normal_texture,
-                        &mat.roughness_texture,
-                    ]
-                    .into_iter()
-                    .flatten()
-                    .any(|key| p.textures.contains(key))
-            });
-            if changed {
-                let base = self
-                    .map(world, &mat.base_color_texture, true)?
-                    .unwrap_or_else(|| self.srgb_white.clone());
-                let normal = self
-                    .map(world, &mat.normal_texture, false)?
-                    .unwrap_or_else(|| self.flat_normal.clone());
-                let roughness = self
-                    .map(world, &mat.roughness_texture, false)?
-                    .unwrap_or_else(|| self.white.clone());
-                let gpu_mat = material_bindings(
-                    &self.device,
-                    &self.forward,
-                    self.caster.as_ref(),
-                    Maps {
-                        base: &base,
-                        normal: &normal,
-                        roughness: &roughness,
-                        shadow: self.shadow.as_ref(),
-                    },
-                    &self.frame,
-                    &self.sampler,
-                    mat,
-                );
-                self.materials.insert(key.clone(), gpu_mat);
-            }
-        }
         self.meshes
             .retain(|key, _| world.scene.meshes.contains_key(key));
         let placement_changed = patch.is_none_or(|p| !p.meshes.is_empty() || !p.nodes.is_empty());
@@ -384,12 +336,13 @@ impl Gpu {
                 let mesh = self.meshes.get_mut(key).unwrap();
                 mesh.placements = Some(Placements::new(
                     &self.device,
-                    self.webgpu,
+                    self.shadows.is_some(),
                     mesh.local,
                     models,
                 )?);
             }
             self.bounds = world.scene.bounds();
+            self.horizon = Horizon::from_scene(&world.scene).map_err(|e| e.to_string())?;
             self.last_view = None;
         }
         if self.bounds.is_empty() {
@@ -398,27 +351,97 @@ impl Gpu {
                 max: [1.; 3],
             };
         }
-        self.shadow_dirty = true;
+        self.sync_materials(world, patch)?;
+        if let Some(shadows) = &mut self.shadows {
+            shadows.cache.dirty = true;
+        }
+        Ok(())
+    }
+
+    fn sync_materials(&mut self, world: &ViewerScene, patch: Option<&Changes>) -> Result<()> {
+        if let Some(patch) = patch {
+            self.maps
+                .retain(|(path, _), _| !patch.textures.contains(path));
+        } else {
+            self.maps.clear();
+        }
+        let used: BTreeSet<_> = self
+            .meshes
+            .values()
+            .flat_map(|mesh| mesh.primitives.iter().map(|draw| draw.material.clone()))
+            .collect();
+        self.materials.retain(|key, _| used.contains(key.as_str()));
+        let library = vastu_material::library();
+        for (key, mat) in &world.scene.materials {
+            if !used.contains(key.as_str()) {
+                continue;
+            }
+            let changed = !self.materials.contains_key(key)
+                || patch.is_none_or(|p| {
+                    p.materials.contains(key)
+                        || [
+                            &mat.base_color_texture,
+                            &mat.normal_texture,
+                            &mat.roughness_texture,
+                        ]
+                        .into_iter()
+                        .flatten()
+                        .any(|path| p.textures.contains(path))
+                });
+            if !changed {
+                continue;
+            }
+            let mut material = mat.clone();
+            let [base, normal, roughness] =
+                generated_maps(key, &mut material, library.get(key)).map_err(|e| e.to_string())?;
+            let base = self
+                .map(world, mat.base_color_texture.as_deref(), base, true)?
+                .unwrap_or_else(|| self.srgb_white.clone());
+            let normal = self
+                .map(world, mat.normal_texture.as_deref(), normal, false)?
+                .unwrap_or_else(|| self.flat_normal.clone());
+            let roughness = self
+                .map(world, mat.roughness_texture.as_deref(), roughness, false)?
+                .unwrap_or_else(|| self.white.clone());
+            let gpu_mat = material_bindings(
+                &self.device,
+                &self.forward,
+                self.shadows.as_ref(),
+                Maps {
+                    base: &base,
+                    normal: &normal,
+                    roughness: &roughness,
+                },
+                &self.frame,
+                &self.sampler,
+                prepare::material_uniform(key, &material),
+            );
+            self.materials.insert(key.clone(), gpu_mat);
+        }
         Ok(())
     }
 
     fn map(
         &mut self,
         world: &ViewerScene,
-        key: &Option<String>,
+        path: Option<&str>,
+        generated: Option<image::RgbaImage>,
         srgb: bool,
     ) -> Result<Option<TextureView>> {
-        let Some(key) = key else {
-            return Ok(None);
+        let Some(path) = path else {
+            return Ok(generated.map(|image| self.upload_map(image, srgb)));
         };
-        let cache_key = (key.clone(), srgb);
+        let cache_key = (path.to_owned(), srgb);
         if let Some(texture) = self.maps.get(&cache_key) {
             return Ok(Some(texture.clone()));
         }
-        let image =
-            image::load_from_memory_with_format(&world.textures[key], image::ImageFormat::Png)
-                .map_err(fail)?
-                .into_rgba8();
+        let image = embedded_map(world, path).map_err(|e| e.to_string())?;
+        let texture = self.upload_map(image, srgb);
+        self.maps.insert(cache_key, texture.clone());
+        Ok(Some(texture))
+    }
+
+    fn upload_map(&self, image: image::RgbaImage, srgb: bool) -> TextureView {
         let max = self.device.limits().max_texture_dimension_2d;
         let image = if image.width().max(image.height()) > max {
             let scale = f64::from(max) / f64::from(image.width().max(image.height()));
@@ -431,16 +454,14 @@ impl Gpu {
         } else {
             image
         };
-        let texture = upload_texture(
+        upload_texture(
             &self.device,
             &self.queue,
             image.width(),
             image.height(),
             &image,
             srgb,
-        );
-        self.maps.insert(cache_key, texture.clone());
-        Ok(Some(texture))
+        )
     }
 
     pub(crate) fn draw(&mut self, scene: &ViewerScene, camera: &Camera) -> Result<()> {
@@ -449,10 +470,9 @@ impl Gpu {
         }
         self.resize(false);
         let aspect = f64::from(self.config.width) / f64::from(self.config.height);
-        let frame = prepare::frame(&scene.scene.look, self.bounds, camera, aspect)
+        let mut frame = prepare::frame(&scene.scene.look, self.bounds, camera, aspect)
             .map_err(|e| e.to_string())?;
-        self.queue
-            .write_buffer(&self.frame, 0, bytemuck::bytes_of(&frame));
+        frame.set_horizon(self.horizon);
         if self.last_view != Some(frame.view_projection) {
             let frustum = Frustum::from_view_projection(frame.view_projection);
             for mesh in self.meshes.values_mut() {
@@ -477,18 +497,18 @@ impl Gpu {
         let mut encoder = self
             .device
             .create_command_encoder(&CommandEncoderDescriptor::default());
-        if self.shadow_dirty
-            && let (Some(shadow), Some(pipeline)) = (&self.shadow, &self.caster)
-        {
-            let mut pass = encoder.begin_render_pass(&RenderPassDescriptor {
-                label: Some("sun shadow map"),
-                depth_stencil_attachment: Some(depth_attachment(shadow, StoreOp::Store)),
-                ..Default::default()
-            });
-            pass.set_pipeline(pipeline);
-            self.draw_meshes(&mut pass, true);
+        if let Some(shadows) = &mut self.shadows {
+            let ideal = frame.shadow_focus(self.bounds, camera);
+            // A camera jump ends at the exact crop used by `vastu preview`.
+            let exact = ideal != shadows.cache.focus && scene.scene.cameras.contains(camera);
+            let update = shadows.cache.update(ideal, exact);
+            frame.set_shadow_focus(shadows.cache.focus);
+            if update != ShadowUpdate::Reuse {
+                self.render_shadows(&mut encoder, &frame, update);
+            }
         }
-        self.shadow_dirty = false;
+        self.queue
+            .write_buffer(&self.frame, 0, bytemuck::bytes_of(&frame));
         {
             let mut pass = encoder.begin_render_pass(&RenderPassDescriptor {
                 label: Some("sky and forward lighting"),
@@ -501,24 +521,67 @@ impl Gpu {
                         store: StoreOp::Store,
                     },
                 })],
-                depth_stencil_attachment: Some(depth_attachment(&self.depth, StoreOp::Discard)),
+                depth_stencil_attachment: Some(depth_attachment(
+                    &self.depth,
+                    LoadOp::Clear(0.0),
+                    StoreOp::Discard,
+                )),
                 ..Default::default()
             });
+            pass.set_pipeline(&self.forward);
+            self.draw_meshes(&mut pass, None);
+            // Sky sits at reverse-Z zero, so opaque geometry can reject it early.
             pass.set_pipeline(&self.sky);
             pass.set_bind_group(0, &self.sky_bindings, &[]);
             pass.draw(0..3, 0..1);
-            pass.set_pipeline(&self.forward);
-            self.draw_meshes(&mut pass, false);
         }
         self.queue.submit([encoder.finish()]);
         self.queue.present(surface);
         Ok(())
     }
 
-    fn draw_meshes(&self, pass: &mut RenderPass<'_>, shadow: bool) {
+    fn render_shadows(
+        &self,
+        encoder: &mut CommandEncoder,
+        frame: &prepare::Frame,
+        update: ShadowUpdate,
+    ) {
+        let shadows = self.shadows.as_ref().unwrap();
+        let rebuild = update == ShadowUpdate::Rebuild;
+        let load = if rebuild {
+            LoadOp::Clear(0.0)
+        } else {
+            LoadOp::Load
+        };
+        let mut pass = encoder.begin_render_pass(&RenderPassDescriptor {
+            label: Some("sun shadow atlas"),
+            depth_stencil_attachment: Some(depth_attachment(&shadows.atlas, load, StoreOp::Store)),
+            ..Default::default()
+        });
+        let size = SHADOW_SIZE as f32;
+        if rebuild {
+            pass.set_viewport(0.0, 0.0, size, size, 0.0, 1.0);
+            pass.set_pipeline(&shadows.caster);
+            self.draw_meshes(&mut pass, Some(ShadowTile::Coarse));
+        }
+        if let Some(focused) = frame.focused_caster() {
+            self.queue
+                .write_buffer(&shadows.focused_frame, 0, bytemuck::bytes_of(&focused));
+            pass.set_viewport(size, 0.0, size, size, 0.0, 1.0);
+            pass.set_scissor_rect(SHADOW_SIZE, 0, SHADOW_SIZE, SHADOW_SIZE);
+            if !rebuild {
+                pass.set_pipeline(&shadows.clear_tile);
+                pass.draw(0..3, 0..1);
+            }
+            pass.set_pipeline(&shadows.caster);
+            self.draw_meshes(&mut pass, Some(ShadowTile::Focused));
+        }
+    }
+
+    fn draw_meshes(&self, pass: &mut RenderPass<'_>, shadow: Option<ShadowTile>) {
         for mesh in self.meshes.values() {
             let placements = mesh.placements.as_ref().unwrap();
-            let (buffer, count) = if shadow {
+            let (buffer, count) = if shadow.is_some() {
                 (placements.all.as_ref().unwrap(), placements.instances.len())
             } else {
                 (&placements.visible, placements.scratch.len())
@@ -530,8 +593,8 @@ impl Gpu {
             pass.set_vertex_buffer(1, buffer.slice(..));
             for draw in &mesh.primitives {
                 let material = self.materials.get(&draw.material).unwrap_or(&self.fallback);
-                let bindings = if shadow {
-                    material.caster.as_ref().unwrap()
+                let bindings = if let Some(tile) = shadow {
+                    &material.casters.as_ref().unwrap()[tile as usize]
                 } else {
                     &material.forward
                 };
@@ -541,6 +604,61 @@ impl Gpu {
             }
         }
     }
+}
+
+impl Shadows {
+    fn new(device: &Device, shader: &ShaderModule, format: TextureFormat) -> Self {
+        let caster = pipeline(
+            device,
+            shader,
+            "browser_light",
+            "caster",
+            None,
+            format,
+            true,
+        );
+        let clear_tile = device.create_render_pipeline(&RenderPipelineDescriptor {
+            label: Some("clear focused shadow tile"),
+            layout: None,
+            vertex: VertexState {
+                module: shader,
+                entry_point: Some("clear_shadow_tile"),
+                compilation_options: Default::default(),
+                buffers: &[],
+            },
+            fragment: None,
+            primitive: PrimitiveState::default(),
+            depth_stencil: Some(DepthStencilState {
+                format,
+                depth_write_enabled: Some(true),
+                depth_compare: Some(CompareFunction::Always),
+                stencil: StencilState::default(),
+                bias: DepthBiasState::default(),
+            }),
+            multisample: MultisampleState::default(),
+            multiview_mask: None,
+            cache: None,
+        });
+        Self {
+            atlas: depth_target(device, SHADOW_SIZE * 2, SHADOW_SIZE, format, true),
+            caster,
+            clear_tile,
+            focused_frame: frame_buffer(device, "focused shadow uniforms"),
+            cache: ShadowCache {
+                dirty: true,
+                ..ShadowCache::default()
+            },
+        }
+    }
+}
+
+fn frame_buffer(device: &Device, label: &str) -> Buffer {
+    device.create_buffer(&BufferDescriptor {
+        label: Some(label),
+        size: size_of::<prepare::Frame>() as u64,
+        usage: BufferUsages::UNIFORM | BufferUsages::COPY_DST,
+        mapped_at_creation: false,
+    })
 }
 
 impl Placements {
@@ -662,13 +780,14 @@ fn depth_target(
     .create_view(&TextureViewDescriptor::default())
 }
 
-fn depth_attachment(view: &TextureView, store: StoreOp) -> RenderPassDepthStencilAttachment<'_> {
+fn depth_attachment(
+    view: &TextureView,
+    load: LoadOp<f32>,
+    store: StoreOp,
+) -> RenderPassDepthStencilAttachment<'_> {
     RenderPassDepthStencilAttachment {
         view,
-        depth_ops: Some(Operations {
-            load: LoadOp::Clear(0.),
-            store,
-        }),
+        depth_ops: Some(Operations { load, store }),
         stencil_ops: None,
     }
 }
@@ -746,27 +865,20 @@ struct Maps<'a> {
     base: &'a TextureView,
     normal: &'a TextureView,
     roughness: &'a TextureView,
-    shadow: Option<&'a TextureView>,
 }
 
 fn material_bindings(
     device: &Device,
     forward: &RenderPipeline,
-    caster: Option<&RenderPipeline>,
+    shadows: Option<&Shadows>,
     maps: Maps<'_>,
     frame: &Buffer,
     sampler: &Sampler,
-    material: &Material,
+    uniform: [[f32; 4]; 2],
 ) -> GpuMaterial {
-    let factors = [
-        material.metallic,
-        material.roughness,
-        material.alpha_cutoff.unwrap_or(0.),
-        f32::from(material.double_sided),
-    ];
     let params = device.create_buffer_init(&util::BufferInitDescriptor {
         label: Some("material factors"),
-        contents: bytemuck::cast_slice(&[material.base_color, factors]),
+        contents: bytemuck::bytes_of(&uniform),
         usage: BufferUsages::UNIFORM,
     });
     let mut entries = vec![
@@ -777,11 +889,16 @@ fn material_bindings(
         entry(6, BindingResource::TextureView(maps.normal)),
         entry(7, BindingResource::TextureView(maps.roughness)),
     ];
-    if let Some(shadow) = maps.shadow {
-        entries.push(entry(8, BindingResource::TextureView(shadow)));
+    if let Some(shadows) = shadows {
+        entries.push(entry(8, BindingResource::TextureView(&shadows.atlas)));
     }
     GpuMaterial {
         forward: bind(device, forward, &entries),
-        caster: caster.map(|pipeline| bind(device, pipeline, &entries[..4])),
+        casters: shadows.map(|shadows| {
+            [frame, &shadows.focused_frame].map(|frame| {
+                entries[0] = entry(0, frame.as_entire_binding());
+                bind(device, &shadows.caster, &entries[..4])
+            })
+        }),
     }
 }

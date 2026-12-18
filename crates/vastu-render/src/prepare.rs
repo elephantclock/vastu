@@ -6,6 +6,10 @@ use glam::{DMat4, DVec3, Vec3, Vec4};
 use std::collections::BTreeMap;
 use vastu_mesh::{Aabb, Camera, Material, Mesh, Scene, Transform};
 
+mod visuals;
+
+pub use visuals::{Horizon, SHADOW_SIZE, ShadowFocus, material_uniform};
+
 type Matrix = [[f32; 4]; 4];
 
 /// Uniform layout shared by the camera, shadow and sky pipelines.
@@ -100,22 +104,8 @@ pub(super) fn prepare<'a>(
     }
     let bounds = scene.bounds();
     let mut frame = frame(&scene.look, bounds, camera, aspect)?;
-    frame.focus = shadow_focus(bounds, camera, &frame);
-    // The compiler emits its heightfield as a single world-space mesh. Use
-    // its footprint, since the river end caps can extend well beyond it.
-    if let Some(node) = scene.nodes.iter().find(|node| node.id == "terrain")
-        && let [transform] = node.instances.as_slice()
-        && scene.meshes[&node.mesh]
-            .material_slots
-            .iter()
-            .any(|key| key == "terrain_grass")
-    {
-        let mut extent = Aabb::EMPTY;
-        for &point in &scene.meshes[&node.mesh].positions {
-            extent.expand(transform.apply_point(point));
-        }
-        frame.set_terrain(extent)?;
-    }
+    frame.set_shadow_focus(frame.shadow_focus(bounds, camera));
+    frame.set_horizon(Horizon::from_scene(scene)?);
     Ok(PreparedScene {
         frame,
         batches,
@@ -273,47 +263,6 @@ fn shadow_projection(bounds: Aabb, sun: DVec3) -> DMat4 {
     DMat4::orthographic_rh(-radius, radius, -radius, radius, radius, -radius) * view
 }
 
-// Crop only the light's XY axes. Even a distant, off-camera caster must
-// retain its original depth when its shadow falls across the subject.
-#[cfg(not(target_arch = "wasm32"))]
-fn shadow_focus(bounds: Aabb, camera: &Camera, frame: &Frame) -> [f32; 4] {
-    let target = DVec3::from(camera.target);
-    let distance = target.distance(DVec3::from(camera.position));
-    let half_height = distance * (camera.vertical_fov_deg.to_radians() * 0.5).tan();
-    let scale = (shadow_radius(bounds) / half_height).min(128.0);
-    let center =
-        glam::Mat4::from_cols_array_2d(&frame.light_projection).transform_point3(target.as_vec3());
-    if scale < 1.5 || !center.is_finite() || center.truncate().abs().max_element() > 1.0 {
-        return [0.0; 4];
-    }
-    [center.x, center.y, scale as f32, 0.0]
-}
-
-#[cfg(not(target_arch = "wasm32"))]
-impl Frame {
-    fn set_terrain(&mut self, extent: Aabb) -> Result<(), RenderError> {
-        let [w, h, _] = extent.size();
-        let center = (DVec3::from(extent.min) + DVec3::from(extent.max)) * 0.5;
-        let terrain = [center.x, center.y, 2.0 / w, 2.0 / h].map(|v| v as f32);
-        if !terrain.iter().all(|v| v.is_finite()) || w <= 0.0 || h <= 0.0 {
-            return Err(Invalid(
-                "terrain needs a finite, nonempty XY footprint".into(),
-            ));
-        }
-        self.terrain = terrain;
-        self.ground_z = center.z as f32;
-        Ok(())
-    }
-
-    pub(super) fn focused_caster(&self) -> Option<Self> {
-        (self.focus[2] > 1.0).then(|| {
-            let mut caster = *self;
-            caster.focus[3] = 1.0;
-            caster
-        })
-    }
-}
-
 /// Compute the Z-up, infinite reverse-Z camera matrix used for rendering and picking.
 pub fn view_projection(camera: &Camera, aspect: f64) -> Result<DMat4, RenderError> {
     let eye = DVec3::from(camera.position);
@@ -385,8 +334,6 @@ pub fn frame(
         radiance: radiance.extend(0.0).to_array(),
         sky_color: look.sky_color,
         ground_z: 0.0,
-        // Browser shadows are cached across camera moves. Only the headless
-        // host supplies the camera-dependent second tile and terrain bounds.
         focus: [0.0; 4],
         terrain: [0.0; 4],
     };
@@ -423,14 +370,13 @@ mod tests {
             ..Default::default()
         };
         let mut uniforms = frame(&look, bounds, &camera, 16. / 9.).unwrap();
-        // The viewer updates camera uniforms without re-rendering shadows.
         assert!(uniforms.focused_caster().is_none());
-        uniforms.focus = shadow_focus(bounds, &camera, &uniforms);
+        uniforms.set_shadow_focus(uniforms.shadow_focus(bounds, &camera));
         let caster = uniforms.focused_caster().unwrap();
         assert_eq!(caster.light_projection, uniforms.light_projection);
         assert_eq!(caster.focus[3], 1.);
         let [x, y, scale, _] = uniforms.focus;
-        let texel = 2. * shadow_radius(bounds) / (f64::from(scale) * 2048.);
+        let texel = 2. * shadow_radius(bounds) / (f64::from(scale) * f64::from(SHADOW_SIZE));
         assert!(texel < 0.1, "{texel} metres per texel");
         let light = glam::Mat4::from_cols_array_2d(&uniforms.light_projection);
         for px in [-12., 12.] {
