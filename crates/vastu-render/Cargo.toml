@@ -1,0 +1,18 @@
+[package]
+name = "vastu-render"
+description = "Headless wgpu previews of Vastu scenes"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+vastu-mesh = { path = "../vastu-mesh" }
+bytemuck = { version = "1.23", features = ["derive"] }
+glam = "0.30"
+image = { version = "0.25.10", default-features = false, features = ["jpeg", "png"] }
+thiserror = "2"
+wgpu-types = { version = "31.0.1", default-features = false }
+wgpu-core = { version = "31.0.1", features = ["wgsl", "metal", "vulkan", "dx12"] }
+
