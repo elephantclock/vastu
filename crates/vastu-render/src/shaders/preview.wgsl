@@ -9,6 +9,9 @@ struct Frame {
     exposure: f32,
     radiance: vec3f,
     sky_color: vec3f,
+    ground_z: f32,
+    focus: vec4f,
+    terrain: vec4f,
 }
 
 struct Vertex {
@@ -21,7 +24,7 @@ struct Material {
     metallic: f32,
     roughness: f32,
     alpha_cutoff: f32,
-    double_sided: f32,
+    flags: f32,
 }
 
 @group(0) @binding(0) var<uniform> frame: Frame;
@@ -42,9 +45,34 @@ fn tone_map(rgb: vec3f) -> vec4f {
 }
 
 fn atmosphere(ray: vec3f) -> vec3f {
+    // Use the look's warm tint at the horizon and its brightness overhead.
+    // Multiplying all three zenith channels by the tint cancels out the blue
+    // in low-sun presets.
     let horizon = frame.sky_color + 0.11;
-    let zenith = frame.sky_color * vec3f(0.14, 0.37, 0.9);
-    return mix(horizon, zenith, pow(saturate(ray.z), 0.35));
+    let zenith = vec3f(0.10, 0.35, 0.90) * dot(frame.sky_color, vec3f(0.25, 0.65, 0.10));
+    let height = 1.0 - exp(-5.0 * max(ray.z, 0.0));
+    let angle = 1.0 - saturate(dot(ray, frame.sun));
+    let glow = 0.033 * exp(-12.0 * angle) + 0.04 * exp(-110.0 * angle);
+    return mix(horizon, zenith, height) + frame.radiance * glow;
+}
+
+fn transmission(metres: f32) -> f32 {
+    // Keep the look's exponential extinction through the garden. Beyond it
+    // the denser haze brings the distant plain to the exact horizon colour.
+    let far = select(0.0, max(metres - 450.0, 0.0), frame.terrain.z > 0.0);
+    return exp(-frame.fog_density * (metres + 0.007 * far * far));
+}
+
+// Analytic ground at infinity, drawn in the sky pass at reverse-Z zero.
+// Use this same function on both sides of the finite heightfield boundary.
+fn background(ray: vec3f, haze: vec3f) -> vec3f {
+    if frame.terrain.z > 0.0 && ray.z < 0.0 && frame.eye.z > frame.ground_z {
+        let metres = (frame.eye.z - frame.ground_z) / -ray.z;
+        let light = frame.sky_color * 0.42 + frame.radiance * max(frame.sun.z, 0.0) / 3.141593;
+        let plain = vec3f(0.18, 0.22, 0.10) * light;
+        return mix(haze, plain, transmission(metres));
+    }
+    return haze;
 }
 
 struct Sky {
@@ -63,7 +91,7 @@ fn sky_vertex(@builtin(vertex_index) index: u32) -> Sky {
 fn sky_color(input: Sky) -> vec4f {
     let ray = normalize(input.ray);
     let disc = smoothstep(0.99995, 0.99998, dot(ray, frame.sun));
-    return tone_map(atmosphere(ray) + frame.radiance * 6.0 * disc);
+    return tone_map(background(ray, atmosphere(ray)) + frame.radiance * 6.0 * disc);
 }
 
 @fragment
@@ -106,13 +134,24 @@ fn vertex(index: Index) -> Surface {
 
 @vertex
 fn light_vertex(index: Index) -> Surface {
-    return transform_vertex(vertices[index.vertex], instances[index.instance], frame.light_projection);
+    var surface = transform_vertex(vertices[index.vertex], instances[index.instance], frame.light_projection);
+    if frame.focus.w > 0.0 {
+        surface.clip = vec4f((surface.clip.xy - frame.focus.xy) * frame.focus.z, surface.clip.zw);
+    }
+    return surface;
 }
 
-// Apply the same cutout and winding rules in both passes.
-fn albedo(surface: Surface, front: bool) -> vec3f {
+// Apply the same cutout and winding rules in both passes. Opaque casters
+// need no texture fetch in either shadow tile.
+fn albedo(surface: Surface, front: bool, depth_only: bool) -> vec3f {
+    if !front && (u32(material.flags) & 1u) == 0u {
+        discard;
+    }
+    if depth_only && material.alpha_cutoff == 0.0 {
+        return material.base_color.rgb;
+    }
     let rgba = material.base_color * textureSampleLevel(base_map, tile, surface.uv, 0);
-    if rgba.a < material.alpha_cutoff || (!front && material.double_sided == 0.0) {
+    if rgba.a < material.alpha_cutoff {
         discard;
     }
     return rgba.rgb;
@@ -120,26 +159,58 @@ fn albedo(surface: Surface, front: bool) -> vec3f {
 
 @fragment
 fn caster(surface: Surface, @builtin(front_facing) face: bool) {
-    _ = albedo(surface, face == (surface.orientation > 0.0));
+    _ = albedo(surface, face == (surface.orientation > 0.0), true);
+}
+
+// Quadratic B-spline weights for the three texels around the nearest centre.
+// At a texel boundary the departing tap has zero weight and zero derivative.
+fn weights(d: f32) -> vec3f {
+    return vec3f(0.5 * (0.5 - d) * (0.5 - d), 0.75 - d * d, 0.5 * (0.5 + d) * (0.5 + d));
+}
+
+fn filtered_shadow(clip: vec3f, gradient: vec2f, scale: f32, tile_index: i32) -> f32 {
+    let size = i32(textureDimensions(shadow_map).y);
+    let uv = clip.xy * vec2f(0.5, -0.5) + 0.5;
+    let pixel = uv * f32(size);
+    let delta = fract(pixel) - 0.5;
+    let wx = weights(delta.x);
+    let wy = weights(delta.y);
+    let center = vec2i(pixel) + vec2i(tile_index * size, 0);
+    // A light texel spans less depth in the focused tile. Extrapolate the
+    // receiver plane to each tap, leaving only a small reverse-Z bias for
+    // depth quantisation and local curvature.
+    let step_z = 1.0 / (f32(size) * scale);
+    let bias = (0.06 + 0.12 * length(gradient)) * step_z;
+    var lit = 0.0;
+    for (var y = -1; y <= 1; y++) {
+        for (var x = -1; x <= 1; x++) {
+            let offset = vec2i(x, y);
+            let caster_depth = textureLoad(shadow_map, center + offset, 0);
+            let receiver = clip.z + dot(vec2f(offset) - delta, gradient) * step_z;
+            lit += select(0.0, wx[x + 1] * wy[y + 1], receiver + bias >= caster_depth);
+        }
+    }
+    return lit;
 }
 
 fn visibility(world: vec3f, cosine: f32) -> f32 {
     let projected = (frame.light_projection * vec4f(world, 1.0)).xyz;
-    let size = f32(textureDimensions(shadow_map).x);
-    let uv = projected.xy * vec2f(0.5, -0.5) + 0.5;
-    let pixel = vec2i(uv * size);
-
-    // Reverse-Z receiver offset covers the slope across the 3x3 PCF footprint.
-    let slope = sqrt(saturate(1.0 - cosine * cosine)) / max(0.1, cosine);
-    let bias = (0.02 + 2.2 * slope) / size;
-    var lit = 0.0;
-    for (var y = -1; y <= 1; y++) {
-        for (var x = -1; x <= 1; x++) {
-            let caster_depth = textureLoad(shadow_map, pixel + vec2i(x, y), 0);
-            lit += select(0.0, 1.0, projected.z + bias >= caster_depth);
+    // Orthographic clip XY spans [-1,1], reverse Z spans [0,1], and
+    // texture Y points down. In these units the light basis is orthogonal.
+    let normal = normalize(cross(dpdy(world), dpdx(world)));
+    let light = (frame.light_projection * vec4f(normal, 0.0)).xyz;
+    let gradient = -normalize(light * vec3f(0.5, -0.5, 1.0)).xy / max(0.08, cosine);
+    let local = (projected.xy - frame.focus.xy) * frame.focus.z;
+    let edge = max(abs(local.x), abs(local.y));
+    if frame.focus.z > 1.0 && edge < 0.99 {
+        let fine = filtered_shadow(vec3f(local, projected.z), gradient, frame.focus.z, 1);
+        if edge <= 0.85 {
+            return fine;
         }
+        let coarse = filtered_shadow(projected, gradient, 1.0, 0);
+        return mix(fine, coarse, smoothstep(0.85, 0.99, edge));
     }
-    return lit / 9.0;
+    return filtered_shadow(projected, gradient, 1.0, 0);
 }
 
 fn geometric_normal(surface: Surface) -> vec3f {
@@ -197,18 +268,55 @@ fn direct_light(base: vec3f, roughness: f32, normal: vec3f, view: vec3f) -> vec3
     return (specular + diffuse) * frame.radiance * nl;
 }
 
+// The phase is fixed in metres, shared by separately tiled sections of water.
+// Fade waves as their phase change approaches pi radians per screen pixel.
+fn ripple(p: vec2f, footprint: vec2f, frequency: vec2f) -> f32 {
+    let change = dot(footprint, abs(frequency));
+    return sin(dot(p, frequency)) * (1.0 - smoothstep(1.0, 3.14, change));
+}
+
+fn water_normal(p: vec2f, footprint: vec2f, mapped: vec3f) -> vec3f {
+    let swell = ripple(p, footprint, vec2f(0.71, 1.53));
+    let wave = ripple(p, footprint, vec2f(-2.45, 6.87));
+    let chop = ripple(p, footprint, vec2f(4.63, 14.2));
+    let slope = vec2f(0.012, 0.027) * swell + vec2f(-0.013, 0.036) * wave
+        + vec2f(0.006, 0.018) * chop;
+    let detail = 0.3 * (1.0 - smoothstep(0.03, 0.16, max(footprint.x, footprint.y)));
+    return normalize(vec3f(slope + mapped.xy * detail, 1.0));
+}
+
 fn shade_surface(surface: Surface, face: bool, lit: f32) -> vec4f {
     let front = face == (surface.orientation > 0.0);
-    let normal = shading_normal(surface, front);
-    let base = albedo(surface, front);
+    var normal = shading_normal(surface, front);
+    let footprint = fwidth(surface.world.xy);
+    let base = albedo(surface, front, false);
     let view = normalize(frame.eye - surface.world);
-    let roughness = material.roughness * textureSampleLevel(roughness_map, tile, surface.uv, 0).r;
+    var roughness = material.roughness * textureSampleLevel(roughness_map, tile, surface.uv, 0).r;
+    let flags = u32(material.flags);
+    let water = (flags & 2u) != 0u && normal.z > 0.5;
+    if water {
+        normal = water_normal(surface.world.xy, footprint, normal);
+        roughness = max(0.16, roughness);
+    }
     let sun = direct_light(base, max(0.06, roughness), normal, view);
 
     let ground = vec3f(0.12, 0.09, 0.07);
     let ambient = mix(ground, frame.sky_color * 0.42, normal.z * 0.5 + 0.5);
-    let transmission = exp(-frame.fog_density * distance(frame.eye, surface.world));
-    return tone_map(mix(atmosphere(-view), sun * lit + ambient * base, transmission));
+    var color = sun * lit + ambient * base;
+    if water {
+        // Schlick Fresnel for air / water (relative IOR 1.333). The direct
+        // GGX term already supplies the sun disc, so reflect only the sky.
+        let fresnel = 0.0204 + 0.9796 * pow(1.0 - saturate(dot(normal, view)), 5.0);
+        color = mix(color, atmosphere(reflect(-view, normal)), fresnel);
+    }
+    let haze = atmosphere(-view);
+    color = mix(haze, color, transmission(distance(frame.eye, surface.world)));
+    if (flags & 6u) != 0u && frame.terrain.z > 0.0 {
+        let edge = abs(surface.world.xy - frame.terrain.xy) * frame.terrain.zw;
+        let fade = smoothstep(0.68, 0.98, max(edge.x, edge.y));
+        color = mix(color, background(-view, haze), fade);
+    }
+    return tone_map(color);
 }
 
 @fragment
