@@ -3,6 +3,7 @@
 mod inspect;
 mod new;
 mod preview;
+mod replay;
 mod viewer;
 mod watch;
 
@@ -120,6 +121,8 @@ enum Command {
         #[arg(long, value_enum, default_value = "medium")]
         quality: viewer::Quality,
     },
+    /// Turn the build events into an offline timelapse or PNG frame sequence.
+    Replay(replay::Options),
     /// Look up a diagnostic and how to fix it.
     Explain { code: String },
 }
@@ -163,6 +166,7 @@ fn run(command: Command) -> Report {
             .chain(vastu_build::CODES)
             .chain(new::CODES)
             .chain(viewer::CODES)
+            .chain(replay::CODES)
             .find(|c| c.code == code)
         {
             Some(entry) => Report::new("explain", json!(entry), vec![]),
@@ -177,6 +181,7 @@ fn run(command: Command) -> Report {
         Command::Preview { world, options } => {
             with_scene("preview", &world, |scene| preview::render(scene, options))
         }
+        Command::Replay(options) => replay::run(options),
         Command::View(options) => viewer::live("view", options),
         Command::Watch(options) => viewer::live("watch", options),
         Command::Share {
@@ -414,7 +419,7 @@ fn main() -> std::process::ExitCode {
 
 fn print_report(doc: &Report, json: bool) {
     if json
-        || matches!(doc.command.as_str(), "view" | "watch" | "share")
+        || matches!(doc.command.as_str(), "view" | "watch" | "share" | "replay")
         || !std::io::stdout().is_terminal()
     {
         println!(

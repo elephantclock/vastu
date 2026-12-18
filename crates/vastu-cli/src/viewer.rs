@@ -179,7 +179,7 @@ pub(crate) fn share(world: &str, out: &Path, max_mb: u64, quality: Quality) -> R
     )
 }
 
-fn write_html(path: &Path, html: &[u8]) -> std::io::Result<()> {
+pub(crate) fn write_html(path: &Path, html: &[u8]) -> std::io::Result<()> {
     if let Some(parent) = path.parent().filter(|path| !path.as_os_str().is_empty()) {
         fs::create_dir_all(parent)?;
     }

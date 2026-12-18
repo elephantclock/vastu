@@ -41,7 +41,7 @@ pub(super) fn generated_bytes(m: &Material, stock: &Material) -> usize {
 
 // Use content-addressed subdirectories so generating preview maps neither
 // invalidates geometry cache keys nor replaces artist-supplied stock maps.
-fn textures(scene: &mut Scene, root: &Path, seed: u64) -> Result<(), String> {
+pub(super) fn textures(scene: &mut Scene, root: &Path, seed: u64) -> Result<(), String> {
     let library = vastu_material::library();
     let used: BTreeSet<_> = scene
         .meshes

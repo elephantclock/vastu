@@ -19,6 +19,7 @@ vastu-schema = { path = "../vastu-schema" }
 vastu-build = { path = "../vastu-build" }
 vastu-mesh = { path = "../vastu-mesh" }
 vastu-verify = { path = "../vastu-verify" }
+vastu-replay = { path = "../vastu-replay" }
 vastu-render = { path = "../vastu-render" }
 vastu-material = { path = "../vastu-material" }
 vastu-serve = { path = "../vastu-serve" }

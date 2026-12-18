@@ -14,6 +14,22 @@ const BODY: &str = r#"<canvas id="viewport" tabindex="0" aria-label="World viewe
 <button type="button" id="joystick" aria-label="Move">✥</button>
 <div id="failure" role="alert"></div>
 "#;
+const PLAYBACK: &str = r#"<style>
+body:has(#replay) #hud, body:has(#replay) #joystick { display: none; }
+#replay { position: fixed; z-index: 2; bottom: max(16px, env(safe-area-inset-bottom)); left: 50%;
+  transform: translateX(-50%); width: min(560px, calc(100% - 32px)); box-sizing: border-box;
+  display: flex; align-items: center; gap: 12px; padding: 12px;
+  background: #171b21; border: 1px solid #5c6572; border-radius: 12px; color: #fff; }
+#replay button { min-width: 72px; }
+#replay input { flex: 1; min-width: 0; accent-color: #91c9ff; }
+#replay output { white-space: nowrap; font-variant-numeric: tabular-nums; }
+</style>
+<section id="replay" aria-label="Replay controls">
+<button id="replay-play" type="button" disabled>Play</button>
+<input id="replay-scrub" type="range" aria-label="Playback position" min="0" value="0" step="any" disabled>
+<output id="replay-time" aria-hidden="true"></output>
+</section>
+"#;
 const HEAD: &str = r#"<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -105,6 +121,28 @@ pub fn share_html(
     asset_root: impl AsRef<Path>,
     opts: &ShareOptions,
 ) -> Result<(String, ShareReport), Error> {
+    package(scene, asset_root.as_ref(), opts, None)
+}
+
+/// Build an offline replay viewer using the standard share assets and a serialized timeline.
+pub fn share_replay_html(
+    scene: &Scene,
+    asset_root: impl AsRef<Path>,
+    opts: &ShareOptions,
+    timeline: &[u8],
+) -> Result<(String, ShareReport), Error> {
+    if timeline.is_empty() {
+        return Err(Error::Invalid("replay timeline is empty".into()));
+    }
+    package(scene, asset_root.as_ref(), opts, Some(timeline))
+}
+
+fn package(
+    scene: &Scene,
+    asset_root: &Path,
+    opts: &ShareOptions,
+    timeline: Option<&[u8]>,
+) -> Result<(String, ShareReport), Error> {
     let limit = opts.max_mb * 1_000_000.;
     if !limit.is_finite() || limit <= 0. || limit >= usize::MAX as f64 {
         return Err(Error::Invalid(
@@ -117,15 +155,16 @@ pub fn share_html(
         Quality::Tier2 => Some(2048),
         Quality::Tier3 => None,
     };
-    let textures = read_textures(scene, asset_root.as_ref(), edge)?;
+    let textures = read_textures(scene, asset_root, edge)?;
     let data = encode_with_textures(scene, &textures)?;
-    assemble(&assets, &data, limit as usize)
+    assemble(&assets, &data, limit as usize, timeline)
 }
 
 fn assemble(
     assets: &WebAssets,
     scene: &[u8],
     limit: usize,
+    timeline: Option<&[u8]>,
 ) -> Result<(String, ShareReport), Error> {
     // Fail closed even if wasm-bindgen changes its generated interface. The share
     // loader needs only initSync, which accepts in-memory module bytes.
@@ -166,6 +205,16 @@ fn assemble(
             bytes: "<script>\n".len() + js.len() + glue_tail.len(),
         },
     ];
+    let replay_script = format!(
+        "<script>{}</script>\n",
+        include_str!("../web/replay-loader.js")
+    );
+    if let Some(timeline) = timeline {
+        parts.push(SharePart {
+            name: "Replay timeline and controls",
+            bytes: PLAYBACK.len() + replay_script.len() + data_size("timeline", timeline),
+        });
+    }
     let bytes = parts.iter().map(|part| part.bytes).sum();
     if bytes > limit {
         return Err(Error::ShareSize { bytes, limit });
@@ -178,6 +227,11 @@ fn assemble(
     html.push_str(glue_tail);
     append_data(&mut html, "wasm", assets.wasm_gzip);
     append_data(&mut html, "scene", scene);
+    if let Some(timeline) = timeline {
+        html.push_str(PLAYBACK);
+        append_data(&mut html, "timeline", timeline);
+        html.push_str(&replay_script);
+    }
     html.push_str(&footer);
     debug_assert_eq!(bytes, html.len());
     Ok((html, ShareReport { bytes, parts }))

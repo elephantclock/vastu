@@ -1,8 +1,10 @@
 //! Offscreen render passes and synchronous, row-aligned readback.
 
-use crate::prepare::{Batch, PreparedScene};
+use crate::prepare::{Batch, Frame, Geometry};
 use crate::prepare::{SHADOW_SIZE, material_uniform};
+use crate::reveal::Placement;
 use crate::{RenderError, RenderReport, gpu_error};
+use bytemuck::Zeroable;
 use image::RgbaImage;
 use std::collections::BTreeMap;
 use std::path::Path;
@@ -35,39 +37,116 @@ const SAMPLES: u32 = 4;
 const COLOR: TextureFormat = TextureFormat::Rgba8UnormSrgb;
 const DEPTH: TextureFormat = TextureFormat::Depth32Float;
 
-pub(super) fn draw(
-    queue: &Queue,
-    scene: PreparedScene,
-    root: &Path,
-    report: &mut RenderReport,
-) -> Result<RgbaImage, RenderError> {
-    let device = queue.device();
-    let frames: Vec<_> = std::iter::once(scene.frame)
-        .chain(scene.frame.focused_caster())
-        .map(|frame| upload(queue, BufferUsages::UNIFORM, bytemuck::bytes_of(&frame)))
-        .collect();
-    let targets = Targets::new(device, report.width, report.height, frames.len() as u32);
-    let pipelines = Pipelines::new(device);
-    let sky = bind(&pipelines.sky, &[buffer_binding(&frames[0])]);
-    let mut materials = BTreeMap::new();
-    for (key, material) in scene.materials {
-        let resources = upload_material(queue, key, &material, root, &mut report.warnings);
-        materials.insert(key, resources);
+pub(super) struct DrawScene<'a> {
+    frames: Vec<Arc<Buffer>>,
+    targets: Targets,
+    pipelines: Pipelines,
+    sky: Arc<BindGroup>,
+    batches: Vec<DrawBatch<'a>>,
+}
+
+impl<'a> DrawScene<'a> {
+    pub(super) fn new(
+        queue: &Queue,
+        scene: Geometry<'a>,
+        root: &Path,
+        tiles: u32,
+        report: &mut RenderReport,
+    ) -> Self {
+        let device = queue.device();
+        let frames: Vec<_> = (0..tiles)
+            .map(|_| {
+                upload(
+                    queue,
+                    BufferUsages::UNIFORM,
+                    bytemuck::bytes_of(&Frame::zeroed()),
+                )
+            })
+            .collect();
+        let targets = Targets::new(device, report.width, report.height, tiles);
+        let pipelines = Pipelines::new(device);
+        let sky = bind(&pipelines.sky, &[buffer_binding(&frames[0])]);
+        let materials: BTreeMap<_, _> = scene
+            .materials
+            .into_iter()
+            .map(|(key, material)| {
+                let resources = upload_material(queue, key, &material, root, &mut report.warnings);
+                (key, resources)
+            })
+            .collect();
+        let batches = upload_batches(
+            queue,
+            &pipelines,
+            &targets.shadow,
+            &frames,
+            &materials,
+            scene.batches,
+        );
+        Self {
+            frames,
+            targets,
+            pipelines,
+            sky,
+            batches,
+        }
     }
 
-    let draws = upload_batches(
-        queue,
-        &pipelines,
-        &targets.shadow,
-        &frames,
-        &materials,
-        scene.batches,
-    );
-    report.draw_calls = draws.len();
-    let encoder = device.create_command_encoder(&Default::default());
-    render_shadows(&encoder, &targets, &pipelines, &draws, frames.len());
-    render_color(&encoder, &targets, &pipelines, &sky, &draws);
-    readback(queue, encoder, targets.output.texture())
+    pub(super) fn draw(
+        &mut self,
+        queue: &Queue,
+        frame: Frame,
+        placements: Option<&BTreeMap<&str, Vec<Placement>>>,
+        report: &mut RenderReport,
+    ) -> Result<RgbaImage, RenderError> {
+        let mut tiles = 0;
+        for (buffer, settings) in self
+            .frames
+            .iter()
+            .zip(std::iter::once(frame).chain(frame.focused_caster()))
+        {
+            queue.write_buffer(buffer.clone(), 0, bytemuck::bytes_of(&settings));
+            tiles += 1;
+        }
+        report.draw_calls = 0;
+        report.triangles_drawn = 0;
+        for batch in &mut self.batches {
+            if let Some(placements) = placements {
+                let instances = placements
+                    .get(batch.name)
+                    .map(Vec::as_slice)
+                    .unwrap_or_default();
+                batch.instance_count = instances.len() as u32;
+                if !instances.is_empty() {
+                    queue.write_buffer(batch.instances.clone(), 0, bytemuck::cast_slice(instances));
+                }
+            }
+            if batch.instance_count > 0 {
+                report.draw_calls += batch.draws.len();
+                report.triangles_drawn += batch
+                    .draws
+                    .iter()
+                    .map(|draw| draw.index_count as usize / 3)
+                    .sum::<usize>()
+                    * batch.instance_count as usize;
+            }
+        }
+        let encoder = queue.device().create_command_encoder(&Default::default());
+        render_shadows(
+            &encoder,
+            &self.targets,
+            &self.pipelines,
+            &self.batches,
+            tiles,
+        );
+        render_color(
+            &encoder,
+            &self.targets,
+            &self.pipelines,
+            &self.sky,
+            &self.batches,
+        );
+        readback(queue, encoder, self.targets.output.texture())
+    }
 }
 
 struct Targets {
@@ -310,25 +389,31 @@ struct Draw {
     forward: Arc<BindGroup>,
     indices: Arc<Buffer>,
     index_count: u32,
+}
+
+struct DrawBatch<'a> {
+    name: &'a str,
+    instances: Arc<Buffer>,
     instance_count: u32,
+    draws: Vec<Draw>,
 }
 
 impl Draw {
-    fn submit(&self, pass: &mut RenderPass, bindings: &Arc<BindGroup>) {
+    fn submit(&self, pass: &mut RenderPass, bindings: &Arc<BindGroup>, instance_count: u32) {
         pass.set_bind_group(0, Some(bindings.clone()), &[]);
         pass.set_index_buffer(self.indices.clone(), IndexFormat::Uint32, 0, None);
-        pass.draw_indexed(self.index_count, self.instance_count, 0, 0, 0);
+        pass.draw_indexed(self.index_count, instance_count, 0, 0, 0);
     }
 }
 
-fn upload_batches(
+fn upload_batches<'a>(
     queue: &Queue,
     pipelines: &Pipelines,
     shadow: &Arc<TextureView>,
     frames: &[Arc<Buffer>],
     materials: &BTreeMap<&str, MaterialResources>,
-    batches: Vec<Batch>,
-) -> Vec<Draw> {
+    batches: Vec<Batch<'a>>,
+) -> Vec<DrawBatch<'a>> {
     let sampler = queue.device().create_sampler(&SamplerDescriptor {
         label: None,
         address_modes: [AddressMode::Repeat; 3],
@@ -341,51 +426,58 @@ fn upload_batches(
         anisotropy_clamp: 1,
         border_color: None,
     });
-    let mut draws = Vec::new();
-    for batch in batches {
-        let vertices = upload(
-            queue,
-            BufferUsages::STORAGE,
-            bytemuck::cast_slice(&batch.vertices),
-        );
-        let instances = upload(
-            queue,
-            BufferUsages::STORAGE,
-            bytemuck::cast_slice(&batch.instances),
-        );
-        for (key, indices) in batch.indices {
-            let material = &materials[key];
-            let mut resources = [
-                buffer_binding(&frames[0]),
-                buffer_binding(&vertices),
-                buffer_binding(&instances),
-                buffer_binding(&material.params),
-                BindingResource::Sampler(sampler.clone()),
-                BindingResource::TextureView(material.base.clone()),
-                BindingResource::TextureView(material.normal.clone()),
-                BindingResource::TextureView(material.roughness.clone()),
-                BindingResource::TextureView(shadow.clone()),
-            ];
-            // The caster needs bindings 0 through 5 for its alpha mask. The shadow
-            // texture itself must never be sampled while it is a depth attachment.
-            let forward = bind(&pipelines.forward, &resources);
-            let shadow = frames
-                .iter()
-                .map(|frame| {
-                    resources[0] = buffer_binding(frame);
-                    bind(&pipelines.shadow, &resources[..6])
+    batches
+        .into_iter()
+        .map(|batch| {
+            let vertices = upload(
+                queue,
+                BufferUsages::STORAGE,
+                bytemuck::cast_slice(&batch.vertices),
+            );
+            let models: Vec<_> = batch.instances.into_iter().map(Placement::from).collect();
+            let instances = upload(queue, BufferUsages::STORAGE, bytemuck::cast_slice(&models));
+            let draws = batch
+                .indices
+                .into_iter()
+                .map(|(key, indices)| {
+                    let material = &materials[key];
+                    let mut resources = [
+                        buffer_binding(&frames[0]),
+                        buffer_binding(&vertices),
+                        buffer_binding(&instances),
+                        buffer_binding(&material.params),
+                        BindingResource::Sampler(sampler.clone()),
+                        BindingResource::TextureView(material.base.clone()),
+                        BindingResource::TextureView(material.normal.clone()),
+                        BindingResource::TextureView(material.roughness.clone()),
+                        BindingResource::TextureView(shadow.clone()),
+                    ];
+                    // The caster needs bindings 0 through 5 for its alpha mask. The shadow
+                    // texture itself must never be sampled while it is a depth attachment.
+                    let forward = bind(&pipelines.forward, &resources);
+                    let shadow = frames
+                        .iter()
+                        .map(|frame| {
+                            resources[0] = buffer_binding(frame);
+                            bind(&pipelines.shadow, &resources[..6])
+                        })
+                        .collect();
+                    Draw {
+                        shadow,
+                        forward,
+                        indices: upload(queue, BufferUsages::INDEX, bytemuck::cast_slice(&indices)),
+                        index_count: indices.len() as u32,
+                    }
                 })
                 .collect();
-            draws.push(Draw {
-                shadow,
-                forward,
-                indices: upload(queue, BufferUsages::INDEX, bytemuck::cast_slice(&indices)),
-                index_count: indices.len() as u32,
-                instance_count: batch.instances.len() as u32,
-            });
-        }
-    }
-    draws
+            DrawBatch {
+                name: batch.name,
+                instances,
+                instance_count: models.len() as u32,
+                draws,
+            }
+        })
+        .collect()
 }
 
 fn depth_attachment(
@@ -411,7 +503,7 @@ fn render_shadows(
     encoder: &Arc<CommandEncoder>,
     targets: &Targets,
     pipelines: &Pipelines,
-    draws: &[Draw],
+    batches: &[DrawBatch<'_>],
     tiles: usize,
 ) {
     let mut pass = encoder.begin_render_pass(ResolvedRenderPassDescriptor {
@@ -423,8 +515,10 @@ fn render_shadows(
     for tile in 0..tiles {
         let size = SHADOW_SIZE as f32;
         pass.set_viewport(tile as f32 * size, 0.0, size, size, 0.0, 1.0);
-        for draw in draws {
-            draw.submit(&mut pass, &draw.shadow[tile]);
+        for batch in batches.iter().filter(|batch| batch.instance_count > 0) {
+            for draw in &batch.draws {
+                draw.submit(&mut pass, &draw.shadow[tile], batch.instance_count);
+            }
         }
     }
     pass.end();
@@ -435,7 +529,7 @@ fn render_color(
     targets: &Targets,
     pipelines: &Pipelines,
     sky: &Arc<BindGroup>,
-    draws: &[Draw],
+    batches: &[DrawBatch<'_>],
 ) {
     let color = RenderPassColorAttachment {
         view: targets.multisampled.clone(),
@@ -454,8 +548,10 @@ fn render_color(
     pass.set_bind_group(0, Some(sky.clone()), &[]);
     pass.draw(3, 1, 0, 0);
     pass.set_pipeline(pipelines.forward.clone());
-    for draw in draws {
-        draw.submit(&mut pass, &draw.forward);
+    for batch in batches.iter().filter(|batch| batch.instance_count > 0) {
+        for draw in &batch.draws {
+            draw.submit(&mut pass, &draw.forward, batch.instance_count);
+        }
     }
     pass.end();
 }

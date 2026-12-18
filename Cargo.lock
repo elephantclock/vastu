@@ -1661,6 +1661,7 @@ dependencies = [
  "vastu-material",
  "vastu-mesh",
  "vastu-render",
+ "vastu-replay",
  "vastu-schema",
  "vastu-serve",
  "vastu-verify",
@@ -1736,6 +1737,24 @@ dependencies = [
  "vastu-mesh",
  "wgpu-core",
  "wgpu-types",
+]
+
+[[package]]
+name = "vastu-replay"
+version = "0.0.1"
+dependencies = [
+ "glam",
+ "serde",
+ "serde_json",
+ "thiserror",
+ "vastu-arch",
+ "vastu-build",
+ "vastu-core",
+ "vastu-geom",
+ "vastu-mesh",
+ "vastu-render",
+ "vastu-schema",
+ "vastu-viewer",
 ]
 
 [[package]]

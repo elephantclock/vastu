@@ -8,6 +8,7 @@ struct Frame {
     sun: vec3f,
     exposure: f32,
     radiance: vec3f,
+    horizon_airlight: f32,
     sky_color: vec3f,
     ground_z: f32,
     focus: vec4f,
@@ -29,7 +30,12 @@ struct Material {
 
 @group(0) @binding(0) var<uniform> frame: Frame;
 @group(0) @binding(1) var<storage, read> vertices: array<Vertex>;
-@group(0) @binding(2) var<storage, read> instances: array<mat4x4f>;
+struct Placement {
+    model: mat4x4f,
+    reveal: vec4f,
+}
+
+@group(0) @binding(2) var<storage, read> instances: array<Placement>;
 @group(0) @binding(3) var<uniform> material: Material;
 @group(0) @binding(4) var tile: sampler;
 @group(0) @binding(5) var base_map: texture_2d<f32>;
@@ -70,7 +76,9 @@ fn background(ray: vec3f, haze: vec3f) -> vec3f {
         let metres = (frame.eye.z - frame.ground_z) / -ray.z;
         let light = frame.sky_color * 0.42 + frame.radiance * max(frame.sun.z, 0.0) / 3.141593;
         let plain = vec3f(0.18, 0.22, 0.10) * light;
-        return mix(haze, plain, transmission(metres));
+        // Dawn airlight colours the skirt even before geometry fog fades in.
+        let clear = transmission(metres) * (1.0 - frame.horizon_airlight);
+        return mix(haze, plain, clear);
     }
     return haze;
 }
@@ -110,9 +118,11 @@ struct Surface {
     @location(1) normal: vec3f,
     @location(2) uv: vec2f,
     @location(3) @interpolate(flat) orientation: f32,
+    @location(4) @interpolate(flat) reveal: vec2f,
 }
 
-fn transform_vertex(source: Vertex, model: mat4x4f, projection: mat4x4f) -> Surface {
+fn transform_vertex(source: Vertex, placement: Placement, projection: mat4x4f) -> Surface {
+    let model = placement.model;
     let world = model * vec4f(source.position_u.xyz, 1.0);
     let uv = vec2f(source.position_u.w, source.normal_v.w);
 
@@ -121,10 +131,10 @@ fn transform_vertex(source: Vertex, model: mat4x4f, projection: mat4x4f) -> Surf
     let a = model[0].xyz;
     let b = model[1].xyz;
     let c = model[2].xyz;
-    let orientation = sign(dot(a, cross(b, c)));
+    let orientation = select(sign(dot(a, cross(b, c))), placement.reveal.z, placement.reveal.z != 0.0);
     let cofactor = mat3x3f(cross(b, c), cross(c, a), cross(a, b));
     let normal = cofactor * source.normal_v.xyz * orientation;
-    return Surface(projection * world, world.xyz, normal, uv, orientation);
+    return Surface(projection * world, world.xyz, normal, uv, orientation, placement.reveal.xy);
 }
 
 @vertex
@@ -132,8 +142,8 @@ fn vertex(index: Index) -> Surface {
     return transform_vertex(vertices[index.vertex], instances[index.instance], frame.view_projection);
 }
 
-fn transform_caster(source: Vertex, model: mat4x4f) -> Surface {
-    var surface = transform_vertex(source, model, frame.light_projection);
+fn transform_caster(source: Vertex, placement: Placement) -> Surface {
+    var surface = transform_vertex(source, placement, frame.light_projection);
     if frame.focus.w > 0.0 {
         surface.clip = vec4f((surface.clip.xy - frame.focus.xy) * frame.focus.z, surface.clip.zw);
     }
@@ -148,6 +158,9 @@ fn light_vertex(index: Index) -> Surface {
 // Apply the same cutout and winding rules in both passes. Opaque casters
 // need no texture fetch in either shadow tile.
 fn albedo(surface: Surface, front: bool, depth_only: bool) -> vec3f {
+    if surface.reveal.y > 0.0 && surface.world.z > surface.reveal.x {
+        discard;
+    }
     if !front && (u32(material.flags) & 1u) == 0u {
         discard;
     }
@@ -163,6 +176,9 @@ fn albedo(surface: Surface, front: bool, depth_only: bool) -> vec3f {
 
 @fragment
 fn caster(surface: Surface, @builtin(front_facing) face: bool) {
+    if (u32(material.flags) & 8u) != 0u {
+        discard;
+    }
     _ = albedo(surface, face == (surface.orientation > 0.0), true);
 }
 
@@ -294,6 +310,9 @@ fn shade_surface(surface: Surface, face: bool, lit: f32) -> vec4f {
     var normal = shading_normal(surface, front);
     let footprint = fwidth(surface.world.xy);
     let base = albedo(surface, front, false);
+    if (u32(material.flags) & 8u) != 0u {
+        return tone_map(base * (0.75 + 0.45 * abs(normal.z)));
+    }
     let view = normalize(frame.eye - surface.world);
     var roughness = material.roughness * textureSampleLevel(roughness_map, tile, surface.uv, 0).r;
     let flags = u32(material.flags);
