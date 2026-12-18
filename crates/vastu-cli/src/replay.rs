@@ -11,7 +11,7 @@ use vastu_render::{RenderError, RenderOptions, SequenceRenderer};
 use vastu_replay::{ReplayError, Timeline, TimelineOptions, timeline, with_openings};
 use vastu_viewer::{ShareOptions, share_replay_html};
 
-use crate::{read_model, viewer};
+use crate::{preview, read_model, viewer};
 
 #[derive(clap::Args)]
 #[command(group(ArgGroup::new("replay_output").required(true).args(["out", "frames"])))]
@@ -154,12 +154,23 @@ pub(super) fn run(opts: Options) -> Report {
         Err(diagnostics) => return Report::new(command, json!({}), diagnostics),
     };
     let graph = plan(&model, root);
-    let result = build(&graph, BuildOptions::default());
+    let mut result = build(&graph, BuildOptions::default());
     let mut diagnostics = result.report.diagnostics;
     let mut payload = json!({"world":model.world.name});
     if !result.report.ok {
         payload["stage"] = json!("build");
         return Report::new(command, payload, diagnostics);
+    }
+    // The build emits cameras in node order. For the replay, use the first
+    // declaration in the source as the final orbit direction.
+    if let Some(first) = model.camera.first()
+        && let Some(index) = result
+            .scene
+            .cameras
+            .iter()
+            .position(|camera| camera.id == first.id)
+    {
+        result.scene.cameras[..=index].rotate_right(1);
     }
     // The in-memory log is the same one written to .vastu/out/events.jsonl.
     // Keeping it paired with its scene avoids a race with another build.
@@ -175,7 +186,7 @@ pub(super) fn run(opts: Options) -> Report {
         )?;
         Ok((scene, timeline))
     });
-    let (scene, timeline) = match data {
+    let (mut scene, timeline) = match data {
         Ok(data) => data,
         Err(error) => {
             diagnostics.push(replay_diagnostic(&opts.world, &error));
@@ -198,6 +209,10 @@ pub(super) fn run(opts: Options) -> Report {
     }
 
     payload["seconds"] = json!(timeline.duration());
+    if let Err(error) = preview::textures(&mut scene, &graph.asset_root, model.world.seed) {
+        diagnostics.push(IO.diagnostic(&graph.asset_root.to_string_lossy(), "", None, error));
+        return Report::new(command, payload, diagnostics);
+    }
     if let Some(path) = opts.out {
         let path = root.join(path);
         match html(&path, &scene, &timeline, &graph.asset_root, opts.max_mb) {
@@ -262,11 +277,16 @@ fn frames(
     for message in &renderer.report().warnings {
         diagnostics.push(TEXTURE.diagnostic(&assets.to_string_lossy(), "", None, message.clone()));
     }
+    let aspect = f64::from(width) / f64::from(height);
+    let sample_at = |time| {
+        timeline
+            .sample_at_aspect(time, &scene.look, aspect)
+            .map_err(|e| Box::new(replay_diagnostic(&path.to_string_lossy(), &e)))
+    };
+    let final_frame = sample_at(timeline.duration())?;
     for index in 0..count {
-        let sample = timeline.duration() * f64::from(index) / f64::from(count - 1);
-        let presentation = timeline
-            .sample(sample, &scene.look)
-            .map_err(|e| replay_diagnostic(&path.to_string_lossy(), &e))?;
+        let sample = timeline.duration() * (f64::from(index) / f64::from(count - 1));
+        let presentation = sample_at(sample)?;
         let name = format!("{index:06}.png");
         renderer
             .render_to_png(&presentation, &directory.staging.join(&name))
@@ -276,7 +296,8 @@ fn frames(
         .publish(path)
         .map_err(|e| io_diagnostic(path, &e))?;
     Ok(json!({"format":"png","path":path,"count":count,"fps":fps,
-        "width":width,"height":height,"pattern":"%06d.png","gpu_adapter":renderer.report().gpu_adapter}))
+        "width":width,"height":height,"pattern":"%06d.png","gpu_adapter":renderer.report().gpu_adapter,
+        "final_camera":final_frame.camera}))
 }
 
 struct FrameDirectory {

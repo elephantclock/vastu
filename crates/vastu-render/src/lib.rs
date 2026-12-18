@@ -202,14 +202,10 @@ impl<'a> SequenceRenderer<'a> {
     ) -> Result<RgbaImage, RenderError> {
         let start = Instant::now();
         let aspect = f64::from(self.report.width) / f64::from(self.report.height);
-        let mut frame = prepare::frame(
-            &presentation.look,
-            self.bounds,
-            &presentation.camera,
-            aspect,
-        )?;
-        frame.set_shadow_focus(frame.shadow_focus(self.bounds, &presentation.camera));
-        frame.set_horizon(self.horizon);
+        let bounds = presentation.scene_bounds.unwrap_or(self.bounds);
+        let mut frame = prepare::frame(&presentation.look, bounds, &presentation.camera, aspect)?;
+        frame.set_shadow_focus(frame.shadow_focus(bounds, &presentation.camera));
+        frame.set_replay_horizon(self.horizon, presentation);
         let placements = self.reveals.placements(self.scene, presentation)?;
         let image = scoped(self.queue.device(), || {
             self.draws

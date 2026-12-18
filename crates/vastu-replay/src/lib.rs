@@ -2,13 +2,14 @@
 
 use glam::DVec3;
 use serde::{Deserialize, Serialize};
-use vastu_mesh::{Camera, Look};
+use vastu_mesh::{Aabb, Camera, Look};
 use vastu_render::reveal::{Presentation, Reveal};
 
 #[cfg(not(target_arch = "wasm32"))]
 mod build;
 #[cfg(not(target_arch = "wasm32"))]
 mod openings;
+mod orbit;
 
 #[cfg(not(target_arch = "wasm32"))]
 pub use build::{TimelineOptions, Warning, read_events, timeline};
@@ -119,11 +120,7 @@ pub enum Effect {
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 enum CameraPath {
-    Orbit {
-        center: [f64; 3],
-        radius: f64,
-        angle: f64,
-    },
+    Orbit(orbit::Orbit),
     PushIn(Camera),
 }
 
@@ -134,6 +131,7 @@ pub struct Timeline {
     tracks: Vec<Track>,
     light: Interval,
     camera: CameraPath,
+    world_bounds: Aabb,
     #[cfg(not(target_arch = "wasm32"))]
     #[serde(skip)]
     warnings: Vec<Warning>,
@@ -156,8 +154,21 @@ impl Timeline {
         &self.warnings
     }
 
-    /// Sample a frame at a time in seconds. Values outside playback are clamped.
+    /// Sample at 16:9. Values outside playback are clamped.
     pub fn sample(&self, time: f64, look: &Look) -> Result<Presentation, ReplayError> {
+        self.sample_at_aspect(time, look, 16. / 9.)
+    }
+
+    /// Sample at the output's width-to-height ratio.
+    pub fn sample_at_aspect(
+        &self,
+        time: f64,
+        look: &Look,
+        aspect: f64,
+    ) -> Result<Presentation, ReplayError> {
+        if !aspect.is_finite() || aspect <= 0. {
+            return Err(ReplayError::Invalid("replay aspect ratio".into()));
+        }
         if !time.is_finite() || !(10. ..=20.).contains(&self.duration) {
             return Err(ReplayError::Invalid("replay clock or duration".into()));
         }
@@ -172,32 +183,10 @@ impl Timeline {
                     ..camera.clone()
                 }
             }
-            CameraPath::Orbit {
-                center,
-                radius,
-                angle,
-            } => {
-                let (sin, cos) = (angle + t * std::f64::consts::FRAC_PI_3).sin_cos();
-                Camera {
-                    id: "replay-orbit".into(),
-                    position: (DVec3::from(*center) + radius * DVec3::new(cos, sin, 0.54)).into(),
-                    target: *center,
-                    vertical_fov_deg: 50.,
-                }
-            }
+            CameraPath::Orbit(orbit) => orbit.camera(t, aspect),
         };
-        let mut lighting = look.clone();
-        let light = self.light.progress(time);
-        if light < 1. {
-            let sun = DVec3::from(look.sun_direction);
-            let horizontal = DVec3::new(sun.x, sun.y, 0.)
-                .try_normalize()
-                .unwrap_or(DVec3::X);
-            let low = horizontal * 0.999 + DVec3::Z * 0.045;
-            lighting.sun_direction = low.lerp(sun.normalize_or_zero(), light).normalize().into();
-            lighting.sun_intensity *= (0.26 + 0.74 * light) as f32;
-            lighting.fog_density *= light as f32;
-        }
+        let light = self.light.progress(time) as f32;
+        let lighting = dawn_to_look(look, light);
         let reveals = self
             .tracks
             .iter()
@@ -239,7 +228,34 @@ impl Timeline {
             camera,
             look: lighting,
             reveals,
+            scene_bounds: Some(self.world_bounds),
+            horizon_airlight: 0.8 * (1. - light),
         })
+    }
+}
+
+fn dawn_to_look(look: &Look, light: f32) -> Look {
+    if light >= 1. {
+        return look.clone();
+    }
+    let sun = DVec3::from(look.sun_direction);
+    let horizontal = DVec3::new(sun.x, sun.y, 0.)
+        .try_normalize()
+        .unwrap_or(DVec3::X);
+    let low = horizontal * 0.999 + DVec3::Z * 0.045;
+    let dawn = [0.82_f32, 0.62, 0.57];
+    Look {
+        sun_direction: low
+            .lerp(sun.normalize_or_zero(), f64::from(light))
+            .normalize()
+            .into(),
+        sky_color: std::array::from_fn(|i| {
+            let start = dawn[i].max(look.sky_color[i] * 0.8);
+            start + (look.sky_color[i] - start) * light
+        }),
+        sun_intensity: look.sun_intensity * (0.26 + 0.74 * light),
+        fog_density: look.fog_density * light,
+        ..look.clone()
     }
 }
 

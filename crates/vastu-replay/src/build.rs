@@ -1,5 +1,8 @@
 use super::{CameraPath, Easing, Effect, Interval, ReplayError, Timeline, Track};
-use crate::openings::{BEFORE, CUTTER};
+use crate::{
+    openings::{BEFORE, CUTTER},
+    orbit::{Orbit, corners},
+};
 use glam::DVec3;
 use serde::Deserialize;
 use std::{
@@ -9,7 +12,7 @@ use std::{
     path::Path,
 };
 use vastu_build::{Event, EventKind};
-use vastu_mesh::{Node, Scene};
+use vastu_mesh::{Aabb, Node, Scene};
 
 /// Inputs for deterministic replay planning.
 #[derive(Clone, Debug)]
@@ -111,10 +114,11 @@ pub fn timeline(
             "duration (choose 10 to 20 seconds)".into(),
         ));
     }
-    let camera = camera_path(scene, opts)?;
     let seconds = opts.seconds;
     let mut log = Milestones::from_events(events, scene)?;
     let mut warnings = std::mem::take(&mut log.warnings);
+    let (world_bounds, subject_bounds) = framing_bounds(scene, &log);
+    let camera = camera_path(scene, opts, subject_bounds)?;
     let mut tracks = Vec::new();
     let mut structures = Vec::new();
     let mut scatter = Vec::new();
@@ -259,6 +263,7 @@ pub fn timeline(
         tracks,
         light,
         camera,
+        world_bounds,
         warnings,
     })
 }
@@ -302,7 +307,45 @@ fn seed_phase(seed: u64, id: &str) -> f64 {
     f64::from(u32::from_str_radix(&hex[..8], 16).expect("BLAKE3 hex digest")) / 4294967296.
 }
 
-fn camera_path(scene: &Scene, opts: &TimelineOptions) -> Result<CameraPath, ReplayError> {
+fn framing_bounds(scene: &Scene, log: &Milestones) -> (Aabb, Aabb) {
+    let mut world = Aabb::EMPTY;
+    let mut subject = Aabb::EMPTY;
+    for node in &scene.nodes {
+        if node.id.starts_with(BEFORE) || node.id.starts_with(CUTTER) {
+            continue;
+        }
+        let mesh = &scene.meshes[&node.mesh];
+        let bounds = mesh.bounds();
+        if bounds.is_empty() {
+            continue;
+        }
+        let water = mesh.material_slots == ["water"]
+            || (node.id == "water" && log.owner("water").is_some_and(|(id, _)| id == "terrain"));
+        let background = water || is_heightfield(node, scene);
+        for placement in &node.instances {
+            for point in corners(bounds) {
+                let point = placement.apply_point(point);
+                world.expand(point);
+                if !background {
+                    subject.expand(point);
+                }
+            }
+        }
+    }
+    (world, if subject.is_empty() { world } else { subject })
+}
+
+fn camera_path(
+    scene: &Scene,
+    opts: &TimelineOptions,
+    bounds: Aabb,
+) -> Result<CameraPath, ReplayError> {
+    let extent = DVec3::from(bounds.size());
+    if bounds.is_empty() || !extent.is_finite() || extent.max_element() <= 0. {
+        return Err(ReplayError::Invalid(
+            "world needs finite geometry bounds".into(),
+        ));
+    }
     if let Some(id) = &opts.camera {
         let camera = scene
             .cameras
@@ -311,19 +354,11 @@ fn camera_path(scene: &Scene, opts: &TimelineOptions) -> Result<CameraPath, Repl
             .ok_or_else(|| ReplayError::Invalid(format!("camera '{id}' is missing")))?;
         return Ok(CameraPath::PushIn(camera.clone()));
     }
-    let bounds = scene.bounds();
-    let extent = DVec3::from(bounds.size());
-    if bounds.is_empty() || !extent.is_finite() || extent.max_element() <= 0. {
-        return Err(ReplayError::Invalid(
-            "world needs finite geometry bounds".into(),
-        ));
-    }
-    let center = std::array::from_fn(|i| bounds.min[i].midpoint(bounds.max[i]));
-    Ok(CameraPath::Orbit {
-        center,
-        radius: extent.length() * 1.25,
-        angle: -std::f64::consts::FRAC_PI_2 + seed_phase(opts.seed, "replay-orbit") * 0.65 - 0.325,
-    })
+    Ok(CameraPath::Orbit(Orbit::new(
+        bounds,
+        scene.cameras.first(),
+        seed_phase(opts.seed, "replay-orbit"),
+    )))
 }
 
 fn warning(code: &'static str, node: &str, seq: Option<usize>, message: &'static str) -> Warning {

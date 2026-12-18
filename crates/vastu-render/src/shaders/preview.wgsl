@@ -8,6 +8,7 @@ struct Frame {
     sun: vec3f,
     exposure: f32,
     radiance: vec3f,
+    horizon_airlight: f32,
     sky_color: vec3f,
     ground_z: f32,
     focus: vec4f,
@@ -75,7 +76,9 @@ fn background(ray: vec3f, haze: vec3f) -> vec3f {
         let metres = (frame.eye.z - frame.ground_z) / -ray.z;
         let light = frame.sky_color * 0.42 + frame.radiance * max(frame.sun.z, 0.0) / 3.141593;
         let plain = vec3f(0.18, 0.22, 0.10) * light;
-        return mix(haze, plain, transmission(metres));
+        // Dawn airlight colours the skirt even before geometry fog fades in.
+        let clear = transmission(metres) * (1.0 - frame.horizon_airlight);
+        return mix(haze, plain, clear);
     }
     return haze;
 }

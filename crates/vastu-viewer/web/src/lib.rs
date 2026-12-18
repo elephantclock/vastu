@@ -105,6 +105,8 @@ async fn start_view(bytes: &[u8], timeline: Option<Timeline>) -> Result<(), JsVa
         geometry: RevealGeometry::new(&world.scene),
         timeline,
         presentation: None,
+        time: 0.,
+        aspect: 0.,
     });
     APP.with(|app| {
         app.set(RefCell::new(App {
@@ -145,13 +147,14 @@ async fn start_view(bytes: &[u8], timeline: Option<Timeline>) -> Result<(), JsVa
 #[wasm_bindgen]
 pub fn seek_replay(seconds: f64) -> Result<(), JsError> {
     with_app(|app| {
+        let aspect = viewport_aspect(&app.canvas);
         let replay = app
             .replay
             .as_mut()
             .ok_or_else(|| dom_error("replay is not initialized"))?;
         let presentation = replay
             .timeline
-            .sample(seconds, &app.world.scene.look)
+            .sample_at_aspect(seconds, &app.world.scene.look, aspect)
             .map_err(|error| JsError::new(&error.to_string()))?;
         if !app.failed {
             let groups = replay
@@ -160,6 +163,8 @@ pub fn seek_replay(seconds: f64) -> Result<(), JsError> {
                 .map_err(|error| JsError::new(&error.to_string()))?;
             app.gpu.replay_placements(&groups);
         }
+        replay.time = seconds;
+        replay.aspect = aspect;
         replay.presentation = Some(presentation);
         Ok(())
     })
@@ -273,6 +278,8 @@ struct Replay {
     geometry: RevealGeometry,
     timeline: Timeline,
     presentation: Option<Presentation>,
+    time: f64,
+    aspect: f64,
 }
 
 struct App {
@@ -317,12 +324,33 @@ impl App {
         if previous_mode != self.controller.mode() {
             self.hud.show_mode(self.controller.mode());
         }
-        let presentation = self
-            .replay
-            .as_ref()
-            .and_then(|replay| replay.presentation.as_ref());
-        let draw = match presentation {
-            Some(frame) => self.gpu.draw_view(&frame.look, &frame.camera, true),
+        let draw = match &mut self.replay {
+            Some(replay) => {
+                let aspect = viewport_aspect(&self.canvas);
+                if replay.aspect != aspect {
+                    match replay.timeline.sample_at_aspect(
+                        replay.time,
+                        &self.world.scene.look,
+                        aspect,
+                    ) {
+                        Ok(frame) => {
+                            replay.presentation = Some(frame);
+                            replay.aspect = aspect;
+                        }
+                        Err(error) => {
+                            self.failed = true;
+                            report(&error.to_string());
+                            return false;
+                        }
+                    }
+                }
+                self.gpu.draw_replay(
+                    replay
+                        .presentation
+                        .as_ref()
+                        .expect("replay samples before scheduling"),
+                )
+            }
             None => self.gpu.draw(&self.world, self.controller.camera()),
         };
         if let Err(error) = draw {
@@ -514,6 +542,10 @@ impl App {
         }
         event.prevent_default();
     }
+}
+
+fn viewport_aspect(canvas: &HtmlCanvasElement) -> f64 {
+    f64::from(canvas.client_width().max(1)) / f64::from(canvas.client_height().max(1))
 }
 
 fn point(event: &PointerEvent) -> DVec2 {

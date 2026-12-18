@@ -31,6 +31,10 @@ pub struct Presentation {
     pub look: Look,
     /// Overrides keyed by the scene node ID.
     pub reveals: BTreeMap<String, Reveal>,
+    /// Set shadow projection to the finished world's bounds when the scene includes temporary geometry.
+    pub scene_bounds: Option<Aabb>,
+    /// Fraction of sky colour mixed into the analytic ground, independent of geometry fog.
+    pub horizon_airlight: f32,
 }
 
 /// Instance data shared by the WGSL storage buffer and browser vertex attributes.
@@ -195,6 +199,8 @@ mod tests {
             },
             look: Look::default(),
             reveals: BTreeMap::new(),
+            scene_bounds: None,
+            horizon_airlight: 0.,
         };
         let geometry = RevealGeometry::new(&scene);
         assert_eq!(

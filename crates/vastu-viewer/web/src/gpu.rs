@@ -10,7 +10,7 @@ use glam::Vec3;
 use vastu_mesh::{Aabb, Camera, Look, Material};
 use vastu_render::{
     prepare::{self, Horizon, SHADOW_SIZE},
-    reveal::Placement,
+    reveal::{Placement, Presentation},
 };
 use vastu_viewer::{Changes, Frustum, ViewerScene, placed_bounds};
 use web_sys::HtmlCanvasElement;
@@ -490,18 +490,35 @@ impl Gpu {
             &scene.scene.look,
             camera,
             scene.scene.cameras.contains(camera),
+            None,
         )
     }
 
-    pub(crate) fn draw_view(&mut self, look: &Look, camera: &Camera, exact: bool) -> Result<()> {
+    pub(crate) fn draw_replay(&mut self, frame: &Presentation) -> Result<()> {
+        self.draw_view(&frame.look, &frame.camera, true, Some(frame))
+    }
+
+    fn draw_view(
+        &mut self,
+        look: &Look,
+        camera: &Camera,
+        exact: bool,
+        replay: Option<&Presentation>,
+    ) -> Result<()> {
         if self.device_lost.load(Ordering::Relaxed) {
             return Err(fail("graphics device was lost"));
         }
         self.resize(false);
         let aspect = f64::from(self.config.width) / f64::from(self.config.height);
-        let mut frame =
-            prepare::frame(look, self.bounds, camera, aspect).map_err(|e| e.to_string())?;
-        frame.set_horizon(self.horizon);
+        let bounds = replay
+            .and_then(|frame| frame.scene_bounds)
+            .unwrap_or(self.bounds);
+        let mut frame = prepare::frame(look, bounds, camera, aspect).map_err(|e| e.to_string())?;
+        if let Some(replay) = replay {
+            frame.set_replay_horizon(self.horizon, replay);
+        } else {
+            frame.set_horizon(self.horizon);
+        }
         if self.last_view != Some(frame.view_projection) {
             let frustum = Frustum::from_view_projection(frame.view_projection);
             for mesh in self.meshes.values_mut() {
@@ -527,7 +544,7 @@ impl Gpu {
             .device
             .create_command_encoder(&CommandEncoderDescriptor::default());
         if let Some(shadows) = &mut self.shadows {
-            let ideal = frame.shadow_focus(self.bounds, camera);
+            let ideal = frame.shadow_focus(bounds, camera);
             // A camera jump ends at the exact crop used by `vastu preview`.
             let exact = ideal != shadows.cache.focus && exact;
             let update = shadows.cache.update(ideal, exact);
