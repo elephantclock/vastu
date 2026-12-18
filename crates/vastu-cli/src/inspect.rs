@@ -5,9 +5,30 @@ use std::{fs, time::Instant};
 use vastu_core::{Diagnostic, Report, SourceLoc};
 use vastu_mesh::Scene;
 use vastu_schema::{Location, SceneModel};
-use vastu_verify::{self as verify, BudgetActuals, BudgetCheck, ChecksSpec, ImageCheck};
+use vastu_verify::{
+    self as verify, BudgetActuals, BudgetCheck, ChecksSpec, ImageCheck, Measurement,
+    MeasurementScope,
+};
 
-fn point(scene: &Scene, arg: &str) -> Result<[f64; 3], String> {
+fn scope<'a>(input: &'a Compiled<'a>) -> MeasurementScope<'a> {
+    let mut scope = MeasurementScope::new(&input.measurement_targets);
+    for opening in &input.openings {
+        scope.add_opening(
+            &opening.id,
+            &opening.host,
+            opening.bounds,
+            opening.clear_width,
+            opening.clear_height,
+        );
+    }
+    scope
+}
+
+fn point(
+    scene: &Scene,
+    measurement_scope: &MeasurementScope<'_>,
+    arg: &str,
+) -> Result<[f64; 3], String> {
     if arg.starts_with('[') || arg.contains(',') {
         let text = if arg.starts_with('[') {
             arg.to_owned()
@@ -17,15 +38,53 @@ fn point(scene: &Scene, arg: &str) -> Result<[f64; 3], String> {
         serde_json::from_str(&text)
             .map_err(|_| format!("invalid point '{arg}', use [x,y,z] in metres"))
     } else {
-        verify::measure(scene, arg)
+        measurement_scope
+            .measure(scene, arg)
             .map(|m| m.center)
             .map_err(|e| e.to_string())
     }
 }
 
+fn measurement_json(measurement: &Measurement) -> Value {
+    let mut value = json!(measurement);
+    value["combined"] = json!({
+        "min": measurement.bounds_min,
+        "max": measurement.bounds_max,
+    });
+    value["placements"] = json!(
+        measurement
+            .placements
+            .iter()
+            .map(|placement| {
+                let mut value = json!({
+                    "id": placement.node,
+                    "index": placement.index,
+                    "bounds": placement.bounds,
+                });
+                if !placement.parts.is_empty() {
+                    value["parts"] = json!(placement.parts);
+                }
+                value
+            })
+            .collect::<Vec<_>>()
+    );
+    value["height_m"] = json!(measurement.size[2]);
+    value["footprint_m"] = json!([measurement.size[0], measurement.size[1]]);
+    value["footprint_m2"] = json!(measurement.size[0] * measurement.size[1]);
+    value["top_m"] = json!(measurement.top);
+    if measurement.clear_width.is_some() {
+        value["host"] = json!(measurement.hosts.first());
+    }
+    value
+}
+
 pub(super) fn measure(input: Compiled<'_>, a: &str, b: Option<&str>) -> Report {
+    let measurement_scope = scope(&input);
     let mut body = if let Some(b) = b {
-        let (start, end) = match (point(&input.scene, a), point(&input.scene, b)) {
+        let (start, end) = match (
+            point(&input.scene, &measurement_scope, a),
+            point(&input.scene, &measurement_scope, b),
+        ) {
             (Ok(a), Ok(b)) => (a, b),
             (Err(e), _) | (_, Err(e)) => return usage("measure", e),
         };
@@ -40,7 +99,7 @@ pub(super) fn measure(input: Compiled<'_>, a: &str, b: Option<&str>) -> Report {
         }
         json!({"a":a,"b":b,"from":start,"to":end,"distance_m":distance,"distance_xy_m":xy})
     } else {
-        let m = match verify::measure(&input.scene, a) {
+        let m = match measurement_scope.measure(&input.scene, a) {
             Ok(m) => m,
             Err(e) => {
                 return Report::new(
@@ -56,12 +115,7 @@ pub(super) fn measure(input: Compiled<'_>, a: &str, b: Option<&str>) -> Report {
                 );
             }
         };
-        let mut v = json!(m);
-        v["height_m"] = json!(m.size[2]);
-        v["footprint_m"] = json!([m.size[0], m.size[1]]);
-        v["footprint_m2"] = json!(m.size[0] * m.size[1]);
-        v["top_m"] = json!(m.top);
-        v
+        measurement_json(&m)
     };
     body["world"] = json!(input.scene.name);
     Report::new("measure", body, vec![])
@@ -264,7 +318,21 @@ fn annotate(row: &mut Value, loc: &Location, message: Option<&str>) {
     row["fix"] = json!({"explain":row["message"],"patch":[]});
 }
 
-pub(super) fn check(mut input: Compiled<'_>, args: Vec<String>) -> Report {
+fn cli_coverage(row: &mut Value) {
+    let Some(coverage) = row.get_mut("coverage") else {
+        return;
+    };
+    let Some(excluded) = coverage.get("excluded").and_then(Value::as_object) else {
+        return;
+    };
+    let excluded = excluded
+        .iter()
+        .map(|(id, reason)| json!({"id": id, "reason": reason}))
+        .collect::<Vec<_>>();
+    coverage["excluded"] = json!(excluded);
+}
+
+pub(super) fn check(input: Compiled<'_>, args: Vec<String>) -> Report {
     let start = Instant::now();
     let entries = match expressions(&input, args) {
         Ok(v) => v,
@@ -315,6 +383,7 @@ pub(super) fn check(mut input: Compiled<'_>, args: Vec<String>) -> Report {
             );
         }
     };
+    let measurement_scope = scope(&input);
     let mut rows = Vec::new();
     let mut push = |row: verify::CheckResult, entry: Option<&Assertion>| {
         let mut v = json!(row);
@@ -334,7 +403,9 @@ pub(super) fn check(mut input: Compiled<'_>, args: Vec<String>) -> Report {
         }
         rows.push(v);
     };
-    for mut row in verify::run_checks(&input.scene, &spec, &usage).checks {
+    for mut row in
+        verify::run_checks_with_scope(&input.scene, &spec, &usage, &measurement_scope).checks
+    {
         if row.id == "budget.share_mb" {
             row.message =
                 Some("Share size is unavailable. Use a build with the viewer and server.".into());
@@ -350,42 +421,40 @@ pub(super) fn check(mut input: Compiled<'_>, args: Vec<String>) -> Report {
     for (i, (entry, limit)) in budgets.into_iter().enumerate() {
         let mut budget = ChecksSpec::default();
         budget.budget.triangles = Some(limit);
-        for mut row in verify::run_checks(&input.scene, &budget, &usage).checks {
+        for mut row in
+            verify::run_checks_with_scope(&input.scene, &budget, &usage, &measurement_scope).checks
+        {
             if i > 0 || spec.budget.triangles.is_some() {
                 row.id = format!("budget.triangles.assert{i}");
             }
             push(row, Some(entry));
         }
     }
-    // Only architectural parts promise closed solids. River, ground and
-    // foliage are deliberately open surfaces. Keep full-scene budget counts.
-    let terrain = input.model.terrain.as_ref();
-    let river = terrain.is_some_and(|t| t.river.is_some() || !t.rivers.is_empty());
-    input.scene.nodes.retain(|n| {
-        !(terrain.is_some() && n.id == "terrain"
-            || river && n.id == "water"
-            || n.mesh.starts_with("species:"))
-    });
-    if !input.scene.nodes.is_empty() || !topology.is_empty() {
-        let solids = ChecksSpec {
-            assert: vec![
-                "watertight(*)".parse().expect("built-in predicate");
-                topology.len().max(1)
-            ],
-            ..Default::default()
-        };
-        for (i, mut row) in verify::run_checks(&input.scene, &solids, &usage)
-            .checks
-            .into_iter()
-            .enumerate()
-        {
+    let has_solid = input
+        .scene
+        .nodes
+        .iter()
+        .any(|node| !input.watertight_exclusions.contains_key(&node.id));
+    if has_solid || !topology.is_empty() {
+        for i in 0..topology.len().max(1) {
+            let mut row =
+                verify::check_watertight_parts(&input.scene, &input.watertight_exclusions);
             row.id = if i == 0 {
                 "watertight.parts".into()
             } else {
                 format!("watertight.parts.{i}")
             };
-            row.kind = "watertight";
-            push(row, topology.get(i).copied());
+            let pass = row.pass;
+            let mut value = json!(row);
+            cli_coverage(&mut value);
+            if !pass {
+                if let Some(entry) = topology.get(i).copied() {
+                    annotate(&mut value, &entry.loc, entry.message.as_deref());
+                } else {
+                    annotate(&mut value, &location(&input.model, "world"), None);
+                }
+            }
+            rows.push(value);
         }
     }
     let failed = rows.iter().filter(|v| v["pass"] == false).count();

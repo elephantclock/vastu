@@ -133,6 +133,54 @@ fn architecture_loop() {
 }
 
 #[test]
+fn measure_reports_array_placements_openings_and_check_coverage() {
+    let caravanserai = World::new(
+        "caravanserai-measure",
+        include_str!("../../../examples/mestri/caravanserai/world.toml"),
+    );
+    let partitions = caravanserai.run(&["measure", "north_divisions"], 0);
+    assert_eq!(partitions["placements"].as_array().unwrap().len(), 6);
+    let enclosure = caravanserai.run(&["measure", "compound_wall"], 0);
+    let combined = &enclosure["combined"];
+    for placement in partitions["placements"].as_array().unwrap() {
+        let bounds = &placement["bounds"];
+        for axis in 0..3 {
+            assert!(
+                bounds["min"][axis].as_f64().unwrap() >= combined["min"][axis].as_f64().unwrap()
+            );
+            assert!(
+                bounds["max"][axis].as_f64().unwrap() <= combined["max"][axis].as_f64().unwrap()
+            );
+        }
+    }
+    assert!(partitions["placements"][0]["id"].is_string());
+
+    let gate = World::new(
+        "lahori-gate-measure",
+        include_str!("../../../examples/mestri/lahori-gate/world.toml"),
+    );
+    let passage = gate.run(&["measure", "passage"], 0);
+    assert!((passage["clear_width"].as_f64().unwrap() - 7.0).abs() < 1e-9);
+    assert!(passage["clear_height"].as_f64().unwrap() > 0.0);
+    assert_eq!(passage["host"], "gatehouse");
+
+    let check = gate.run(&["check"], 0);
+    let watertight = check["checks"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|row| row["id"] == "watertight.parts")
+        .unwrap();
+    assert!(watertight["coverage"]["covered"].as_array().unwrap().len() > 1);
+    let excluded = watertight["coverage"]["excluded"].as_array().unwrap();
+    assert!(
+        excluded
+            .iter()
+            .any(|entry| { entry["id"] == "avenue_trees" && entry["reason"].is_string() })
+    );
+}
+
+#[test]
 fn preview_or_explicit_no_adapter() {
     let w = World::new("preview", SMALL);
     w.run(&["preview", "--size", "0x5"], 2);
