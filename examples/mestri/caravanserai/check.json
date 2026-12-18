@@ -1,0 +1,132 @@
+{
+  "schema_version": 1,
+  "command": "check",
+  "ok": true,
+  "checks": [
+    {
+      "actual": 36.0,
+      "id": "assert.0",
+      "kind": "assert",
+      "pass": true,
+      "target": 36.0,
+      "tol": 0.0
+    },
+    {
+      "actual": 36.0,
+      "id": "assert.1",
+      "kind": "assert",
+      "pass": true,
+      "target": 36.0,
+      "tol": 0.0
+    },
+    {
+      "actual": 4.6,
+      "id": "assert.2",
+      "kind": "assert",
+      "pass": true,
+      "target": 4.6,
+      "tol": 0.0
+    },
+    {
+      "actual": 4.6,
+      "id": "assert.3",
+      "kind": "assert",
+      "pass": true,
+      "target": 4.6,
+      "tol": 0.0
+    },
+    {
+      "actual": 4.6,
+      "id": "assert.4",
+      "kind": "assert",
+      "pass": true,
+      "target": 4.6,
+      "tol": 0.0
+    },
+    {
+      "actual": 4.6,
+      "id": "assert.5",
+      "kind": "assert",
+      "pass": true,
+      "target": 4.6,
+      "tol": 0.0
+    },
+    {
+      "actual": 4.6,
+      "id": "assert.6",
+      "kind": "assert",
+      "pass": true,
+      "target": 4.6,
+      "tol": 0.0
+    },
+    {
+      "actual": 42.099999999999994,
+      "id": "assert.7",
+      "kind": "assert",
+      "pass": true,
+      "target": 42.1,
+      "tol": 0.001
+    },
+    {
+      "actual": 25.0,
+      "id": "assert.8",
+      "kind": "assert",
+      "pass": true,
+      "target": 25.0,
+      "tol": 0.001
+    },
+    {
+      "actual": 4.300000000000001,
+      "id": "assert.9",
+      "kind": "assert",
+      "pass": true,
+      "target": 4.3,
+      "tol": 0.001
+    },
+    {
+      "actual": 10.1,
+      "id": "assert.10",
+      "kind": "assert",
+      "pass": true,
+      "target": 10.1,
+      "tol": 0.001
+    },
+    {
+      "actual": 1.2200000000000002,
+      "id": "assert.11",
+      "kind": "assert",
+      "pass": true,
+      "target": 1.22,
+      "tol": 0.001
+    },
+    {
+      "actual": 3.44,
+      "id": "assert.12",
+      "kind": "assert",
+      "pass": true,
+      "target": 3.44,
+      "tol": 0.001
+    },
+    {
+      "id": "budget.triangles",
+      "kind": "budget",
+      "limit": 300000,
+      "pass": true,
+      "value": 84286
+    },
+    {
+      "id": "watertight.parts",
+      "kind": "watertight",
+      "pass": true
+    }
+  ],
+  "summary": {
+    "failed": 0,
+    "passed": 15,
+    "skipped": 0
+  },
+  "timing_ms": {
+    "check": 175.37275
+  },
+  "world": "Courtyard caravanserai"
+}
