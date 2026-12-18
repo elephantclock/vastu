@@ -42,17 +42,16 @@ pub(super) fn draw(
     report: &mut RenderReport,
 ) -> Result<RgbaImage, RenderError> {
     let device = queue.device();
-    let targets = Targets::new(device, report.width, report.height);
+    let frames: Vec<_> = std::iter::once(scene.frame)
+        .chain(scene.frame.focused_caster())
+        .map(|frame| upload(queue, BufferUsages::UNIFORM, bytemuck::bytes_of(&frame)))
+        .collect();
+    let targets = Targets::new(device, report.width, report.height, frames.len() as u32);
     let pipelines = Pipelines::new(device);
-    let frame = upload(
-        queue,
-        BufferUsages::UNIFORM,
-        bytemuck::bytes_of(&scene.frame),
-    );
-    let sky = bind(&pipelines.sky, &[buffer_binding(&frame)]);
+    let sky = bind(&pipelines.sky, &[buffer_binding(&frames[0])]);
     let mut materials = BTreeMap::new();
     for (key, material) in scene.materials {
-        let resources = upload_material(queue, &material, root, &mut report.warnings);
+        let resources = upload_material(queue, key, &material, root, &mut report.warnings);
         materials.insert(key, resources);
     }
 
@@ -60,13 +59,13 @@ pub(super) fn draw(
         queue,
         &pipelines,
         &targets.shadow,
-        &frame,
+        &frames,
         &materials,
         scene.batches,
     );
     report.draw_calls = draws.len();
     let encoder = device.create_command_encoder(&Default::default());
-    render_shadows(&encoder, &targets, &pipelines, &draws);
+    render_shadows(&encoder, &targets, &pipelines, &draws, frames.len());
     render_color(&encoder, &targets, &pipelines, &sky, &draws);
     readback(queue, encoder, targets.output.texture())
 }
@@ -79,7 +78,7 @@ struct Targets {
 }
 
 impl Targets {
-    fn new(device: &Arc<Device>, width: u32, height: u32) -> Self {
+    fn new(device: &Arc<Device>, width: u32, height: u32, tiles: u32) -> Self {
         let target = |width, height, samples, format, usage| {
             let desc = texture_descriptor(
                 width,
@@ -94,7 +93,7 @@ impl Targets {
         };
         Self {
             shadow: target(
-                SHADOW_SIZE,
+                SHADOW_SIZE * tiles,
                 SHADOW_SIZE,
                 1,
                 DEPTH,
@@ -244,8 +243,20 @@ struct MaterialResources {
     roughness: Arc<TextureView>,
 }
 
+// The viewer writes 0 or 1 to this float. Keep bit zero for sidedness and
+// tag stock surfaces by name, independently of texture or factor overrides.
+fn material_flags(key: &str, double_sided: bool) -> f32 {
+    let kind = match key {
+        "water" => 2,
+        "terrain_grass" | "terrain_dry" | "terrain_sand" => 4,
+        _ => 0,
+    };
+    f32::from(kind | u8::from(double_sided))
+}
+
 fn upload_material(
     queue: &Queue,
+    key: &str,
     material: &Material,
     root: &Path,
     warnings: &mut Vec<String>,
@@ -254,7 +265,7 @@ fn upload_material(
         material.metallic,
         material.roughness,
         material.alpha_cutoff.unwrap_or(0.0),
-        f32::from(material.double_sided),
+        material_flags(key, material.double_sided),
     ];
     let params = upload(
         queue,
@@ -312,7 +323,7 @@ fn upload_map(queue: &Queue, image: &RgbaImage, format: TextureFormat) -> Arc<Te
 }
 
 struct Draw {
-    shadow: Arc<BindGroup>,
+    shadow: Vec<Arc<BindGroup>>,
     forward: Arc<BindGroup>,
     indices: Arc<Buffer>,
     index_count: u32,
@@ -331,7 +342,7 @@ fn upload_batches(
     queue: &Queue,
     pipelines: &Pipelines,
     shadow: &Arc<TextureView>,
-    frame: &Arc<Buffer>,
+    frames: &[Arc<Buffer>],
     materials: &BTreeMap<&str, MaterialResources>,
     batches: Vec<Batch>,
 ) -> Vec<Draw> {
@@ -361,8 +372,8 @@ fn upload_batches(
         );
         for (key, indices) in batch.indices {
             let material = &materials[key];
-            let resources = [
-                buffer_binding(frame),
+            let mut resources = [
+                buffer_binding(&frames[0]),
                 buffer_binding(&vertices),
                 buffer_binding(&instances),
                 buffer_binding(&material.params),
@@ -374,9 +385,17 @@ fn upload_batches(
             ];
             // The caster needs bindings 0 through 5 for its alpha mask. The shadow
             // texture itself must never be sampled while it is a depth attachment.
+            let forward = bind(&pipelines.forward, &resources);
+            let shadow = frames
+                .iter()
+                .map(|frame| {
+                    resources[0] = buffer_binding(frame);
+                    bind(&pipelines.shadow, &resources[..6])
+                })
+                .collect();
             draws.push(Draw {
-                shadow: bind(&pipelines.shadow, &resources[..6]),
-                forward: bind(&pipelines.forward, &resources),
+                shadow,
+                forward,
                 indices: upload(queue, BufferUsages::INDEX, bytemuck::cast_slice(&indices)),
                 index_count: indices.len() as u32,
                 instance_count: batch.instances.len() as u32,
@@ -410,6 +429,7 @@ fn render_shadows(
     targets: &Targets,
     pipelines: &Pipelines,
     draws: &[Draw],
+    tiles: usize,
 ) {
     let mut pass = encoder.begin_render_pass(ResolvedRenderPassDescriptor {
         label: Some("sun shadow map".into()),
@@ -417,8 +437,12 @@ fn render_shadows(
         ..Default::default()
     });
     pass.set_pipeline(pipelines.shadow.clone());
-    for draw in draws {
-        draw.submit(&mut pass, &draw.shadow);
+    for tile in 0..tiles {
+        let size = SHADOW_SIZE as f32;
+        pass.set_viewport(tile as f32 * size, 0.0, size, size, 0.0, 1.0);
+        for draw in draws {
+            draw.submit(&mut pass, &draw.shadow[tile]);
+        }
     }
     pass.end();
 }

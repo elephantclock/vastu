@@ -171,6 +171,35 @@ fn preview_atmospheres_and_sun_elevations() {
     assert!(dusk.sky_color[0] > 2. * dusk.sky_color[1]);
 }
 
+/// Peak of the GGX lobe for a curved surface whose normal bisects the view
+/// and sun. At this point N.H = 1 and N.L = N.V = V.H. See Karis (2013),
+/// Real Shading in Unreal Engine 4, and Narkowicz (2016), ACES Filmic.
+#[test]
+fn golden_hour_marble_has_a_visible_unclipped_specular_peak() {
+    let look = look_preset("golden_hour").unwrap();
+    let materials = library();
+    for key in ["white_marble", "marble_dome"] {
+        let stone = &materials[key];
+        for cosine in [0.75_f32, 0.9, 1.0] {
+            let pi = std::f32::consts::PI;
+            let distribution = 1. / (pi * stone.roughness.powi(4));
+            let fresnel = 0.04 + 0.96 * (1. - cosine).powi(5);
+            let k = (stone.roughness + 1.).powi(2) / 8.;
+            let specular = fresnel * distribution / (4. * (cosine * (1. - k) + k).powi(2));
+            // Use the brightest channel and the upper bound of the ambient term.
+            let tone = |shine: f32| {
+                let base = stone.base_color[0];
+                let diffuse = (1. - fresnel) * base / pi;
+                let direct = (diffuse + shine) * look.sun_intensity * cosine;
+                let x = (direct + 0.42 * look.sky_color[0] * base) * look.exposure;
+                x * (2.51 * x + 0.03) / (x * (2.43 * x + 0.59) + 0.14)
+            };
+            let peak = tone(specular);
+            assert!(peak < 0.98 && peak - tone(0.) > 0.02, "{key}: {peak}");
+        }
+    }
+}
+
 /// Specialization of preview.wgsl for a front-on, unshadowed vertical wall
 /// facing the sun's azimuth, with no texture or fog. Karis, Real Shading in
 /// Unreal Engine 4 (2013), and Narkowicz, ACES Filmic Tone Mapping Curve (2016).

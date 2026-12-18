@@ -44,8 +44,10 @@ pub enum Error {
 pub fn library() -> BTreeMap<String, Material> {
     let mut map = BTreeMap::new();
     for (name, base_color, roughness, tile_m) in [
-        ("white_marble", [0.82, 0.79, 0.73, 1.0], 0.29, 3.0),
-        ("marble_dome", [0.86, 0.84, 0.79, 1.0], 0.24, 5.0),
+        // Broaden the GGX highlight on curved stone while keeping the dome
+        // slightly more polished than the shafts and carved facade.
+        ("white_marble", [0.82, 0.79, 0.73, 1.0], 0.38, 3.0),
+        ("marble_dome", [0.86, 0.84, 0.79, 1.0], 0.35, 5.0),
         ("red_sandstone", [0.43, 0.117, 0.066, 1.0], 0.82, 3.0),
         ("paving_red", [0.32, 0.088, 0.048, 1.0], 0.75, 2.0),
         ("path_tiles", [0.51, 0.37, 0.26, 1.0], 0.68, 1.2),
