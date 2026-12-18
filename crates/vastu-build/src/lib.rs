@@ -5,6 +5,7 @@
     reason = "The shared backend contract returns vastu_core::Diagnostic by value"
 )]
 
+mod architecture;
 mod backend;
 mod cache;
 mod diagnostics;
@@ -55,9 +56,16 @@ impl Default for BuildOptions {
     }
 }
 
-/// Execute a plan with the built-in geometry and diagnostic-only cut backend.
+/// Execute a plan with architectural parts and batched solid subtraction.
 pub fn build(graph: impl Borrow<BuildGraph>, opts: BuildOptions) -> BuildOutput {
-    execute(graph.borrow(), opts, &GeometryBackend, &NoCuts, None)
+    let graph = graph.borrow();
+    execute(
+        graph,
+        opts,
+        &architecture::Architecture(&graph.model),
+        &architecture::Booleans,
+        None,
+    )
 }
 
 /// Execute with alternative backends. Change the version key whenever the
@@ -275,7 +283,7 @@ impl Execution<'_> {
                     .structures
                     .build(s, &ctx)
                     .map_err(|e| graph.locate(id, e))?;
-                self.cut(id, output, warnings)
+                self.cut(id, output, warnings, materials)
             }
         }
     }
@@ -285,7 +293,11 @@ impl Execution<'_> {
         id: &str,
         output: NodeOutput,
         warnings: &mut Vec<Diagnostic>,
+        materials: &environment::Materials,
     ) -> Result<Chunk, Diagnostic> {
+        if let Some(assembly) = output.assembly {
+            return self.cut_parts(id, assembly, materials, output.modifiers_pending, warnings);
+        }
         let mut mesh = output.mesh;
         let mut cuts: Vec<_> = output
             .cutters
@@ -321,10 +333,88 @@ impl Execution<'_> {
                 .error(id, core::GEOMETRY, "structure produced no triangles"));
         }
         Ok(Chunk::Solid {
-            mesh,
+            parts: vec![(id.into(), mesh)],
+            misses: vec![],
             pending,
             modifiers: output.modifiers_pending,
             cuts,
+        })
+    }
+
+    fn cut_parts(
+        &self,
+        id: &str,
+        assembly: vastu_arch::Built,
+        materials: &environment::Materials,
+        modifiers: bool,
+        warnings: &mut Vec<Diagnostic>,
+    ) -> Result<Chunk, Diagnostic> {
+        if assembly.parts.is_empty() {
+            return Err(self
+                .graph
+                .error(id, core::GEOMETRY, "structure produced no parts"));
+        }
+        let mut parts = Vec::new();
+        let mut misses = Vec::new();
+        let mut matched = BTreeSet::new();
+        for part in assembly.parts {
+            let slot = part.mesh.material_slots.first().ok_or_else(|| {
+                self.graph.error(
+                    id,
+                    diag::MATERIAL,
+                    format!("{} has no surface material", part.id),
+                )
+            })?;
+            let tile = backend::material(id, slot, materials)
+                .map_err(|e| self.graph.locate(id, e))?
+                .tile_m;
+            let cutters: Vec<_> = assembly
+                .cutters
+                .iter()
+                .filter(|c| c.applies_to(&part))
+                .map(|c| {
+                    matched.insert(&c.id);
+                    (c.id.clone(), c.mesh.clone())
+                })
+                .collect();
+            let mut mesh = part.mesh;
+            let invalid = |e| {
+                self.graph
+                    .error(id, core::GEOMETRY, format!("{}: {e}", part.id))
+            };
+            if !cutters.is_empty() {
+                let (result, findings) =
+                    self.cuts.subtract_many(mesh, cutters).map_err(|mut e| {
+                        e.message = format!("{}: {}", part.id, e.message);
+                        self.graph.locate(id, e)
+                    })?;
+                mesh = result;
+                for d in findings {
+                    if d.code == core::NO_CUT.code {
+                        misses.push(format!("{}: {}", part.id, d.message));
+                    } else {
+                        warnings.push(self.graph.locate(id, d));
+                    }
+                }
+                // CSG separates corners along attribute seams. Rejoin coincident
+                // positions before classifying edges by their dihedral angles.
+                vastu_geom::weld(&mut mesh, 1e-10).map_err(invalid)?;
+                vastu_geom::compute_normals_split(&mut mesh, 32.).map_err(invalid)?;
+            }
+            vastu_geom::box_uv(&mut mesh, tile.into()).map_err(invalid)?;
+            parts.push((part.id, mesh));
+        }
+        for c in &assembly.cutters {
+            if !matched.contains(&c.id) {
+                misses.push(format!("{} misses every cuttable part", c.id));
+            }
+        }
+        Ok(Chunk::Solid {
+            parts,
+            misses,
+            pending: false,
+            modifiers,
+            cuts: assembly.cutters.into_iter().map(|c| c.id).collect(),
         })
     }
 }

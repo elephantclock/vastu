@@ -23,7 +23,9 @@ pub struct NodeCtx<'a> {
 /// Geometry before any boolean operation.
 #[derive(Default)]
 pub struct NodeOutput {
-    /// Base solid with material slots.
+    /// Independent architectural solids and their targeted cutters, when present.
+    pub assembly: Option<vastu_arch::Built>,
+    /// Base solid with material slots for single-mesh backends.
     pub mesh: Mesh,
     /// Named opening cutters in application order.
     pub cutters: Vec<(String, Mesh)>,
@@ -75,7 +77,7 @@ pub(crate) fn uncut() -> Diagnostic {
         "world.toml",
         "",
         None,
-        "openings recorded but not cut (boolean backend not yet available)".into(),
+        "the selected backend left openings uncut".into(),
     )
 }
 
@@ -106,7 +108,7 @@ fn lathe(
     radius: Option<f64>,
     segments: Option<u32>,
 ) -> Result<Mesh, geom::GeomError> {
-    let controls;
+    let smoothed;
     let points = match profile {
         Profile::Points(points) => points,
         Profile::Named(name) => {
@@ -117,12 +119,13 @@ fn lathe(
                 NamedProfile::Cone => geom::Profile::Cone,
             };
             let required = |name| geom::GeomError::InvalidParameter { name, value: 0.0 };
-            controls = geom::named_profile(
+            let controls = geom::named_profile(
                 kind,
                 height.ok_or_else(|| required("height"))?,
                 radius.ok_or_else(|| required("max_radius"))?,
             );
-            &controls
+            smoothed = geom::smooth_profile(&controls, 8)?;
+            &smoothed
         }
     };
     geom::lathe(points, segments.unwrap_or(64) as usize)
@@ -148,7 +151,7 @@ fn sweep(
     geom::sweep(profile, points, closed)
 }
 
-fn material<'a>(
+pub(crate) fn material<'a>(
     id: &str,
     key: &str,
     materials: &'a Materials,
@@ -203,10 +206,7 @@ impl StructureBackend for GeometryBackend {
                     "world.toml",
                     "",
                     Some(s.id()),
-                    format!(
-                        "kind '{}' needs the architecture backend (not yet available)",
-                        s.kind()
-                    ),
+                    format!("kind '{}' is unsupported by this backend", s.kind()),
                 ));
             }
         }
@@ -225,6 +225,7 @@ impl StructureBackend for GeometryBackend {
         geom::compute_normals_split(&mut mesh, 45.).map_err(invalid)?;
         geom::box_uv(&mut mesh, f64::from(m.tile_m)).map_err(invalid)?;
         Ok(NodeOutput {
+            assembly: None,
             mesh,
             cutters: Vec::new(),
             openings_pending: !s.openings().is_empty(),

@@ -155,7 +155,8 @@ impl BuildOutput {
         let mut applied = vec![];
         match result.chunk {
             Some(Chunk::Solid {
-                mesh,
+                parts,
+                misses,
                 pending,
                 modifiers,
                 cuts,
@@ -169,11 +170,26 @@ impl BuildOutput {
                     self.report.diagnostics.push(graph.error(
                         id,
                         diag::MODIFIERS,
-                        "bands, panels, mirrors or arrays recorded but not applied",
+                        "unsupported decoration or repetition recorded but not applied",
                     ));
                 }
-                triangles = mesh.triangle_count();
-                self.single(id, mesh);
+                for msg in misses {
+                    self.report
+                        .diagnostics
+                        .push(graph.error(id, vastu_core::NO_CUT, msg));
+                }
+                for (part, mesh) in parts {
+                    if self.scene.meshes.contains_key(&part) {
+                        self.report.diagnostics.push(graph.error(
+                            id,
+                            vastu_core::DUPLICATE,
+                            format!("duplicate part '{part}'"),
+                        ));
+                        continue;
+                    }
+                    triangles += mesh.triangle_count();
+                    self.single(&part, mesh);
+                }
                 applied = cuts;
             }
             Some(Chunk::Terrain { land, water }) => {

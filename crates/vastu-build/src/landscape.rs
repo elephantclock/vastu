@@ -117,7 +117,10 @@ pub(crate) fn tree(species: &str, seed: u64) -> Result<Mesh, String> {
         .into_iter()
         .next()
         .ok_or("missing LOD0")?;
-    vastu_geom::compute_normals_split(&mut mesh, 60.).map_err(|e| e.to_string())?;
+    // Keep the generator's crown and branch normals when available.
+    if mesh.normals.is_empty() {
+        vastu_geom::compute_normals_split(&mut mesh, 60.).map_err(|e| e.to_string())?;
+    }
     vastu_geom::box_uv(&mut mesh, 1.).map_err(|e| e.to_string())?;
     Ok(mesh)
 }

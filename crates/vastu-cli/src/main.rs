@@ -1,5 +1,8 @@
 //! Vastu CLI. Piped stdout carries a single JSON report.
 
+mod inspect;
+mod preview;
+
 use clap::{Parser, Subcommand};
 use serde_json::json;
 use std::{
@@ -61,8 +64,74 @@ enum Command {
         #[arg(long, default_value = ".vastu/out/world.glb")]
         out: PathBuf,
     },
+    /// Verify dimensions, solid topology, budgets and additional assertions.
+    Check {
+        #[arg(long, default_value = "world.toml")]
+        world: String,
+        /// A verification expression or file of expressions, one per line.
+        #[arg(long = "assert")]
+        assertions: Vec<String>,
+    },
+    /// Measure a node or the distance between two nodes or [x,y,z] points.
+    Measure {
+        #[arg(long, default_value = "world.toml")]
+        world: String,
+        a: String,
+        b: Option<String>,
+    },
+    /// Render a named camera or every camera to PNG.
+    Preview {
+        #[arg(long, default_value = "world.toml")]
+        world: String,
+        #[command(flatten)]
+        options: preview::Options,
+    },
+    /// Start the local viewer.
+    View(ViewOptions),
+    /// Start the viewer and rebuild on changes.
+    Watch(ViewOptions),
+    /// Write a self-contained HTML viewer.
+    Share {
+        #[arg(long, default_value = "world.toml")]
+        world: String,
+        #[arg(long)]
+        out: PathBuf,
+        #[arg(long)]
+        max_mb: Option<u64>,
+    },
     /// Look up a diagnostic and how to fix it.
     Explain { code: String },
+}
+
+#[derive(clap::Args)]
+struct ViewOptions {
+    #[arg(long, default_value = "world.toml")]
+    world: String,
+    #[arg(long)]
+    open: bool,
+    #[arg(long)]
+    port: Option<u16>,
+}
+
+const VIEWER: core::Code = core::Code {
+    code: "E-CLI-020",
+    title: "Viewer unavailable",
+    explanation: "This build does not include the viewer and server.",
+    example: "vastu view",
+    fix_hint: "Use a build with vastu-viewer and vastu-serve, or export a GLB.",
+};
+
+fn unavailable(command: &str) -> Report {
+    Report::new(
+        command,
+        json!({}),
+        vec![VIEWER.diagnostic(
+            "<argv>",
+            "",
+            None,
+            "viewer not available in this build".into(),
+        )],
+    )
 }
 
 fn doctor() -> serde_json::Value {
@@ -75,7 +144,7 @@ fn doctor() -> serde_json::Value {
         "arch": std::env::consts::ARCH,
         "cpu_threads": threads,
         "gpu": null,
-        "notes": ["GPU probing arrives with the renderer (M3)."]
+        "notes": ["Run preview to test the GPU adapter."]
     })
 }
 
@@ -86,11 +155,24 @@ fn run(command: Command) -> Report {
         Command::Explain { code } => match core::CODES
             .iter()
             .chain(vastu_build::CODES)
+            .chain([&VIEWER])
             .find(|c| c.code == code)
         {
             Some(entry) => Report::new("explain", json!(entry), vec![]),
             None => usage("explain", format!("unknown code '{code}'")),
         },
+        Command::Check { world, assertions } => {
+            with_scene("check", &world, |scene| inspect::check(scene, assertions))
+        }
+        Command::Measure { world, a, b } => with_scene("measure", &world, |scene| {
+            inspect::measure(scene, &a, b.as_deref())
+        }),
+        Command::Preview { world, options } => {
+            with_scene("preview", &world, |scene| preview::render(scene, options))
+        }
+        Command::View(_) => unavailable("view"),
+        Command::Watch(_) => unavailable("watch"),
+        Command::Share { .. } => unavailable("share"),
         Command::Validate { world } => match read_model(&world) {
             Ok(s) => Report::new("validate", json!({"world":s.world.name}), vec![]),
             Err(ds) => Report::new("validate", json!({}), ds),
@@ -126,6 +208,57 @@ fn read_model(world: &str) -> Result<vastu_schema::SceneModel, Vec<core::Diagnos
     let text = fs::read_to_string(world)
         .map_err(|e| vec![core::IO.diagnostic(world, "", None, e.to_string())])?;
     vastu_schema::validate(world, &text).map_err(|ValidationError::Invalid(ds)| ds)
+}
+
+struct Compiled<'a> {
+    root: &'a Path,
+    model: vastu_schema::SceneModel,
+    scene: vastu_mesh::Scene,
+    seconds: f64,
+}
+
+fn with_scene(command: &str, world: &str, run: impl FnOnce(Compiled<'_>) -> Report) -> Report {
+    let model = match read_model(world) {
+        Ok(m) => m,
+        Err(ds) => return Report::new(command, json!({}), ds),
+    };
+    let root = Path::new(world).parent().unwrap_or(Path::new("."));
+    let start = Instant::now();
+    let output = build(plan(&model, root), BuildOptions::default());
+    let mut ds = output.report.diagnostics;
+    if !output.report.ok {
+        return Report::new(
+            command,
+            json!({"world":model.world.name,"stage":"build"}),
+            ds,
+        );
+    }
+    let mut report = run(Compiled {
+        root,
+        model,
+        scene: output.scene,
+        seconds: start.elapsed().as_secs_f64(),
+    });
+    ds.append(&mut report.diagnostics);
+    report.diagnostics = ds;
+    report
+}
+
+fn problem(
+    code: &'static str,
+    file: &str,
+    node: Option<&str>,
+    message: impl ToString,
+    hint: &'static str,
+) -> core::Diagnostic {
+    core::Code {
+        code,
+        title: "",
+        explanation: "",
+        example: "",
+        fix_hint: hint,
+    }
+    .diagnostic(file, "", node, message.to_string())
 }
 
 fn compile(world: &str, opts: BuildOptions, profile: bool, export: Option<PathBuf>) -> Report {
@@ -195,8 +328,8 @@ fn usage(command: &str, message: String) -> Report {
 fn human(doc: &Report) {
     if doc.command == "schema" {
         println!("{:#}", doc.payload["schema"]);
-    } else if doc.ok {
-        println!("{} OK", doc.command);
+    } else if doc.ok || doc.command == "check" {
+        println!("{} {}", doc.command, if doc.ok { "OK" } else { "FAILED" });
         if let Some(fields) = doc.payload.as_object() {
             for (key, value) in fields {
                 match value.as_str() {
@@ -249,7 +382,21 @@ fn main() -> std::process::ExitCode {
         .find(|d| d.severity == core::Severity::Error)
     {
         _ if doc.ok => ExitCode::Ok,
-        Some(d) if d.code.starts_with("E-ENV-") => ExitCode::Environment,
+        _ if doc.payload["stage"] == "build" => ExitCode::BuildError,
+        _ if doc.command == "check"
+            && doc.payload["summary"]["failed"]
+                .as_u64()
+                .is_some_and(|v| v > 0) =>
+        {
+            return 4.into();
+        }
+        Some(d)
+            if d.code.starts_with("E-ENV-")
+                || d.code.starts_with("E-GPU-")
+                || matches!(d.code, "E-PNG" | "E-CLI-020") =>
+        {
+            ExitCode::Environment
+        }
         Some(d) if d.code.starts_with("E-SCHEMA-") => ExitCode::InvalidInput,
         _ if matches!(doc.command.as_str(), "build" | "export") => ExitCode::BuildError,
         _ => ExitCode::InvalidInput,

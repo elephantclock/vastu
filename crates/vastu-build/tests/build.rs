@@ -154,8 +154,8 @@ fn full_world_cache_incremental_edits_and_replay() {
 #[test]
 fn corrupt_cache_is_replaced_and_opening_warning_replays_once() {
     let w = World::new("cache");
-    let opening = "{kind='rect',face='all',width=1,z0=0,spring=1,depth=[-1,1]}";
-    let text = format!("{BOX}openings=[{opening},{opening}]\n");
+    let opening = "{id='high',kind='rect',face='south',width=1,z0=6,spring=7,depth=[-1,1]}";
+    let text = format!("{BOX}openings=[{opening}]\n");
     let graph = w.graph(&text);
     let key = &graph
         .nodes
@@ -182,10 +182,17 @@ fn corrupt_cache_is_replaced_and_opening_warning_replays_once() {
                 .filter(|d| d.code == code)
                 .count()
         };
-        assert_eq!(count("W-BOOL-000"), 1);
+        assert_eq!(count("W-BOOL-001"), 1);
+        assert!(
+            out.report
+                .diagnostics
+                .iter()
+                .any(|d| d.node.as_deref() == Some("part")
+                    && d.message.contains("part/openings/high/south"))
+        );
         assert_eq!(count("W-CACHE-001"), usize::from(step == 1 || step == 2));
         assert!(
-            !out.events
+            out.events
                 .iter()
                 .any(|e| matches!(e.kind, EventKind::CutApplied { .. }))
         );
@@ -202,10 +209,8 @@ fn failures_are_local_and_only_selects_dependencies() {
         "{BOX}
 [[structure]]
 id='minaret'
-kind='tower'
-base_radius=2
-top_radius=1
-height=12
+kind='group'
+children=['part']
 [[structure]]
 id='typo'
 kind='box'
@@ -218,7 +223,7 @@ material='white_marbel'
     assert_eq!(out.scene.nodes[0].id, "part");
     let ds = &out.report.diagnostics;
     assert_eq!(ds[0].code, "E-BUILD-001");
-    assert!(ds[0].message.contains("kind 'tower'"));
+    assert!(ds[0].message.contains("kind 'group'"));
     assert_eq!(ds[1].code, "E-MAT-001");
     assert!(ds[1].message.contains("did you mean 'white_marble'"));
     assert!(ds.iter().all(|d| d.fix.is_some() && d.source.is_some()));
@@ -430,4 +435,105 @@ structure = [
     success(&result);
     let names: Vec<_> = result.scene.nodes.iter().map(|n| n.id.as_str()).collect();
     assert_eq!(names, ["gate_a", "gate_b"]);
+}
+
+#[test]
+fn cut_portal_and_body_independently_and_replay_each_cutter_once() {
+    let w = World::new("portal");
+    let text = r#"
+world.name="portal"
+[[structure]]
+id="hall"
+kind="octagon_hall"
+half_width=6
+chamfer=2
+height=7
+z0=0
+position=[10,12,1]
+rotation=90
+pishtaq={faces="south",width=6,height=9,projection=1}
+openings=[{id="gate",kind="rect",face="angle(0)",width=2,z0=2,spring=5,depth=[-1,3],frame_steps=[{width=3,depth=0.5}]}]
+"#;
+    let result = w.build(text);
+    success(&result);
+    assert!(result.report.diagnostics.is_empty());
+    let body = &result.scene.meshes["hall"];
+    let portal = &result.scene.meshes["hall/pishtaq/south"];
+    // Area of the chamfered square times height, minus the two-metre recess.
+    assert!((vastu_geom::signed_volume(body) - (136. * 7. - 12.)).abs() < 1e-8);
+    assert!((vastu_geom::signed_volume(portal) - (54. - 6. - 1.5)).abs() < 1e-8);
+    for m in [body, portal] {
+        assert!(vastu_geom::is_watertight(m));
+        assert_eq!(m.normals.len(), m.vertex_count());
+        assert_eq!(m.uvs.len(), m.vertex_count());
+        assert!(
+            m.normals
+                .iter()
+                .all(|n| (n.iter().map(|v| v * v).sum::<f32>() - 1.).abs() < 1e-5)
+        );
+    }
+    let ids: Vec<_> = result
+        .events
+        .iter()
+        .filter_map(|e| match &e.kind {
+            EventKind::CutApplied { cutter } => Some(cutter.as_str()),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(
+        ids,
+        ["hall/openings/gate/south", "hall/openings/gate/south/step1"]
+    );
+    let warm = w.build(text);
+    assert!(missed(&warm).is_empty());
+    assert_eq!(result.events, warm.events);
+    assert_eq!(result.scene, warm.scene);
+}
+
+#[test]
+fn cap_parameters_invalidate_towers_and_keep_materials() {
+    let w = World::new("caps");
+    let text = r#"
+world.name="caps"
+prefab=[{id="cap",params=["s"],structures=[{kind="kiosk",columns=6,radius="2*s",height="4*s",dome="onion",dome_height="2*s",finial="gold"}]}]
+structure=[{id="tower",kind="tower",base_radius=2,top_radius=1,height=10,cap={use="cap",s=0.5},position=[5,0,3],balconies=[8],mirror=["x"]}]
+"#;
+    let result = w.build(text);
+    success(&result);
+    assert!((result.scene.bounds().max[2] - 16.2).abs() < 1e-9);
+    assert_eq!(
+        result.scene.meshes["tower_mx/cap/finial"].material_slots,
+        ["gold"]
+    );
+    assert_eq!(
+        result.scene.meshes["tower/balcony/1/parapet"].bounds().max[2],
+        8.
+    );
+    let edited = w.build(&text.replace("4*s", "6*s"));
+    success(&edited);
+    assert_eq!(missed(&edited), ["tower"]);
+    assert!((edited.scene.bounds().max[2] - 17.2).abs() < 1e-9);
+}
+
+#[test]
+fn invalid_architecture_and_total_removal_are_located() {
+    let w = World::new("bad_arch");
+    let text = r#"
+world.name="bad"
+structure=[
+  {id="gate",kind="box",size=[2,2,2],openings=[{id="huge",kind="rect",face="south",width=8,z0=-1,spring=4,depth=[-1,6]}]},
+  {id="pavilion",kind="kiosk",columns=2,radius=2,dome="onion"},
+  {id="stairs",kind="stairs",count=2,width=1,run=1,rise=1,openings=[{kind="rect",face="south",width=1,z0=0,spring=1,depth=[-1,1]}]},
+]
+"#;
+    let out = w.build(text);
+    assert!(!out.report.ok);
+    assert_eq!(out.report.diagnostics.len(), 3);
+    let error = &out.report.diagnostics[0];
+    assert_eq!(error.code, "E-BOOL-005");
+    assert!(error.message.contains("gate/openings/huge/south"));
+    for d in &out.report.diagnostics[1..] {
+        assert_eq!(d.code, "E-GEOM-101");
+        assert!(d.fix.is_some() && d.source.is_some());
+    }
 }

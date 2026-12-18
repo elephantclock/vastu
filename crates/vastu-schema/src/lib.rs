@@ -39,11 +39,13 @@ tables! {
         world: World, look: Option<Look>, terrain: Option<Terrain>, checks: Option<Checks>,
         #[serde(default)] path: Vec<Path>, #[serde(default)] structure: Vec<Structure>,
         #[serde(default)] scatter: Vec<Scatter>, #[serde(default)] material: Vec<Material>,
+        #[serde(default)] assert: Vec<Assertion>,
         #[serde(default)] camera: Vec<Camera>,
         #[serde(default)] include: Vec<String>,
         #[serde(default)] prefab: Vec<Prefab>,
         #[serde(skip)] sources: BTreeMap<String, Location>,
     }
+    Assertion { #[serde(alias = "expression")] expr: String, #[serde(alias = "tol")] tolerance: Option<f64>, message: Option<String> }
     Location { file: String, line: usize, col: usize }
     Prefab {
         id: String, params: Vec<String>, structures: Vec<BTreeMap<String, serde_json::Value>>,
@@ -185,6 +187,22 @@ macro_rules! structures {
                 match self {
                     $(Self::$kind {openings, ..} => openings,)*
                     Self::Use(_) => &[],
+                }
+            }
+
+            /// Repetition modifiers, in array then mirror order.
+            pub fn repetition(&self) -> (Option<&Array>, &[Axis]) {
+                match self {
+                    $(Self::$kind {array, mirror, ..} => (array.as_ref(), mirror),)*
+                    Self::Use(_) => (None, &[]),
+                }
+            }
+
+            /// Whether ornamental strips or panels were requested.
+            pub fn has_decoration(&self) -> bool {
+                match self {
+                    $(Self::$kind {bands, panels, ..} => !bands.is_empty() || !panels.is_empty(),)*
+                    Self::Use(_) => false,
                 }
             }
 
