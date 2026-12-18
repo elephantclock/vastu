@@ -1,0 +1,155 @@
+[world]
+name = "Four-level baoli"
+seed = 61
+look = "midday"
+
+[[material]]
+id = "honed_sandstone"
+base_color = "#BE9770"
+roughness = 0.85
+
+# Four risers of 0.25 m and four treads of 0.375 m per flight.
+# Each side adds a 0.5 m landing after the flight. The square corner
+# blocks link the perpendicular landings at each level.
+[[prefab]]
+id = "stair_level"
+params = ["r", "fill"]
+structures = [
+  { id = "flight", kind = "stairs", width = "2*r", rise = 0.25, run = 0.375, count = 4, position = [0, "-r", 0], rotation = 180, array = { count = 4, angle = 90 }, material = "honed_sandstone" },
+  { id = "underflight", kind = "box", size = ["2*r", 1.5, "fill"], position = [0, "-r-0.75", "-fill"], array = { count = 4, angle = 90 }, material = "red_sandstone" },
+  { id = "landing", kind = "box", size = ["2*r", 0.5, "fill+1"], position = [0, "-r-1.75", "-fill"], array = { count = 4, angle = 90 }, material = "path_tiles" },
+  { id = "corner", kind = "box", size = [2, 2, "fill+1"], position = ["r+1", "r+1", "-fill"], mirror = ["x", "y"], material = "honed_sandstone" },
+]
+
+[[structure]]
+id = "level_one"
+use = "stair_level"
+params = { r = 4, fill = 0.5 }
+position = [0, 0, -4]
+
+[[structure]]
+id = "level_two"
+use = "stair_level"
+params = { r = 6, fill = 1.5 }
+position = [0, 0, -3]
+
+[[structure]]
+id = "level_three"
+use = "stair_level"
+params = { r = 8, fill = 2.5 }
+position = [0, 0, -2]
+
+[[structure]]
+id = "level_four"
+use = "stair_level"
+params = { r = 10, fill = 3.5 }
+position = [0, 0, -1]
+
+[[structure]]
+id = "pool_floor"
+kind = "box"
+size = [8, 8, 0.5]
+position = [0, 0, -4.5]
+material = "honed_sandstone"
+
+[[structure]]
+id = "pool"
+kind = "box"
+size = [8, 8, 0.18]
+position = [0, 0, -4]
+material = "water"
+
+# A flat apron with a 24 m square opening. A continuous terrain sheet
+# would cover the stairs and pool.
+[[structure]]
+id = "apron_north"
+kind = "box"
+size = [180, 78, 4.5]
+position = [0, 51, -4.5]
+mirror = ["y"]
+material = "honed_sandstone"
+
+[[structure]]
+id = "apron_east"
+kind = "box"
+size = [78, 24, 4.5]
+position = [51, 0, -4.5]
+mirror = ["x"]
+material = "honed_sandstone"
+
+[[structure]]
+id = "gallery_front"
+kind = "box"
+size = [0.8, 19.6, 4.4]
+position = [13.4, 0, 0]
+mirror = ["x"]
+material = "red_sandstone"
+openings = [
+  { id = "arcade", kind = "pointed_arch", face = "west", width = 2.25, z0 = -0.125, spring = 2.45, depth = [-0.2, 1], array = { count = 5, spacing = 3.5 } },
+]
+
+[[structure]]
+id = "gallery_back"
+kind = "box"
+size = [0.8, 19.6, 4.4]
+position = [17.5, 0, 0]
+mirror = ["x"]
+material = "honed_sandstone"
+
+[[structure]]
+id = "gallery_end"
+kind = "box"
+size = [3.3, 0.6, 4.4]
+position = [15.45, 9.5, 0]
+mirror = ["x", "y"]
+material = "honed_sandstone"
+
+[[structure]]
+id = "gallery_roof"
+kind = "box"
+size = [5.7, 20.3, 0.35]
+position = [15.45, 0, 4.4]
+mirror = ["x"]
+material = "red_sandstone"
+
+[[camera]]
+id = "overview"
+position = [29, -40, 34]
+target = [0, 0, -2]
+fov = 44
+
+[[camera]]
+id = "rim"
+position = [0, -15, 1.65]
+target = [0, 1, -2.8]
+fov = 53
+
+[[assert]]
+expr = "size_x(pool) == 8"
+
+[[assert]]
+expr = "size_y(pool) == 8"
+
+[[assert]]
+expr = "top(level_one_flight) == -3"
+
+[[assert]]
+expr = "top(level_two_flight) == -2"
+
+[[assert]]
+expr = "top(level_three_flight) == -1"
+
+[[assert]]
+expr = "top(level_four_flight) == 0"
+
+[[assert]]
+expr = "top(level_four_flight_a3) == 0"
+
+[[assert]]
+expr = "top(gallery_front) == 4.4"
+
+[[assert]]
+expr = "watertight(*)"
+
+[[assert]]
+expr = "triangles() <= 300000"

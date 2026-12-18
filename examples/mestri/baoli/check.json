@@ -1,0 +1,92 @@
+{
+  "schema_version": 1,
+  "command": "check",
+  "ok": true,
+  "checks": [
+    {
+      "actual": 8.0,
+      "id": "assert.0",
+      "kind": "assert",
+      "pass": true,
+      "target": 8.0,
+      "tol": 0.0
+    },
+    {
+      "actual": 8.0,
+      "id": "assert.1",
+      "kind": "assert",
+      "pass": true,
+      "target": 8.0,
+      "tol": 0.0
+    },
+    {
+      "actual": -3.0,
+      "id": "assert.2",
+      "kind": "assert",
+      "pass": true,
+      "target": -3.0,
+      "tol": 0.0
+    },
+    {
+      "actual": -2.0,
+      "id": "assert.3",
+      "kind": "assert",
+      "pass": true,
+      "target": -2.0,
+      "tol": 0.0
+    },
+    {
+      "actual": -1.0,
+      "id": "assert.4",
+      "kind": "assert",
+      "pass": true,
+      "target": -1.0,
+      "tol": 0.0
+    },
+    {
+      "actual": 0.0,
+      "id": "assert.5",
+      "kind": "assert",
+      "pass": true,
+      "target": 0.0,
+      "tol": 0.0
+    },
+    {
+      "actual": 0.0,
+      "id": "assert.6",
+      "kind": "assert",
+      "pass": true,
+      "target": 0.0,
+      "tol": 0.0
+    },
+    {
+      "actual": 4.4,
+      "id": "assert.7",
+      "kind": "assert",
+      "pass": true,
+      "target": 4.4,
+      "tol": 0.0
+    },
+    {
+      "id": "budget.triangles",
+      "kind": "budget",
+      "limit": 300000,
+      "pass": true,
+      "value": 14260
+    },
+    {
+      "id": "watertight.parts",
+      "kind": "watertight",
+      "pass": true
+    }
+  ],
+  "summary": {
+    "failed": 0,
+    "passed": 10,
+    "skipped": 0
+  },
+  "timing_ms": {
+    "check": 52.165292
+  },
+  "world": "Four-level baoli"
+}

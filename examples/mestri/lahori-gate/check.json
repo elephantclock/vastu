@@ -1,0 +1,84 @@
+{
+  "schema_version": 1,
+  "command": "check",
+  "ok": true,
+  "checks": [
+    {
+      "actual": 20.0,
+      "id": "assert.0",
+      "kind": "assert",
+      "pass": true,
+      "target": 20.0,
+      "tol": 0.0
+    },
+    {
+      "actual": 14.000000000000004,
+      "id": "assert.1",
+      "kind": "assert",
+      "pass": true,
+      "target": 14.0,
+      "tol": 0.001
+    },
+    {
+      "actual": 18.0,
+      "id": "assert.2",
+      "kind": "assert",
+      "pass": true,
+      "target": 18.0,
+      "tol": 0.001
+    },
+    {
+      "actual": 9.5,
+      "id": "assert.3",
+      "kind": "assert",
+      "pass": true,
+      "target": 9.5,
+      "tol": 0.0
+    },
+    {
+      "actual": 21.0,
+      "id": "assert.4",
+      "kind": "assert",
+      "pass": true,
+      "target": 21.0,
+      "tol": 0.0
+    },
+    {
+      "actual": 22.0,
+      "id": "assert.5",
+      "kind": "assert",
+      "pass": true,
+      "target": 22.0,
+      "tol": 0.0
+    },
+    {
+      "actual": 7.0,
+      "id": "assert.6",
+      "kind": "assert",
+      "pass": true,
+      "target": 7.0,
+      "tol": 0.0
+    },
+    {
+      "id": "budget.triangles",
+      "kind": "budget",
+      "limit": 300000,
+      "pass": true,
+      "value": 296198
+    },
+    {
+      "id": "watertight.parts",
+      "kind": "watertight",
+      "pass": true
+    }
+  ],
+  "summary": {
+    "failed": 0,
+    "passed": 9,
+    "skipped": 0
+  },
+  "timing_ms": {
+    "check": 79.017875
+  },
+  "world": "Lahori Gate approach"
+}

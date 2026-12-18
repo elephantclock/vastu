@@ -1,0 +1,262 @@
+[world]
+name = "Courtyard caravanserai"
+seed = 71
+look = "golden_hour"
+
+[terrain]
+size = [420, 420]
+resolution = 5
+base_height = -0.06
+
+[[material]]
+id = "courtyard_clay"
+base_color = "#BA8B60"
+roughness = 0.91
+
+# A room range faces its local south. Rotate the prefab to face into the court.
+[[prefab]]
+id = "room_range"
+params = ["w", "bays", "pitch"]
+structures = [
+  { id = "arcade", kind = "box", size = ["w", 0.8, 4.6], material = "red_sandstone",
+    openings = [{ id = "entry", kind = "round_arch", face = "south", width = 2.4, z0 = -0.18, spring = 2.6, depth = [-0.2, 1], array = { count = "bays", spacing = "pitch" } }] },
+  { id = "end_left", kind = "box", size = [0.45, 4.5, 4.6], position = ["-w/2+0.225", 2.65, 0], material = "plaster" },
+  { id = "end_right", kind = "box", size = [0.45, 4.5, 4.6], position = ["w/2-0.225", 2.65, 0], material = "plaster" },
+  { id = "roof", kind = "box", size = ["w", 5.8, 0.36], position = [0, 2.5, 4.6], material = "path_tiles" },
+]
+
+[[structure]]
+id = "north"
+use = "room_range"
+params = { w = 36, bays = 7, pitch = 5 }
+position = [0, 18.4, 0]
+
+[[structure]]
+id = "east"
+use = "room_range"
+params = { w = 36, bays = 7, pitch = 5 }
+position = [18.4, 0, 0]
+rotation = -90
+
+[[structure]]
+id = "west"
+use = "room_range"
+params = { w = 36, bays = 7, pitch = 5 }
+position = [-18.4, 0, 0]
+rotation = 90
+
+[[structure]]
+id = "south_east"
+use = "room_range"
+params = { w = 14, bays = 3, pitch = 4.3 }
+position = [11, -18.4, 0]
+rotation = 180
+
+[[structure]]
+id = "south_west"
+use = "room_range"
+params = { w = 14, bays = 3, pitch = 4.3 }
+position = [-11, -18.4, 0]
+rotation = 180
+
+# Explicit local positions keep the partitions between the arches when the
+# range rotates. A linear structure array advances along world X.
+[[prefab]]
+id = "long_divisions"
+params = ["pitch"]
+structures = [
+  { id = "first", kind = "box", size = [0.42, 4.5, 4.6], position = ["-2.5*pitch", 2.65, 0], material = "plaster" },
+  { id = "second", kind = "box", size = [0.42, 4.5, 4.6], position = ["-1.5*pitch", 2.65, 0], material = "plaster" },
+  { id = "third", kind = "box", size = [0.42, 4.5, 4.6], position = ["-0.5*pitch", 2.65, 0], material = "plaster" },
+  { id = "fourth", kind = "box", size = [0.42, 4.5, 4.6], position = ["0.5*pitch", 2.65, 0], material = "plaster" },
+  { id = "fifth", kind = "box", size = [0.42, 4.5, 4.6], position = ["1.5*pitch", 2.65, 0], material = "plaster" },
+  { id = "sixth", kind = "box", size = [0.42, 4.5, 4.6], position = ["2.5*pitch", 2.65, 0], material = "plaster" },
+]
+
+[[prefab]]
+id = "short_divisions"
+params = ["pitch"]
+structures = [
+  { id = "first", kind = "box", size = [0.42, 4.5, 4.6], position = ["-0.5*pitch", 2.65, 0], material = "plaster" },
+  { id = "second", kind = "box", size = [0.42, 4.5, 4.6], position = ["0.5*pitch", 2.65, 0], material = "plaster" },
+]
+
+[[structure]]
+id = "north_divisions"
+use = "long_divisions"
+params = { pitch = 5 }
+position = [0, 18.4, 0]
+
+[[structure]]
+id = "east_divisions"
+use = "long_divisions"
+params = { pitch = 5 }
+position = [18.4, 0, 0]
+rotation = -90
+
+[[structure]]
+id = "west_divisions"
+use = "long_divisions"
+params = { pitch = 5 }
+position = [-18.4, 0, 0]
+rotation = 90
+
+[[structure]]
+id = "south_east_divisions"
+use = "short_divisions"
+params = { pitch = 4.3 }
+position = [11, -18.4, 0]
+rotation = 180
+
+[[structure]]
+id = "south_west_divisions"
+use = "short_divisions"
+params = { pitch = 4.3 }
+position = [-11, -18.4, 0]
+rotation = 180
+
+[[structure]]
+id = "compound_wall"
+kind = "wall"
+points = [[-4,-24],[-24,-24],[-24,24],[24,24],[24,-24],[4,-24]]
+height = 5.2
+thickness = 1.5
+crenellation = { merlon_width = 1.15, gap = 0.7, height = 0.65 }
+material = "courtyard_clay"
+
+[[structure]]
+id = "gateway"
+kind = "box"
+size = [8, 9.5, 9.75]
+position = [0, -21.75, 0]
+material = "red_sandstone"
+openings = [
+  { id = "passage", kind = "pointed_arch", face = "south", width = 4.5, z0 = -0.2, spring = 5.05, depth = [-0.28, 9.8], frame_steps = [{ width = 5.25, depth = 0.38 }] },
+]
+
+[[structure]]
+id = "gateway_cornice"
+kind = "box"
+size = [8.5, 10.0, 0.35]
+position = [0, -21.75, 9.75]
+material = "path_tiles"
+
+[[structure]]
+id = "court"
+kind = "box"
+size = [36, 36, 0.12]
+position = [0, 0, -0.11]
+material = "courtyard_clay"
+
+[[structure]]
+id = "approach"
+kind = "box"
+size = [4.35, 17, 0.11]
+position = [0, -26.5, -0.08]
+material = "path_tiles"
+
+[[structure]]
+id = "well_apron"
+kind = "box"
+size = [5, 5, 0.1]
+position = [0, 0, 0.01]
+material = "path_tiles"
+
+[[structure]]
+id = "well"
+kind = "lathe"
+base = [0, 0, 0.11]
+profile = [[1.62,0],[1.62,0.92],[1.72,0.96],[1.72,1.11],[1.25,1.11],[1.25,0.15],[0,0.15]]
+segments = 48
+material = "white_marble"
+
+[[structure]]
+id = "well_water"
+kind = "lathe"
+base = [0, 0, 0.24]
+profile = [[1.25,0],[1.25,0.21]]
+segments = 48
+material = "water"
+
+[[path]]
+id = "outer_palms"
+points = [[0,-43],[0,-29]]
+
+[[scatter]]
+id = "palms"
+species = "palm"
+along = ["outer_palms"]
+offset = 10
+both_sides = true
+spacing = 7
+height = [6.0, 8.5]
+
+[[camera]]
+id = "overview"
+position = [42, -68, 48]
+target = [0, -5, 1]
+fov = 48
+
+[[camera]]
+id = "entrance"
+position = [0, -43, 1.7]
+target = [0, -11, 4]
+fov = 46
+
+[[camera]]
+id = "courtyard"
+position = [-14, -14, 1.75]
+target = [2, 4, 1.8]
+fov = 59
+
+[[assert]]
+expr = "size_x(court) == 36"
+
+[[assert]]
+expr = "size_y(court) == 36"
+
+[[assert]]
+expr = "top(north_arcade) == 4.6"
+
+[[assert]]
+expr = "top(east_arcade) == 4.6"
+
+[[assert]]
+expr = "top(west_arcade) == 4.6"
+
+[[assert]]
+expr = "top(south_east_arcade) == 4.6"
+
+[[assert]]
+expr = "top(south_west_arcade) == 4.6"
+
+[[assert]]
+expr = "distance(east_divisions_first, west_divisions_sixth) == 42.1"
+tolerance = 0.001
+message = "The opposing room partitions should line up across the court."
+
+[[assert]]
+expr = "distance(east_divisions_first, east_divisions_sixth) == 25"
+tolerance = 0.001
+
+[[assert]]
+expr = "distance(south_east_divisions_first, south_east_divisions_second) == 4.3"
+tolerance = 0.001
+
+[[assert]]
+expr = "top(gateway_cornice) == 10.1"
+tolerance = 0.001
+
+[[assert]]
+expr = "top(well) == 1.22"
+tolerance = 0.001
+
+[[assert]]
+expr = "size_x(well) == 3.44"
+tolerance = 0.001
+
+[[assert]]
+expr = "watertight(*)"
+
+[[assert]]
+expr = "triangles() <= 300000"
