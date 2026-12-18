@@ -4,6 +4,7 @@
 
 <p align="center">
   <a href="https://elephantclock.github.io/vastu/"><b>Website</b></a> ·
+  <a href="https://elephantclock.github.io/vastu/demo/taj.html"><b>Live demo</b></a> ·
   <a href="docs/DESIGN.md"><b>Design</b></a> ·
   <a href="docs/ROADMAP.md"><b>Roadmap</b></a> ·
   <a href="https://github.com/users/elephantclock/projects/1"><b>Project board</b></a> ·
@@ -12,7 +13,7 @@
 </p>
 
 <p align="center">
-  <img alt="status" src="https://img.shields.io/badge/status-design%20%2B%20M0-C29B40">
+  <img alt="status" src="https://img.shields.io/badge/status-M0%E2%80%93M5%20built-C29B40">
   <img alt="language" src="https://img.shields.io/badge/100%25-Rust-2D3628">
   <img alt="license" src="https://img.shields.io/badge/license-MIT%20%2F%20Apache--2.0-913D3D">
   <img alt="agents welcome" src="https://img.shields.io/badge/AI%20agents-welcome-C06E3F">
@@ -26,13 +27,19 @@ An agent (or a person) describes a place in a plain text file. Vastu turns it in
 > *Vastu* (वास्तु): Sanskrit for "site, dwelling"; *Vastu Shastra* is the classical science of architecture.
 > **Mestri** (*mestri / mistri*): the master mason. In this project it is the **builder agent**: the guide any AI coding agent follows to build worlds with Vastu.
 
+<p align="center"><img src="site/assets/vastu-taj-front.jpg" alt="The Taj Mahal example at golden hour, rendered by Vastu" width="100%"></p>
+
 ```bash
-vastu new taj --template mughal_garden   # a world description, ready to edit
-vastu watch                              # build + live preview; edits appear in under a second
-vastu check                              # JSON report: dimensions, budgets, reference images
-vastu share --out taj.html               # one offline file: walk through it on any phone
-vastu export --format glb                # to Unreal, Godot, Blender, the web
+vastu new river-village          # a starter world, ready to edit
+vastu build                      # compile it: cached and deterministic
+vastu check                      # JSON report: measured dimensions, budgets, watertight parts
+vastu view --open                # walk through it in the browser; `vastu watch` rebuilds as you edit
+vastu share --out village.html   # one offline file anyone can open
+vastu replay --out build.html    # a timelapse of the world being built
+vastu export --format glb        # to Blender, Godot or Unreal
 ```
+
+**[Walk through the Taj example in your browser](https://elephantclock.github.io/vastu/demo/taj.html)** (13 MB, works offline once loaded).
 
 ## Why
 
@@ -50,19 +57,29 @@ Vastu is the opposite by design:
 
 ## Status
 
-**Design complete; starting milestone M0** (workspace, CI, schema). Nothing here is production-ready yet, which makes it a good time to shape it.
+**Milestones M0 to M5 are built and on `main`.** Everything below works today, built from source. It is not packaged or released yet; M6 (hardening) is next.
 
 | Milestone | What | Status |
 |---|---|---|
-| M0 | Workspace, CI, pure-Rust gate, `schema`/`validate`/`doctor` | 🟡 in progress |
-| M1 | Geometry + robust booleans + build graph + glTF | ⚪ planned |
-| M2 | Terrain, rivers, vegetation | ⚪ planned |
-| M3 | Renderer, preview, image regression | ⚪ planned |
-| M4 | Web viewer, live reload, share | ⚪ planned |
-| M5 | Look presets, templates, replay, **Mestri** | ⚪ planned |
-| M6 | Hardening + the Taj Mahal acceptance world | ⚪ planned |
+| M0 | Workspace, pure-Rust gate, `schema` / `validate` / `doctor` / `explain` | ✅ built |
+| M1 | Geometry, architecture kinds, robust booleans, cached build graph, glTF export | ✅ built |
+| M2 | Terrain, rivers, procedural trees and scatter | ✅ built |
+| M3 | Renderer, `preview` (GPU or pure-Rust CPU fallback), measured `check` | ✅ built |
+| M4 | Browser viewer (WebGPU / WebGL2), `watch`, one-file `share` | ✅ built |
+| M5 | Look presets, 5 templates (`vastu new`), `replay`, the **Mestri** guide, field-tested | ✅ built |
+| M6 | Cross-platform CI, phones, Unreal adapter, first release | ⏭ next |
 
-Live status: **[project board](https://github.com/users/elephantclock/projects/1)** · plan: **[ROADMAP](docs/ROADMAP.md)**.
+The [Taj example](examples/taj/world.toml) passes 17 measured checks and renders 2.5 million triangles in about 70 ms on an Apple M2 Max. The [Mestri field test](examples/mestri/FINDINGS.md) had an AI agent build three new worlds from one-line requests using only the guide; its findings shaped the latest fixes.
+
+Live status: **[project board](https://github.com/users/elephantclock/projects/1)** · plan: **[ROADMAP](docs/ROADMAP.md)** · error codes: **[ERRORS](docs/ERRORS.md)**.
+
+### Try it
+
+```bash
+git clone https://github.com/elephantclock/vastu && cd vastu
+cargo install --path crates/vastu-cli     # stable Rust; no other tools needed
+vastu new --list                          # courtyard-house, hill-fort, pavilion-garden, river-village, minaret
+```
 
 ## Principles
 
@@ -82,11 +99,14 @@ Vastu is planned as **issues small enough for one AI agent session**. Use whatev
 
 Details: **[CONTRIBUTING.md](CONTRIBUTING.md)**. Questions and ideas: **[Discussions](https://github.com/elephantclock/vastu/discussions)**.
 
-## Prototype renders
+## Made with Vastu
 
-These come from the Blender/Unreal R&D prototype that shaped Vastu's design, not from Vastu itself (yet):
+Every image comes from a `world.toml` in this repository, built and rendered by Vastu.
 
-<p align="center"><img src="site/assets/taj-prototype.jpg" alt="Prototype Taj Mahal render (Unreal Engine 5.9, R&D)" width="85%"></p>
+<p align="center"><img src="site/assets/vastu-taj-aerial.jpg" alt="Aerial view of the Taj example: river, walled four-part garden and the mausoleum on its plinth" width="100%"></p>
+
+<p align="center"><img src="site/assets/vastu-gallery.jpg" alt="The five starter worlds and a city gate built by an AI agent following the Mestri guide" width="100%"></p>
+<p align="center"><sub>The five starter worlds (<code>vastu new</code>) and a city gate an AI agent built from a one-line request by following the Mestri guide.</sub></p>
 
 ## License
 

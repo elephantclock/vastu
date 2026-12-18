@@ -7,7 +7,7 @@
   <meta name="description" content="Vastu is an open-source, pure-Rust world compiler built for AI agents. Describe a place in text; get a verified, walkable 3D world. Build it with us using your AI agent.">
   <meta property="og:title" content="Vastu: the world compiler for AI agents">
   <meta property="og:description" content="Describe a place in text. Get a verified, walkable 3D world. Open source, pure Rust, built together.">
-  <meta property="og:image" content="assets/taj-prototype.jpg">
+  <meta property="og:image" content="assets/vastu-taj-front.jpg">
   <link rel="icon" href="assets/vastu-mark.svg" type="image/svg+xml">
   <link rel="stylesheet" href="style.css">
 </head>
@@ -18,6 +18,7 @@
   <nav aria-label="Primary">
     <a class="brand" href="./"><img src="assets/vastu-mark.svg" alt="" width="28" height="28"> Vastu</a>
     <ul>
+      <li><a href="#made">Made with Vastu</a></li>
       <li><a href="#how">How it works</a></li>
       <li><a href="#roadmap">Roadmap</a></li>
       <li><a href="#join">Build with us</a></li>
@@ -32,8 +33,8 @@
       <h1 id="hero-title">Describe a place.<br>Walk through it in seconds.</h1>
       <p class="lede">Vastu is an open-source world compiler written entirely in Rust and built for AI agents. A text file goes in; a verified, beautiful, walkable 3D world comes out, exact to the centimetre.</p>
       <p class="actions">
-        <a class="btn primary" href="https://github.com/elephantclock/vastu/issues?q=is%3Aopen+label%3Aagent-ready">Pick an agent-ready task</a>
-        <a class="btn" href="https://github.com/elephantclock/vastu/blob/main/docs/DESIGN.md">Read the design</a>
+        <a class="btn primary" href="demo/taj.html">Walk through the Taj in your browser</a>
+        <a class="btn" href="#try">Try it yourself</a>
       </p>
     </div>
 
@@ -41,27 +42,29 @@
       <figure class="source">
         <figcaption>world.toml</figcaption>
 <pre><code><span class="k">[world]</span>
-name  = <span class="s">"taj"</span>
-look  = <span class="s">"golden_hour"</span>
+name = <span class="s">"taj"</span>
+look = <span class="s">"golden_hour"</span>
 
 <span class="k">[[structure]]</span>
 id         = <span class="s">"dome"</span>
 kind       = <span class="s">"lathe"</span>
 profile    = <span class="s">"onion"</span>
-height     = <span class="n">24</span>      <span class="c"># metres</span>
+base       = [<span class="n">0</span>, <span class="n">0</span>, <span class="n">40</span>]   <span class="c"># metres</span>
+height     = <span class="n">24</span>
 max_radius = <span class="n">14.9</span>
 
 <span class="k">[[scatter]]</span>
 species = <span class="s">"cypress"</span>
-along   = [<span class="s">"canal_north"</span>]
-spacing = <span class="n">9</span>
+along   = [<span class="s">"canal_north"</span>, <span class="s">"canal_south"</span>]
+spacing = <span class="n">12</span>
 
-<span class="k">[checks]</span>
-bounds = { finial = { top = <span class="n">73.0</span>, tol = <span class="n">0.01</span> } }</code></pre>
+<span class="k">[[assert]]</span>
+expr      = <span class="s">"top(finial) == 73"</span>
+tolerance = <span class="n">0.01</span></code></pre>
       </figure>
       <figure class="result">
-        <video id="clip" src="assets/taj-clip.mp4" poster="assets/taj-prototype.jpg" muted loop playsinline preload="metadata" aria-label="Drone fly-through of the prototype Taj Mahal"></video>
-        <figcaption>R&amp;D prototype render (Unreal Engine). Vastu's own renderer arrives in milestone M3.</figcaption>
+        <video id="clip" src="assets/vastu-replay.mp4" poster="assets/vastu-replay-poster.jpg" muted loop playsinline preload="metadata" aria-label="Build timelapse of the Taj Mahal example: the river fills, the mausoleum and garden rise, arches are cut and trees grow"></video>
+        <figcaption>Rendered by Vastu. The Taj example builds itself in 15 seconds with <code>vastu replay</code>.</figcaption>
       </figure>
     </div>
   </section>
@@ -91,24 +94,43 @@ bounds = { finial = { top = <span class="n">73.0</span>, tol = <span class="n">0
     </ol>
   </section>
 
-  <section class="proto" aria-labelledby="proto-title">
-    <h2 id="proto-title">Where the design came from</h2>
-    <p class="intro">These come from our R&amp;D prototype, not from Vastu itself (yet). They set the quality bar, and every bug we hit making them became a design rule.</p>
-    <figure class="wide"><img src="assets/taj-flythrough.jpg" alt="Six frames from a drone fly-through of a Taj Mahal prototype: canal approach, facade, dome close-up and aerial garden view" loading="lazy" width="1600" height="604"><figcaption>Fly-through frames: geometry generated in Unreal, golden-hour light, procedural trees.</figcaption></figure>
-    <figure class="wide"><img src="assets/materials.jpg" alt="Close-up comparison of the mausoleum facade before and after locally generated marble and inlay materials" loading="lazy" width="1400" height="533"><figcaption>Surfaces: scanned materials (left) and locally generated, upscaled marble and inlay (right). Geometry stays exact.</figcaption></figure>
+  <section class="proto" id="made" aria-labelledby="made-title">
+    <h2 id="made-title">Made with Vastu</h2>
+    <p class="intro">Every image here comes from a <code>world.toml</code> file in the repository, built and rendered by Vastu on one computer. The Taj world passes 17 measured checks, from minaret height to left-right symmetry.</p>
+    <figure class="wide"><img src="assets/vastu-taj-front.jpg" alt="The Taj Mahal example at golden hour, seen along the water channel between rows of cypress trees" loading="lazy" width="1600" height="900"><figcaption>The Taj example from the garden axis: 2.5 million triangles, rendered in about 70 ms.</figcaption></figure>
+    <figure class="wide"><img src="assets/vastu-taj-aerial.jpg" alt="Aerial view of the Taj example: the river, the walled four-part garden with its water channels and the mausoleum on its plinth" loading="lazy" width="1600" height="900"><figcaption>The whole site from above: river, walls, four-part garden and the mausoleum on its plinth.</figcaption></figure>
+    <figure class="wide"><img src="assets/vastu-gallery.jpg" alt="Six small worlds: a courtyard house with a fountain, a river village with a jetty, a domed pavilion in a four-part garden, a hill fort, a minaret, and a red sandstone city gate" loading="lazy" width="1800" height="675"><figcaption>Five starter worlds you get with <code>vastu new</code>, and a city gate that an AI agent built from a one-line request by following the Mestri guide.</figcaption></figure>
+  </section>
+
+  <section class="how" id="try" aria-labelledby="try-title">
+    <h2 id="try-title">Try it</h2>
+    <p class="intro">Vastu is not packaged yet. You can build it from source with the stable Rust toolchain; it needs no other tools.</p>
+    <figure class="source wide">
+<pre><code>git clone https://github.com/elephantclock/vastu
+cd vastu
+cargo install --path crates/vastu-cli
+
+vastu new river-village       <span class="c"># a starter world in ./river-village</span>
+cd river-village
+vastu build                   <span class="c"># compile the world</span>
+vastu check                   <span class="c"># measure it against its assertions</span>
+vastu view --open             <span class="c"># walk through it in your browser</span>
+vastu share --out village.html  <span class="c"># one offline file to send anyone</span></code></pre>
+    </figure>
+    <p class="later">Other commands: <code>preview</code> renders images (with or without a GPU), <code>watch</code> rebuilds as you edit, <code>replay</code> makes a build timelapse, <code>export</code> writes glTF for Blender, Godot or Unreal, and <code>explain</code> describes any error code.</p>
   </section>
 
   <section class="roadmap" id="roadmap" aria-labelledby="roadmap-title">
     <h2 id="roadmap-title">Roadmap to the first lovable release</h2>
-    <p class="intro">About 8–10 weeks if enough of us build in parallel. Live status is on the <a href="https://github.com/users/elephantclock/projects/1">project board</a>.</p>
+    <p class="intro">Milestones M0 to M5 are built and on the main branch. Next comes hardening: every operating system, phones, and a first packaged release.</p>
     <ol class="milestones">
-      <li class="now"><span class="m">M0</span><div><h3>Skeleton</h3><p>Workspace, CI, pure-Rust gate, <code>schema</code> / <code>validate</code> / <code>doctor</code>.</p><span class="state">In progress</span></div></li>
-      <li><span class="m">M1</span><div><h3>Geometry and builds</h3><p>Arches, domes, towers, robust booleans, cached build graph, glTF export.</p></div></li>
-      <li><span class="m">M2</span><div><h3>Terrain, water, trees</h3><p>Heightfields, rivers, procedural trees that keep their leaves at every distance.</p></div></li>
-      <li><span class="m">M3</span><div><h3>Renderer and preview</h3><p>wgpu lighting, shadows, sky and water; image regression.</p></div></li>
-      <li><span class="m">M4</span><div><h3>Viewer and sharing</h3><p>Browser walkthrough, live reload under a second, one-file sharing.</p></div></li>
-      <li><span class="m">M5</span><div><h3>Lovable polish</h3><p>Look presets, templates, build timelapse, the Mestri guide.</p></div></li>
-      <li><span class="m">M6</span><div><h3>Hardening</h3><p>The Taj Mahal acceptance world passes every check.</p></div></li>
+      <li><span class="m">M0</span><div><h3>Skeleton</h3><p>Workspace, CI, pure-Rust gate, <code>schema</code> / <code>validate</code> / <code>doctor</code>.</p><span class="state">Built</span></div></li>
+      <li><span class="m">M1</span><div><h3>Geometry and builds</h3><p>Arches, domes, towers, robust booleans, cached build graph, glTF export.</p><span class="state">Built</span></div></li>
+      <li><span class="m">M2</span><div><h3>Terrain, water, trees</h3><p>Heightfields, rivers, procedural trees that keep their leaves at every distance.</p><span class="state">Built</span></div></li>
+      <li><span class="m">M3</span><div><h3>Renderer and preview</h3><p>wgpu lighting, shadows, sky and water; image regression.</p><span class="state">Built</span></div></li>
+      <li><span class="m">M4</span><div><h3>Viewer and sharing</h3><p>Browser walkthrough, live reload under a second, one-file sharing.</p><span class="state">Built</span></div></li>
+      <li><span class="m">M5</span><div><h3>Lovable polish</h3><p>Look presets, templates, build timelapse, the Mestri guide.</p><span class="state">Built</span></div></li>
+      <li class="now"><span class="m">M6</span><div><h3>Hardening</h3><p>Cross-platform builds, phones and tablets, an Unreal adapter and the first release.</p><span class="state">Next</span></div></li>
     </ol>
     <p class="later">After that: exact CAD, cities, quality tiers for phones, a live runtime, a game layer and multiplayer worlds. <a href="https://github.com/elephantclock/vastu/blob/main/docs/ROADMAP.md">Full roadmap</a></p>
   </section>

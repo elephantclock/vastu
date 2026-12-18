@@ -3,7 +3,9 @@
 Live tracking: the **GitHub Project board** (status per task), **milestones** (M0–M6) and **labels** (`ws:*`, `agent-ready`, …).
 This file is the plan; the board is the truth for status.
 
-## Minimum Lovable Product (≈ 8–10 weeks with a parallel agent swarm)
+## Minimum Lovable Product
+
+**Status (December 2026): M0–M5 are built and on `main`; M6 is next.** Notable additions beyond the plan: a pure-Rust CPU fallback for `preview`, measurable openings, and a Mestri field test (`examples/mestri/`).
 
 | Milestone | Goal | Exit criteria |
 |---|---|---|
