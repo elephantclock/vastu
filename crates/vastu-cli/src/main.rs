@@ -307,6 +307,9 @@ struct Compiled<'a> {
     root: &'a Path,
     model: vastu_schema::SceneModel,
     scene: vastu_mesh::Scene,
+    measurement_targets: std::collections::BTreeMap<String, Vec<String>>,
+    openings: Vec<vastu_build::OpeningVolume>,
+    watertight_exclusions: std::collections::BTreeMap<String, String>,
     seconds: f64,
 }
 
@@ -330,6 +333,9 @@ fn with_scene(command: &str, world: &str, run: impl FnOnce(Compiled<'_>) -> Repo
         root,
         model,
         scene: output.scene,
+        measurement_targets: output.measurement_targets,
+        openings: output.openings,
+        watertight_exclusions: output.watertight_exclusions,
         seconds: start.elapsed().as_secs_f64(),
     });
     ds.append(&mut report.diagnostics);
