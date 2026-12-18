@@ -930,6 +930,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "vastu-csg"
+version = "0.0.1"
+dependencies = [
+ "proptest",
+ "thiserror",
+ "vastu-mesh",
+]
+
+[[package]]
 name = "vastu-export"
 version = "0.0.1"
 dependencies = [
