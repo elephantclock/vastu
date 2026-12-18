@@ -39,7 +39,7 @@
 //! ```
 
 use vastu_geom::{GeomError, box_uv, compute_normals_split, is_watertight, signed_volume};
-use vastu_mesh::Mesh;
+use vastu_mesh::{Mesh, Transform};
 
 mod footprint;
 mod masonry;
@@ -86,11 +86,23 @@ pub struct CutterSpec {
     pub id: String,
     /// ID of the main solid. Its cuttable pishtaqs share the same cutter set.
     pub target_part: String,
+    /// Facade tangent used to measure the actual cut width.
+    pub tangent: [f64; 3],
     /// Solid to subtract.
     pub mesh: Mesh,
 }
 
 impl CutterSpec {
+    /// Move the cutting solid and its facade axis together.
+    pub fn transform(&mut self, transform: &Transform) {
+        self.mesh.transform(transform);
+        self.tangent = std::array::from_fn(|row| {
+            (0..3)
+                .map(|axis| transform.cols[axis][row] * self.tangent[axis])
+                .sum()
+        });
+    }
+
     /// Match the target or its cuttable descendants, excluding disjoint bounds.
     /// A deep opening can pass through both a portal block and the hall behind it.
     pub fn applies_to(&self, part: &Part) -> bool {
@@ -183,14 +195,24 @@ fn check_solid(id: &str, mesh: &Mesh) -> Result<()> {
     )
 }
 
-fn part(id: &str, material: &str, cut: bool, mut mesh: Mesh) -> Result<Part> {
+fn part(id: &str, material: &str, cut: bool, mesh: Mesh) -> Result<Part> {
+    part_with_crease(id, material, cut, mesh, 32.)
+}
+
+fn part_with_crease(
+    id: &str,
+    material: &str,
+    cut: bool,
+    mut mesh: Mesh,
+    crease: f64,
+) -> Result<Part> {
     require(
         !material.trim().is_empty(),
         id,
         "supply a material slot name",
     )?;
     check_solid(id, &mesh)?;
-    at(id, compute_normals_split(&mut mesh, 32.))?;
+    at(id, compute_normals_split(&mut mesh, crease))?;
     at(id, box_uv(&mut mesh, 1.))?;
     mesh.material_slots = vec![material.into()];
     Ok(Part {

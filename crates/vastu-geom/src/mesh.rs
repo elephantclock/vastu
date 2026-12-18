@@ -1,7 +1,7 @@
 use super::*;
 use rstar::{RTree, primitives::GeomWithData};
 
-fn indexed(m: &Mesh) -> bool {
+pub(super) fn indexed(m: &Mesh) -> bool {
     m.indices.len().is_multiple_of(3) && m.indices.iter().all(|&i| (i as usize) < m.vertex_count())
 }
 

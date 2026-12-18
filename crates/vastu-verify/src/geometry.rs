@@ -58,9 +58,45 @@ pub struct Measurement {
     pub watertight: bool,
     /// Total drawn triangles.
     pub triangles: usize,
+    /// Bounds of each contributing placement or architectural assembly.
+    pub placements: Vec<MeasurementInstance>,
+    /// Solid parts cut by an opening measurement.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub hosts: Vec<String>,
+    /// Minimum of the facade-tangent spans of the matched cut volumes.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub clear_width: Option<f64>,
+    /// Minimum of the vertical spans of the matched cut volumes.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub clear_height: Option<f64>,
     // Keep the first failure for assertions without repeating a large topology pass.
     #[serde(skip)]
     pub(crate) first_defect: Option<String>,
+}
+
+/// One placement contributing to a measurement envelope.
+#[derive(Clone, Debug, Serialize)]
+pub struct MeasurementInstance {
+    /// Scene node, cutter path or assembly root.
+    pub node: String,
+    /// Zero-based transform index within the scene node.
+    pub index: usize,
+    /// World bounds of this placement.
+    pub bounds: Aabb,
+    /// Scene parts contributing to an assembly, or host part of a cutter.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub parts: Vec<String>,
+}
+
+impl Measurement {
+    pub(crate) fn set_bounds(&mut self, bounds: Aabb) {
+        self.bounds_min = bounds.min;
+        self.bounds_max = bounds.max;
+        self.size = bounds.size();
+        self.bottom = bounds.min[2];
+        self.top = bounds.max[2];
+        self.center = std::array::from_fn(|i| bounds.min[i].midpoint(bounds.max[i]));
+    }
 }
 
 /// Draw counts and estimated resident geometry buffer sizes.
@@ -272,7 +308,7 @@ pub fn measure(scene: &Scene, id: &str) -> Result<Measurement> {
     )
 }
 
-fn aggregate<'a>(
+pub(crate) fn aggregate<'a>(
     scene: &Scene,
     id: &str,
     nodes: impl Iterator<Item = &'a Node>,
@@ -295,6 +331,12 @@ fn aggregate<'a>(
         for (index, transform) in node.instances.iter().enumerate() {
             let inspection = inspect(mesh, transform, &node.id)?;
             bounds = bounds.union(&inspection.bounds);
+            out.placements.push(MeasurementInstance {
+                node: node.id.clone(),
+                index,
+                bounds: inspection.bounds,
+                parts: Vec::new(),
+            });
             out.instances += 1;
             out.triangles += mesh.triangle_count();
             out.surface_area += inspection.area;
@@ -317,12 +359,47 @@ fn aggregate<'a>(
         return Err(Error::Unknown(id.into()));
     }
     out.watertight = out.first_defect.is_none();
-    out.bounds_min = bounds.min;
-    out.bounds_max = bounds.max;
-    out.size = bounds.size();
-    out.bottom = bounds.min[2];
-    out.top = bounds.max[2];
-    out.center = std::array::from_fn(|i| bounds.min[i].midpoint(bounds.max[i]));
+    out.set_bounds(bounds);
+    Ok(out)
+}
+
+pub(crate) fn measure_assemblies<'a>(
+    scene: &Scene,
+    id: &str,
+    roots: impl Iterator<Item = &'a str>,
+) -> Result<Measurement> {
+    fn root_of(part: &str) -> &str {
+        part.split('/').next().unwrap_or_default()
+    }
+    let roots: Vec<_> = roots.collect();
+    let root_set: std::collections::BTreeSet<_> = roots.iter().copied().collect();
+    let mut out = aggregate(
+        scene,
+        id,
+        scene
+            .nodes
+            .iter()
+            .filter(|n| root_set.contains(root_of(&n.id))),
+    )?;
+    let mut assemblies = BTreeMap::<String, MeasurementInstance>::new();
+    for part in std::mem::take(&mut out.placements) {
+        let root = root_of(&part.node).to_owned();
+        let entry = assemblies
+            .entry(root.clone())
+            .or_insert_with(|| MeasurementInstance {
+                node: root,
+                index: 0,
+                bounds: Aabb::EMPTY,
+                parts: Vec::new(),
+            });
+        entry.bounds = entry.bounds.union(&part.bounds);
+        entry.parts.push(part.node);
+    }
+    out.placements = roots
+        .into_iter()
+        .filter_map(|root| assemblies.remove(root))
+        .collect();
+    out.instances = out.placements.len();
     Ok(out)
 }
 

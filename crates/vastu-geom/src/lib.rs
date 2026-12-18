@@ -5,8 +5,10 @@ use std::f64::consts::{PI, TAU};
 use vastu_mesh::{Mesh, Transform};
 
 mod curves;
+mod cut_surface;
 mod mesh;
 pub use curves::*;
+pub use cut_surface::exclude_xy;
 pub use mesh::*;
 
 type Tri = [u32; 3];

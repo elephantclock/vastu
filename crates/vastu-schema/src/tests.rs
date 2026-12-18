@@ -254,3 +254,77 @@ fn assertion_locations_and_tolerance() {
     assert_eq!(ds[0].source.as_ref().unwrap().line, 6);
     assert_eq!(ds[0].code, "E-SCHEMA-004");
 }
+
+#[test]
+fn published_look_alternatives_match_validation() {
+    fn accepts(rule: &serde_json::Value, keys: &[&str]) -> bool {
+        rule.get("required")
+            .and_then(serde_json::Value::as_array)
+            .is_none_or(|required| required.iter().all(|k| keys.contains(&k.as_str().unwrap())))
+            && rule.get("not").is_none_or(|sub| !accepts(sub, keys))
+            && rule
+                .get("allOf")
+                .and_then(serde_json::Value::as_array)
+                .is_none_or(|subs| subs.iter().all(|sub| accepts(sub, keys)))
+            && rule
+                .get("anyOf")
+                .and_then(serde_json::Value::as_array)
+                .is_none_or(|subs| subs.iter().any(|sub| accepts(sub, keys)))
+            && rule
+                .get("oneOf")
+                .and_then(serde_json::Value::as_array)
+                .is_none_or(|subs| subs.iter().filter(|sub| accepts(sub, keys)).count() == 1)
+    }
+
+    let published = schema();
+    let look = &published.as_value()["$defs"]["Look"];
+    let fields = [
+        ("preset", "\"midday\""),
+        ("sun", "{azimuth=15,elevation=30}"),
+        ("sun_azimuth", "15"),
+        ("sun_elevation", "30"),
+        ("date", "\"2024-02-29\""),
+        ("time", "\"14:00\""),
+        ("azimuth", "15"),
+        ("elevation", "30"),
+    ];
+    for bits in 0..256 {
+        let chosen: Vec<_> = fields
+            .iter()
+            .enumerate()
+            .filter(|(i, _)| bits & (1 << i) != 0)
+            .map(|(_, &(key, value))| (key, value))
+            .collect();
+        let keys: Vec<_> = chosen.iter().map(|(key, _)| *key).collect();
+        let values = chosen
+            .iter()
+            .map(|(key, value)| format!("{key}={value}"))
+            .collect::<Vec<_>>()
+            .join(",");
+        let text = format!("world={{name='w', origin={{lat=0,lon=0}}}}\nlook={{{values}}}");
+        assert_eq!(
+            accepts(look, &keys),
+            validate("world.toml", &text).is_ok(),
+            "{text}"
+        );
+    }
+}
+
+#[test]
+fn group_validation_reports_cycles_and_reused_children() {
+    for structure in [
+        r#"[{id="a",kind="group",children=["b"]},{id="b",kind="group",children=["a"]}]"#,
+        r#"[{id="a",kind="group",children=["b","b"]},{id="b",kind="box",size=[1,1,1]}]"#,
+        r#"[{id="a",kind="group",children=["b"],transform={scale=[1,0,1]}},{id="b",kind="box",size=[1,1,1]}]"#,
+    ] {
+        let error = validate(
+            "world.toml",
+            &format!("world.name='w'\nstructure={structure}"),
+        )
+        .unwrap_err();
+        let ValidationError::Invalid(diagnostics) = error;
+        assert_eq!(diagnostics[0].code, "E-SCHEMA-008");
+        assert!(diagnostics[0].fix.is_some());
+        assert!(diagnostics[0].source.is_some());
+    }
+}

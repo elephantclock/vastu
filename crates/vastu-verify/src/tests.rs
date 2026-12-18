@@ -490,3 +490,107 @@ fn literal_selectors_include_only_their_own_architectural_parts() {
     assert_eq!(m.size[2], 5.);
     assert!(m.watertight);
 }
+
+#[test]
+fn named_opening_metrics_resolve_ids_and_name_the_host_in_failures() {
+    let s = scene(cube());
+    let mut scope = MeasurementScope::default();
+    let primary = vastu_mesh::Aabb {
+        min: [-1.5, -3.5, 0.],
+        max: [1.5, 3.5, 5.],
+    };
+    scope.add_opening("gate/openings/passage/south", "gate", primary, 7., 5.);
+    scope.add_opening(
+        "gate/openings/passage/south/step1",
+        "gate",
+        vastu_mesh::Aabb {
+            min: [-1.5, -4., 0.],
+            max: [-1., 4., 5.],
+        },
+        8.,
+        5.,
+    );
+    let opening = scope.measure(&s, "passage").unwrap();
+    assert_eq!(opening.size, [3., 7., 5.]);
+    assert_eq!(opening.hosts, ["gate"]);
+    assert_eq!(opening.placements[0].bounds, primary);
+    let checks = ChecksSpec {
+        assert: [
+            "size_y(passage) == 7",
+            "clear_width(passage) == 7",
+            "clear_height(gate/openings/passage/south) == 5",
+            "clear_width(gate/openings/passage/south/step1) == 8",
+            "clear_height(passage) == 12",
+            "clear_width(box_a) == 1",
+        ]
+        .map(|s| s.parse().unwrap())
+        .into(),
+        ..Default::default()
+    };
+    let report = run_checks_with_scope(&s, &checks, &BudgetActuals::default(), &scope);
+    assert_eq!((report.summary.passed, report.summary.failed), (4, 2));
+    assert_eq!(report.checks[4].hosts, ["gate"]);
+    assert!(report.checks[4].message.as_ref().unwrap().contains("gate"));
+    assert_eq!(report.checks[5].code, Some("E-GEOM-011"));
+    scope.add_opening("other/openings/passage/east", "other", primary, 7., 5.);
+    let ambiguous = scope.measure(&s, "passage").unwrap_err().to_string();
+    assert!(ambiguous.contains("gate") && ambiguous.contains("other"));
+}
+
+#[test]
+fn assembly_measure_tracks_copies_and_solid_check_names_exclusions() {
+    let mut s = scene(cube());
+    for (id, translation) in [
+        ("box_a_a1", [0., 5., 0.]),
+        ("box_a_a1/roof", [0., 5., 1.]),
+        ("box_a_my", [0., -5., 0.]),
+        ("box_a/roof", [0., 0., 1.]),
+    ] {
+        s.nodes.push(Node {
+            id: id.into(),
+            mesh: "box".into(),
+            instances: vec![Transform::translation(translation)],
+        });
+    }
+    s.meshes.insert(
+        "open".into(),
+        Mesh {
+            indices: vec![0, 1, 2],
+            positions: vec![[0., 0., 0.], [1., 0., 0.], [0., 1., 0.]],
+            ..Default::default()
+        },
+    );
+    for id in ["terrain", "water", "avenue_trees"] {
+        s.nodes.push(Node {
+            id: id.into(),
+            mesh: "open".into(),
+            instances: vec![Transform::IDENTITY],
+        });
+    }
+    let targets = BTreeMap::from([(
+        "box_a".into(),
+        vec!["box_a".into(), "box_a_a1".into(), "box_a_my".into()],
+    )]);
+    let scope = MeasurementScope::new(&targets);
+    let m = scope.measure(&s, "box_a").unwrap();
+    assert_eq!(m.instances, 3);
+    assert_eq!(m.triangles, 60);
+    assert_eq!(m.bounds_min, [0., -5., 0.]);
+    assert_eq!(m.bounds_max, [1., 6., 2.]);
+    assert_eq!(m.placements[1].parts, ["box_a_a1", "box_a_a1/roof"]);
+    assert_eq!(m.placements[1].bounds.max, [1., 6., 2.]);
+    assert_eq!(scope.measure(&s, "box_a_my").unwrap().size, [1.; 3]);
+
+    let exclusions = BTreeMap::from([
+        ("terrain".into(), "heightfield".into()),
+        ("water".into(), "river surface".into()),
+        ("avenue_trees".into(), "foliage".into()),
+    ]);
+    let row = check_watertight_parts(&s, &exclusions);
+    assert!(row.pass);
+    assert_eq!(row.id, "watertight.parts");
+    let saved = serde_json::to_value(row).unwrap();
+    assert_eq!(saved["coverage"]["excluded"]["avenue_trees"], "foliage");
+    assert_eq!(saved["coverage"]["covered"].as_array().unwrap().len(), 5);
+    assert!(!check_watertight_parts(&s, &BTreeMap::new()).pass);
+}

@@ -32,6 +32,8 @@ enum Metric {
     Top,
     Size(usize),
     Distance(String),
+    ClearWidth,
+    ClearHeight,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -99,7 +101,9 @@ impl<'a> Parser<'a> {
     fn identifier(&mut self) -> Result<&'a str> {
         let end = self
             .rest
-            .find(|c: char| !c.is_ascii_lowercase() && !c.is_ascii_digit() && c != '_' && c != '*')
+            .find(|c: char| {
+                !c.is_ascii_lowercase() && !c.is_ascii_digit() && c != '_' && c != '*' && c != '/'
+            })
             .unwrap_or(self.rest.len());
         if end == 0 {
             return Err(self.error("a node id or glob"));
@@ -173,13 +177,21 @@ impl FromStr for Assert {
             input,
             rest: input.trim_start(),
         };
-        let unknown = parser.error("watertight, inside, distance, top, size_x, size_y or size_z");
+        let unknown = parser.error("watertight, inside, distance, top, size_x, size_y, size_z, clear_width or clear_height");
         let function = parser
             .identifier()
             .map_err(|_| parser.error("a check function"))?;
         if !matches!(
             function,
-            "watertight" | "inside" | "distance" | "top" | "size_x" | "size_y" | "size_z"
+            "watertight"
+                | "inside"
+                | "distance"
+                | "top"
+                | "size_x"
+                | "size_y"
+                | "size_z"
+                | "clear_width"
+                | "clear_height"
         ) {
             return Err(unknown);
         }
@@ -207,6 +219,8 @@ impl FromStr for Assert {
                     "size_x" => Metric::Size(0),
                     "size_y" => Metric::Size(1),
                     "size_z" => Metric::Size(2),
+                    "clear_width" => Metric::ClearWidth,
+                    "clear_height" => Metric::ClearHeight,
                     _ => return Err(unknown),
                 };
                 parser.expect(")")?;
@@ -231,8 +245,24 @@ impl Assert {
 
     fn evaluate(&self, measurements: &mut Measurements<'_>, row: &mut CheckResult) -> Result<()> {
         let node = measurements.get(&self.node)?;
+        row.hosts.clone_from(&node.hosts);
+        let opening_required = || {
+            Error::Geometry(
+                self.node.clone(),
+                "choose a named opening for clearance".into(),
+            )
+        };
         match &self.predicate {
             Predicate::Watertight => {
+                if !node.hosts.is_empty() {
+                    return Err(Error::Geometry(
+                        self.node.clone(),
+                        format!(
+                            "opening cuts {}. Apply watertight to the host solid.",
+                            node.hosts.join(", ")
+                        ),
+                    ));
+                }
                 if let Some(problem) = node.first_defect {
                     row.fail(
                         "E-GEOM-010",
@@ -268,6 +298,14 @@ impl Assert {
                         ["size_x", "size_y", "size_z"][*axis].to_owned(),
                         node.size[*axis],
                     ),
+                    Metric::ClearWidth => (
+                        "clear_width".into(),
+                        node.clear_width.ok_or_else(opening_required)?,
+                    ),
+                    Metric::ClearHeight => (
+                        "clear_height".into(),
+                        node.clear_height.ok_or_else(opening_required)?,
+                    ),
                     Metric::Distance(other) => (
                         format!("XY distance to {other}"),
                         center_distances(&node, &measurements.get(other)?).0,
@@ -284,8 +322,13 @@ impl Assert {
                     } else {
                         String::new()
                     };
+                    let host = if node.hosts.is_empty() {
+                        String::new()
+                    } else {
+                        format!(" in {}", node.hosts.join(", "))
+                    };
                     row.fail("E-ASSERT-001", Some(&self.node), format!(
-                        "{label} is {actual} m, expected {} {target}{tol} m, difference {} m. Adjust the placement or dimensions.",
+                        "{label}{host} is {actual} m, expected {} {target}{tol} m, difference {} m. Adjust the placement or dimensions.",
                         op.symbol(), (actual - target).abs()
                     ));
                 }
