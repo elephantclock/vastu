@@ -1,10 +1,12 @@
 //! Linear PBR materials, daylight and reproducible architectural ornament.
 mod ornaments;
+mod procedural;
 mod sun;
 #[cfg(test)]
 mod tests;
 
 pub use ornaments::{generate_ornaments, make_tileable_check};
+pub use procedural::{TextureSet, generate_library, generate_material};
 use std::{collections::BTreeMap, fs, path::Path};
 pub use sun::{look_preset, sun_from_azimuth_elevation, sun_position};
 use vastu_mesh::Material;
@@ -33,6 +35,9 @@ pub enum Error {
     /// Too few neighbours to measure.
     #[error("E-MAT-006 seam check needs an image at least 2×2. Supply a larger tile.")]
     SmallTile,
+    /// Unsupported procedural texture dimensions.
+    #[error("E-MAT-008 texture size {0} invalid. Choose a side length of 16 to 4096 pixels.")]
+    TextureSize(u32),
 }
 
 /// Core factors in linear RGBA, with texture names relative to `assets/library`.
