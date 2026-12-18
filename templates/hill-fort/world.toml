@@ -1,0 +1,153 @@
+[world]
+name = "hill-fort"
+seed = 29
+look = "golden_hour"
+
+# The summit is level inside the ramparts. The second pad flattens the
+# foot of the climb without flattening the slopes to either side.
+[terrain]
+size = [1280, 1280]
+resolution = 4
+noise = { amplitude = 6, wavelength = 112, octaves = 3 }
+pads = [
+  { id = "summit", height = 16, polygon = [[-36,-28], [-20,-28], [-12,-24], [12,-24], [20,-28], [36,-28], [40,20], [0,36], [-40,20]], falloff = 38 },
+  { id = "forecourt", height = 0, polygon = [[-12,-92], [12,-92], [12,-60], [-12,-60]], falloff = 12 },
+]
+
+# Soften the transition between the steep, dry faces and the grass.
+[[material]]
+id = "terrain_dry"
+base_color = "#80773E"
+roughness = 0.95
+
+[[path]]
+id = "fort_ring"
+points = [[-6,-20], [-28,-20], [-34,16], [0,30], [34,16], [28,-20], [6,-20]]
+
+[[structure]]
+id = "fort_wall"
+kind = "wall"
+path = "fort_ring"
+position = [0, 0, 16]
+height = 6
+thickness = 2
+crenellation = { merlon_width = 1.6, gap = 1, height = 1.2 }
+material = "red_sandstone"
+
+[[structure]]
+id = "tower_east"
+kind = "tower"
+base_radius = 5
+top_radius = 4
+height = 13
+balconies = [29]
+position = [28, -20, 16]
+material = "red_sandstone"
+
+[[structure]]
+id = "tower_west"
+kind = "tower"
+base_radius = 5
+top_radius = 4
+height = 13
+balconies = [29]
+position = [-28, -20, 16]
+material = "red_sandstone"
+
+# A projecting gatehouse bridges the last eight metres of sloping ground.
+[[structure]]
+id = "landing"
+kind = "box"
+size = [12, 8, 5]
+position = [0, -28, 11]
+material = "red_sandstone"
+
+[[structure]]
+id = "gatehouse"
+kind = "box"
+size = [12, 13, 10.5]
+position = [0, -25.5, 16]
+material = "red_sandstone"
+openings = [
+  { id = "passage", kind = "pointed_arch", face = "south", width = 5, z0 = 15.8, spring = 20, depth = [-1, 14], frame_steps = [{ width = 6, depth = 0.45 }] },
+]
+
+[[structure]]
+id = "cornice"
+kind = "box"
+size = [12.8, 13.8, 0.4]
+position = [0, -25.5, 26.5]
+material = "path_tiles"
+
+[[structure]]
+id = "parapet"
+kind = "wall"
+points = [[-5.6,-31.6], [5.6,-31.6], [5.6,-19.4], [-5.6,-19.4], [-5.6,-31.6]]
+position = [0, 0, 26.9]
+thickness = 0.8
+height = 0.6
+crenellation = { merlon_width = 1.1, gap = 0.8, height = 0.9 }
+material = "red_sandstone"
+
+[[structure]]
+id = "climb"
+kind = "stairs"
+width = 7
+rise = 0.25
+run = 0.5
+count = 64
+position = [0, -64, 0]
+material = "path_tiles"
+
+[[structure]]
+id = "parade"
+kind = "box"
+size = [7, 33, 0.1]
+position = [0, -6, 15.95]
+material = "path_tiles"
+
+[[structure]]
+id = "keep"
+kind = "box"
+size = [24, 12, 10]
+position = [0, 15, 16]
+material = "red_sandstone"
+openings = [
+  { id = "arcade", kind = "round_arch", face = "south", width = 3, array = { count = 5, spacing = 4.5 }, z0 = 15.9, spring = 20.5, depth = [-1, 3] },
+]
+
+[[structure]]
+id = "keep_roof"
+kind = "box"
+size = [25, 13, 0.5]
+position = [0, 15, 26]
+material = "path_tiles"
+
+[[camera]]
+id = "approach"
+position = [-53, -113, 61]
+target = [-3, -19, 6]
+fov = 44
+
+[[camera]]
+id = "foot"
+position = [-5, -79, 1.7]
+target = [0, -26, 16]
+fov = 46
+
+[[assert]]
+expr = "top(climb) == 16"
+message = "The last tread should meet the gatehouse landing."
+
+[[assert]]
+expr = "top(landing) == 16"
+
+[[assert]]
+expr = "top(fort_wall) == 23.2"
+tolerance = 0.001
+
+[[assert]]
+expr = "distance(tower_west, tower_east) == 56"
+
+[[assert]]
+expr = "triangles() <= 300000"

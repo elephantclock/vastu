@@ -1,0 +1,219 @@
+[world]
+name = "courtyard-house"
+seed = 17
+look = "golden_hour"
+
+[terrain]
+size = [1440, 1440]
+resolution = 10
+noise = { amplitude = 7, wavelength = 110, octaves = 3 }
+pads = [{ id = "court_pad", polygon = [[-30,-30], [30,-30], [30,30], [-30,30]], falloff = 40 }]
+
+# The south wall stops either side of the gate.
+[[path]]
+id = "enclosure"
+points = [[-3,-14], [-15,-14], [-15,14], [15,14], [15,-14], [3,-14]]
+
+[[structure]]
+id = "compound_wall"
+kind = "wall"
+path = "enclosure"
+height = 3.5
+thickness = 0.55
+material = "plaster"
+
+[[structure]]
+id = "coping"
+kind = "wall"
+path = "enclosure"
+position = [0, 0, 3.5]
+height = 0.22
+thickness = 0.8
+material = "red_sandstone"
+
+[[structure]]
+id = "gateway"
+kind = "box"
+size = [6, 1.6, 5.3]
+position = [0, -14, 0]
+material = "red_sandstone"
+openings = [
+  { id = "gate", kind = "round_arch", face = "south", width = 3.2, z0 = -0.2, spring = 2.8, depth = [-1, 2], frame_steps = [{ width = 3.7, depth = 0.2 }] },
+]
+
+[[structure]]
+id = "lintel"
+kind = "box"
+size = [6.4, 2, 0.22]
+position = [0, -14, 5.3]
+material = "white_marble"
+
+[[structure]]
+id = "paving"
+kind = "box"
+size = [29.5, 27.5, 0.1]
+material = "path_tiles"
+
+[[structure]]
+id = "walk"
+kind = "box"
+size = [4, 24, 0.12]
+position = [0, -7, 0]
+material = "paving_red"
+
+[[structure]]
+id = "house"
+kind = "box"
+size = [21, 8, 5.5]
+position = [0, 8, 0.1]
+material = "plaster"
+openings = [
+  { id = "iwan", kind = "pointed_arch", face = "south", width = 3.2, z0 = 0, spring = 2.4, depth = [-1, 2], frame_steps = [{ width = 3.45, depth = 0.24 }] },
+  { id = "windows", kind = "round_arch", face = "south", width = 1.6, offsets = [-8, -4.6, 4.6, 8], z0 = 1.2, spring = 3.1, depth = [-1, 0.8] },
+  { id = "side", kind = "round_arch", face = "west", width = 1.6, offsets = [-1.8, 1.8], z0 = 1.2, spring = 3.1, depth = [-1, 0.8] },
+]
+
+[[structure]]
+id = "door"
+kind = "box"
+size = [1.8, 0.12, 2.6]
+position = [0, 5.94, 0.12]
+material = "wood"
+
+[[structure]]
+id = "shutters"
+kind = "box"
+size = [1.6, 0.1, 1.9]
+position = [4.6, 4.7, 1.2]
+array = { count = 2, spacing = 3.4 }
+mirror = ["x"]
+material = "wood"
+
+[[structure]]
+id = "side_shutters"
+kind = "box"
+size = [0.1, 1.6, 1.9]
+position = [-9.8, 6.2, 1.2]
+material = "wood"
+
+[[structure]]
+id = "rear_shutters"
+kind = "box"
+size = [0.1, 1.6, 1.9]
+position = [-9.8, 9.8, 1.2]
+material = "wood"
+
+[[structure]]
+id = "eaves"
+kind = "box"
+size = [22, 9, 0.25]
+position = [0, 8, 5.6]
+material = "red_sandstone"
+
+[[structure]]
+id = "parapet"
+kind = "wall"
+points = [[-10.3,4.2], [10.3,4.2], [10.3,11.8], [-10.3,11.8], [-10.3,4.2]]
+position = [0, 0, 5.85]
+height = 0.8
+thickness = 0.4
+material = "plaster"
+
+# Fold the profile back into the bowl to form a raised marble lip.
+[[structure]]
+id = "fountain_basin"
+kind = "lathe"
+base = [0, -4, 0.1]
+profile = [[2.7,0], [2.7,0.12], [2.5,0.2], [2.5,0.54], [2.6,0.58], [2.6,0.68], [2.25,0.68], [2.25,0.2]]
+segments = 64
+material = "white_marble"
+
+[[structure]]
+id = "pool"
+kind = "lathe"
+base = [0, -4, 0.3]
+profile = [[2.25,0], [2.25,0.4]]
+material = "water"
+
+[[structure]]
+id = "fountain"
+kind = "lathe"
+base = [0, -4, 0.3]
+profile = [[0.48,0], [0.48,0.45], [0.2,0.6], [0.18,1.02], [0.85,1.3], [0.85,1.4], [0.68,1.4], [0.15,1.25], [0.1,1.8], [0,1.9]]
+material = "white_marble"
+
+# Four planters coincide with the two pairs of path stations.
+[[structure]]
+id = "planter"
+kind = "box"
+size = [3.2, 3.2, 0.5]
+position = [-8, -8, 0.1]
+array = { count = 2, spacing = 16 }
+material = "red_sandstone"
+
+[[structure]]
+id = "north_planter"
+kind = "box"
+size = [3.2, 3.2, 0.5]
+position = [-8, 0, 0.1]
+array = { count = 2, spacing = 16 }
+material = "red_sandstone"
+
+[[structure]]
+id = "planting"
+kind = "box"
+size = [2.8, 2.8, 0.04]
+position = [-8, -8, 0.6]
+array = { count = 2, spacing = 16 }
+material = "lawn"
+
+[[structure]]
+id = "north_planting"
+kind = "box"
+size = [2.8, 2.8, 0.04]
+position = [-8, 0, 0.6]
+array = { count = 2, spacing = 16 }
+material = "lawn"
+
+[[path]]
+id = "court_axis"
+points = [[0,-8], [0,0]]
+
+[[scatter]]
+id = "courtyard_trees"
+species = "broadleaf"
+along = ["court_axis"]
+offset = 8
+both_sides = true
+spacing = 8
+height = [5.2, 6.2]
+
+[[camera]]
+id = "courtyard"
+position = [-22, -35, 29]
+target = [-1, -3, 0]
+fov = 49
+
+[[camera]]
+id = "threshold"
+position = [0, -12.5, 1.82]
+target = [0, 4, 2.8]
+fov = 50
+
+[[assert]]
+expr = "top(coping) == 3.72"
+tolerance = 0.001
+
+[[assert]]
+expr = "top(parapet) == 6.65"
+tolerance = 0.001
+
+[[assert]]
+expr = "distance(fountain, gateway) == 10"
+
+[[assert]]
+expr = "top(pool) == 0.7"
+tolerance = 0.001
+
+[[assert]]
+expr = "triangles() <= 300000"

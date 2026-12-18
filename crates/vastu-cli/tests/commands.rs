@@ -111,3 +111,77 @@ fn build_and_export_use_the_world_root_and_json_contract() {
     assert!(run(&["explain", "E-BUILD-001"], 0)["fix_hint"].is_string());
     fs::remove_dir_all(dir).unwrap();
 }
+
+#[test]
+fn starter_templates_validate_build_check_and_protect_existing_files() {
+    use std::fs;
+
+    let root =
+        std::env::temp_dir().join(format!("vastu-cli-template-tests-{}", std::process::id()));
+    fs::create_dir_all(&root).unwrap();
+    for template in [
+        "courtyard-house",
+        "hill-fort",
+        "pavilion-garden",
+        "river-village",
+        "minaret",
+    ] {
+        let directory = root.join(template);
+        let created = Command::new(env!("CARGO_BIN_EXE_vastu"))
+            .current_dir(&root)
+            .args(["new", template, "--dir"])
+            .arg(&directory)
+            .output()
+            .unwrap();
+        assert!(
+            created.status.success(),
+            "{}",
+            String::from_utf8_lossy(&created.stderr)
+        );
+        let created_doc: Value = serde_json::from_slice(&created.stdout).unwrap();
+        assert_eq!(created_doc["files"].as_array().unwrap().len(), 2);
+
+        for args in [
+            vec!["validate"],
+            vec!["build", "--jobs", "1"],
+            vec!["check"],
+        ] {
+            let output = Command::new(env!("CARGO_BIN_EXE_vastu"))
+                .current_dir(&directory)
+                .args(&args)
+                .output()
+                .unwrap();
+            assert!(
+                output.status.success(),
+                "{template} {:?}: {}",
+                args,
+                String::from_utf8_lossy(&output.stdout)
+            );
+            let doc: Value = serde_json::from_slice(&output.stdout).unwrap();
+            assert_eq!(doc["ok"], true, "{template} {:?}: {doc}", args);
+        }
+    }
+
+    let occupied = root.join("occupied");
+    fs::create_dir(&occupied).unwrap();
+    fs::write(occupied.join("keep.txt"), "keep").unwrap();
+    let refused = Command::new(env!("CARGO_BIN_EXE_vastu"))
+        .current_dir(&root)
+        .args(["new", "minaret", "--dir"])
+        .arg(&occupied)
+        .output()
+        .unwrap();
+    assert_eq!(refused.status.code(), Some(2));
+    let refused_doc: Value = serde_json::from_slice(&refused.stdout).unwrap();
+    assert_eq!(refused_doc["diagnostics"][0]["code"], "E-CLI-001");
+    assert!(
+        refused_doc["diagnostics"][0]["fix"]["explain"]
+            .as_str()
+            .is_some_and(|hint| hint.contains("empty"))
+    );
+    assert_eq!(
+        fs::read_to_string(occupied.join("keep.txt")).unwrap(),
+        "keep"
+    );
+    fs::remove_dir_all(root).unwrap();
+}
