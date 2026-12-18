@@ -1,4 +1,5 @@
 use super::*;
+use crate::document::Document;
 use toml::{
     Spanned,
     de::{DeTable, DeValue, DeValue::*},
@@ -19,6 +20,7 @@ struct Field<'a> {
     key: &'a str,
     start: usize,
     node: Option<&'a str>,
+    template: bool,
     value: &'a Spanned<DeValue<'a>>,
 }
 
@@ -48,6 +50,7 @@ impl<'a> Field<'a> {
             Table(t) => {
                 for (k, value) in t {
                     let child = Self {
+                        template: self.template || key == "structures",
                         parent: key,
                         key: k.get_ref(),
                         start: k.span().start,
@@ -69,11 +72,22 @@ impl<'a> Field<'a> {
         if self.parent == "bounds" {
             return (ids.get(k) != Some(&"structure")).then_some(code::STRUCTURE);
         }
+        if self.parent == "params" {
+            return (matches!(v, Integer(_) | Float(_)) && !number(self.value).is_finite())
+                .then_some(code::FINITE);
+        }
         Some(match (k, v) {
             ("id", String(_)) if s.is_empty() || !s.bytes().all(valid_id) => code::ID,
             ("units", _) if s != "m" => code::UNITS,
             ("path" | "along", String(_)) if target != Some("path") => code::PATH,
-            ("children" | "use", String(_)) if target != Some("structure") => code::STRUCTURE,
+            ("children", String(_)) if target != Some("structure") => code::STRUCTURE,
+            ("use", String(_))
+                if target != Some("prefab")
+                    && !(self.parent == "cap" && target == Some("structure")) =>
+            {
+                code::STRUCTURE
+            }
+            ("structure" | "structures", Table(t)) if !valid_path_choice(t) => code::CHOICE,
             ("cameras", String(_)) if target != Some("camera") => code::CAMERA,
             ("face", _) if !valid_face(s) => code::FACE,
             ("look", Table(t)) if !valid_light(t) => code::CHOICE,
@@ -89,9 +103,11 @@ impl<'a> Field<'a> {
             {
                 code::POINTS
             }
-            ("points" | "profile" | "dome", Array(a)) if a.len() < 2 => code::POINTS,
-            ("height" | "depth", Array(a)) if number(&a[0]) > number(&a[1]) => code::RANGE,
-            ("depth", Array(a)) if number(&a[0]) == number(&a[1]) => code::RANGE,
+            ("points" | "points3" | "profile" | "dome", Array(a)) if a.len() < 2 => code::POINTS,
+            ("height" | "depth", Array(a)) if a.len() == 2 && number(&a[0]) > number(&a[1]) => {
+                code::RANGE
+            }
+            ("depth", Array(a)) if a.len() == 2 && number(&a[0]) == number(&a[1]) => code::RANGE,
             (_, Integer(_) | Float(_)) => return self.numeric_problem(number(self.value)),
             _ => return None,
         })
@@ -102,12 +118,15 @@ impl<'a> Field<'a> {
             return Some(code::FINITE);
         }
         let valid = match self.key {
-            "size" | "size_xy" | "width" | "height" | "radius" | "max_radius" | "base_radius"
+            "tolerance" | "tol" if self.parent == "assert" => n >= 0.,
+            "height" if self.parent == "pads" => true,
+            "rise" | "run" | "merlon_width" | "thickness" | "chamfer" | "projection" | "size"
+            | "size_xy" | "width" | "height" | "radius" | "max_radius" | "base_radius"
             | "top_radius" | "dome_height" | "half_width" | "resolution" | "wavelength"
             | "spacing" | "tol" | "tile_m" | "count" | "columns" | "octaves" | "triangles"
             | "memory_mb" | "share_mb" | "textures_mb" | "build_seconds" => n > 0.0,
             "depth" if self.parent != "openings" => n > 0.0,
-            "bank" | "falloff" | "amplitude" => n >= 0.0,
+            "gap" | "bank" | "falloff" | "amplitude" => n >= 0.0,
             "segments" => n >= 3.0,
             "fov" => n > 0.0 && n < 180.0,
             "sun_elevation" | "elevation" | "lat" => (-90.0..=90.0).contains(&n),
@@ -119,10 +138,22 @@ impl<'a> Field<'a> {
     }
 }
 
+fn valid_path_choice(t: &DeTable<'_>) -> bool {
+    let inline = match t.get("kind").and_then(|v| v.get_ref().as_str()) {
+        Some("wall") => "points",
+        Some("sweep") => "points3",
+        _ => return true,
+    };
+    t.contains_key("path") != t.contains_key(inline)
+}
+
 fn valid_light(t: &DeTable<'_>) -> bool {
     let az = t.contains_key("sun_azimuth") || t.contains_key("azimuth");
     let el = t.contains_key("sun_elevation") || t.contains_key("elevation");
+    let date = t.contains_key("date");
     az == el
+        && date == t.contains_key("time")
+        && !(date && (az || t.contains_key("sun")))
         && [az, t.contains_key("sun"), t.contains_key("preset")]
             .into_iter()
             .filter(|&v| v)
@@ -146,12 +177,10 @@ fn valid_face(s: &str) -> bool {
 
 /// Decode a world, resolving forward references and locating errors in `file`.
 pub fn validate(file: &str, text: &str) -> Result<SceneModel, ValidationError> {
-    let before = |at| &text[..at];
-    let doc = DeTable::parse(text).map_err(|e| {
-        let prefix = before(e.span().map_or(0, |s| s.start));
-        let d = code::PARSE.diagnostic(file, prefix, None, e.message().into());
-        ValidationError::Invalid(vec![d])
-    })?;
+    let source = Document::load(file, text)?;
+    let text = &source.text;
+    let mut doc = source.table()?;
+    prefab::normalize(doc.get_mut());
     let mut all = vec![];
     let root = Spanned::new(doc.span(), Table(doc.clone().into_inner()));
     let field = Field {
@@ -159,25 +188,63 @@ pub fn validate(file: &str, text: &str) -> Result<SceneModel, ValidationError> {
         key: "",
         start: 0,
         node: None,
+        template: false,
         value: &root,
     };
     field.walk(&mut all);
     all.sort_by_key(|f| f.value.span().start);
-    let scene = SceneModel::deserialize(toml::Deserializer::from(doc))
-        .map_err(|e| decode_error(file, text, &all, e))?;
+    let mut scene = SceneModel::deserialize(toml::Deserializer::from(doc))
+        .map_err(|e| decode_error(&source, &all, e))?;
     let mut errors = vec![];
     let mut ids = BTreeMap::new();
     for f in &all {
         if let ("id", Some(id)) = (f.key, f.value.get_ref().as_str())
-            && ids.insert(id, f.parent).is_some()
+            && !f.template
         {
-            let at = before(f.value.span().start);
-            errors.push(code::DUPLICATE.diagnostic(
-                file,
-                at,
-                Some(id),
-                format!("duplicate ID '{id}'"),
-            ));
+            let at = f.value.span().start;
+            scene.sources.insert(id.into(), source.location(at));
+            if ids.insert(id, f.parent).is_some() {
+                errors.push(source.diagnostic(
+                    code::DUPLICATE,
+                    at,
+                    Some(id),
+                    format!("duplicate ID '{id}'"),
+                ));
+            }
+        } else if matches!(f.key, "world" | "look" | "terrain") && f.parent.is_empty() {
+            scene.sources.insert(f.key.into(), source.location(f.start));
+        }
+    }
+    // The virtual document preserves declaration order across includes.
+    for (index, field) in all
+        .iter()
+        .filter(|f| f.parent == "assert" && matches!(f.key, "expr" | "expression"))
+        .enumerate()
+    {
+        scene.sources.insert(
+            format!("assert:{index}"),
+            source.location(field.value.span().start),
+        );
+    }
+    for (index, field) in all
+        .iter()
+        .filter(|f| {
+            f.parent == "checks" && f.key == "assert" && f.value.get_ref().as_str().is_some()
+        })
+        .enumerate()
+    {
+        scene.sources.insert(
+            format!("checks.assert:{index}"),
+            source.location(field.value.span().start),
+        );
+    }
+    for prefab in &scene.prefab {
+        if let Err(e) = prefab.check() {
+            let at = all
+                .iter()
+                .find(|f| f.node == Some(&prefab.id) && f.key == "structures")
+                .map_or(0, |f| f.value.span().start);
+            errors.push(source.diagnostic(code::TYPE, at, Some(&prefab.id), e.to_string()));
         }
     }
     for f in all {
@@ -189,12 +256,13 @@ pub fn validate(file: &str, text: &str) -> Result<SceneModel, ValidationError> {
             };
             let msg = match f.key {
                 _ if f.parent == "bounds" => format!("unknown structure '{}'", f.key),
+                "structure" | "structures" => "choose either a path or inline points".into(),
                 "scatter" => "choose either along or area".into(),
                 "array" => "choose either spacing or angle".into(),
                 "look" => "choose a preset, sun, or both sun angles".into(),
                 _ => format!("{} for {} = {}", c.title, f.key, &text[f.value.span()]),
             };
-            errors.push(c.diagnostic(file, before(at), f.node, msg));
+            errors.push(source.diagnostic(c, at, f.node, msg));
         }
     }
     errors.sort_by_key(|d| d.source.as_ref().map(|s| (s.line, s.col)));
@@ -205,7 +273,7 @@ pub fn validate(file: &str, text: &str) -> Result<SceneModel, ValidationError> {
     }
 }
 
-fn decode_error(file: &str, text: &str, all: &[Field<'_>], e: toml::de::Error) -> ValidationError {
+fn decode_error(source: &Document, all: &[Field<'_>], e: toml::de::Error) -> ValidationError {
     let mut at = e.span().map_or(0, |s| s.start);
     let mut msg = e.message().to_owned();
     let mut kind = code::TYPE;
@@ -227,5 +295,5 @@ fn decode_error(file: &str, text: &str, all: &[Field<'_>], e: toml::de::Error) -
         .iter()
         .filter(|f| f.start == at || f.value.span().start == at)
         .find_map(|f| f.node);
-    ValidationError::Invalid(vec![kind.diagnostic(file, &text[..at], node, msg)])
+    ValidationError::Invalid(vec![source.diagnostic(kind, at, node, msg)])
 }

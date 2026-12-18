@@ -3,16 +3,21 @@ use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
+mod document;
+mod prefab;
 mod validate;
+pub use prefab::PrefabError;
 pub use validate::{ValidationError, validate};
 
 /// JSON Schema for the complete world document.
 pub fn schema() -> schemars::Schema {
-    schemars::schema_for!(SceneModel)
+    prefab::world_schema()
 }
 
-type Xy = [f64; 2];
-type Xyz = [f64; 3];
+/// Horizontal coordinates in metres.
+pub type Xy = [f64; 2];
+/// World coordinates in metres, Z up.
+pub type Xyz = [f64; 3];
 
 fn metres() -> String {
     "m".into()
@@ -22,7 +27,7 @@ fn metres() -> String {
 macro_rules! tables {
     ($($name:ident { $($(#[$attr:meta])* $key:ident: $ty:ty),* $(,)? })*) => {$(
         #[doc = concat!(stringify!($name), " parameters in the scene file.")]
-        #[derive(Debug, Deserialize, Serialize, JsonSchema)]
+        #[derive(Clone, Debug, Deserialize, Serialize, JsonSchema)]
         #[serde(deny_unknown_fields)]
         pub struct $name {
             $($(#[$attr])* #[doc = stringify!($key)] pub $key: $ty),*
@@ -34,18 +39,34 @@ tables! {
         world: World, look: Option<Look>, terrain: Option<Terrain>, checks: Option<Checks>,
         #[serde(default)] path: Vec<Path>, #[serde(default)] structure: Vec<Structure>,
         #[serde(default)] scatter: Vec<Scatter>, #[serde(default)] material: Vec<Material>,
+        #[serde(default)] assert: Vec<Assertion>,
         #[serde(default)] camera: Vec<Camera>,
+        #[serde(default)] include: Vec<String>,
+        #[serde(default)] prefab: Vec<Prefab>,
+        #[serde(skip)] sources: BTreeMap<String, Location>,
+    }
+    Assertion { #[serde(alias = "expression")] expr: String, #[serde(alias = "tol")] tolerance: Option<f64>, message: Option<String> }
+    Location { file: String, line: usize, col: usize }
+    Prefab {
+        id: String, params: Vec<String>, structures: Vec<BTreeMap<String, serde_json::Value>>,
+    }
+    Pishtaq { faces: String, width: f64, height: f64, projection: f64 }
+    Crenellation { merlon_width: f64, gap: f64, height: f64 }
+    PrefabUse {
+        id: String, #[serde(rename = "use")] template: String,
+        #[serde(default)] params: BTreeMap<String, f64>,
+        position: Option<Xyz>, rotation: Option<f64>, material: Option<String>,
     }
     World { name: String, #[serde(default = "metres")] #[schemars(regex(pattern = "^m$"))] units: String,
         #[serde(default)] seed: u64, look: Option<String>, origin: Option<Origin> }
     Origin { lat: f64, lon: f64 }
     SunAngles { azimuth: f64, elevation: f64 }
-    Look { sun: Option<Sun>, preset: Option<String>, exposure: Option<f64>, date: Option<String>, time: Option<String>,
+    Look { utc_offset_hours: Option<f64>, sun: Option<Sun>, preset: Option<String>, exposure: Option<f64>, date: Option<String>, time: Option<String>,
         #[serde(alias = "azimuth")] sun_azimuth: Option<f64>, #[serde(alias = "elevation")] sun_elevation: Option<f64> }
     Terrain { size: Xy, resolution: f64, #[serde(default)] base_height: f64, noise: Option<Noise>,
         #[serde(default)] pads: Vec<Pad>, #[serde(default)] rivers: Vec<River>, river: Option<River> }
     Noise { amplitude: f64, wavelength: f64, octaves: u32 }
-    Pad { id: String, polygon: Vec<Xy>, falloff: f64 }
+    Pad { id: String, height: Option<f64>, polygon: Vec<Xy>, falloff: f64 }
     River { path: String, width: f64, depth: f64, bank: f64, water_level: f64 }
     Path { id: String, points: Vec<Xy> }
     Transform { position: Option<Xyz>, rotation: Option<f64>, scale: Option<Xyz> }
@@ -78,7 +99,7 @@ tables! {
 macro_rules! choices {
     ($($(#[$attr:meta])* $name:ident { $($variant:ident $(($ty:ty))?),* })*) => {$(
         #[doc = concat!(stringify!($name), " alternatives.")]
-        #[derive(Debug, Deserialize, Serialize, JsonSchema)]
+        #[derive(Clone, Debug, Deserialize, Serialize, JsonSchema)]
         #[serde(rename_all = "snake_case")]
         $(#[$attr])*
         pub enum $name { $(#[doc = stringify!($variant)] $variant $(($ty))?),* }
@@ -96,9 +117,9 @@ choices! {
 // Expand shared modifiers into each variant so deny_unknown_fields also rejects
 // valid parameters for the wrong kind. Serde flatten cannot enforce this.
 macro_rules! structures {
-    ($($kind:ident { $($field:ident: $ty:ty),* })*) => {
+    ($($kind:ident $key:literal { $($(#[$attr:meta])* $field:ident: $ty:ty),* })*) => {
         /// A named solid or a group, with optional placement and modifiers.
-        #[derive(Debug, Deserialize, Serialize, JsonSchema)]
+        #[derive(Clone, Debug, Deserialize, Serialize, JsonSchema)]
         #[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
         pub enum Structure { $(
             #[doc = stringify!($kind)]
@@ -121,18 +142,100 @@ macro_rules! structures {
                 #[serde(default)] mirror: Vec<Axis>,
                 /// Linear or radial repetition.
                 array: Option<Array>,
-                $(#[doc = concat!(stringify!($kind), " parameter `", stringify!($field), "`.")] $field: $ty),*
+                $($(#[$attr])* #[doc = concat!(stringify!($kind), " parameter `", stringify!($field), "`.")] $field: $ty),*
             },
-        )* }
+        )*
+            /// A prefab instance, expanded into concrete nodes during planning.
+            Use(PrefabUse),
+        }
+
+        impl Structure {
+            /// Stable node ID before or after prefab expansion.
+            pub fn id(&self) -> &str {
+                match self {
+                    $(Self::$kind {id, ..} => id,)*
+                    Self::Use(instance) => &instance.id,
+                }
+            }
+
+            /// Translation of the structure origin in metres.
+            pub fn position(&self) -> Option<Xyz> {
+                match self {
+                    $(Self::$kind {position, ..} => *position,)*
+                    Self::Use(instance) => instance.position,
+                }
+            }
+
+            /// Counter-clockwise rotation around +Z in degrees.
+            pub fn rotation(&self) -> Option<f64> {
+                match self {
+                    $(Self::$kind {rotation, ..} => *rotation,)*
+                    Self::Use(instance) => instance.rotation,
+                }
+            }
+
+            /// Explicit material key, if supplied.
+            pub fn material(&self) -> Option<&str> {
+                match self {
+                    $(Self::$kind {material, ..} => material.as_deref(),)*
+                    Self::Use(instance) => instance.material.as_deref(),
+                }
+            }
+
+            /// Openings in declaration order.
+            pub fn openings(&self) -> &[Opening] {
+                match self {
+                    $(Self::$kind {openings, ..} => openings,)*
+                    Self::Use(_) => &[],
+                }
+            }
+
+            /// Repetition modifiers, in array then mirror order.
+            pub fn repetition(&self) -> (Option<&Array>, &[Axis]) {
+                match self {
+                    $(Self::$kind {array, mirror, ..} => (array.as_ref(), mirror),)*
+                    Self::Use(_) => (None, &[]),
+                }
+            }
+
+            /// Whether ornamental strips or panels were requested.
+            pub fn has_decoration(&self) -> bool {
+                match self {
+                    $(Self::$kind {bands, panels, ..} => !bands.is_empty() || !panels.is_empty(),)*
+                    Self::Use(_) => false,
+                }
+            }
+
+            /// Whether decoration or repetition requires the architecture backend.
+            pub fn has_modifiers(&self) -> bool {
+                match self {
+                    $(Self::$kind {bands, panels, mirror, array, ..} =>
+                        !bands.is_empty() || !panels.is_empty() || !mirror.is_empty() || array.is_some(),)*
+                    Self::Use(_) => false,
+                }
+            }
+
+            /// Scene-file spelling of this kind.
+            pub fn kind(&self) -> &'static str {
+                match self {
+                    $(Self::$kind {..} => $key,)*
+                    Self::Use(_) => "use",
+                }
+            }
+        }
     };
 }
 structures! {
-    Box { size: Xyz }
-    Prism { outline: Vec<Xy>, direction: Xyz, depth: f64 }
-    Lathe { profile: Profile, segments: Option<u32>, base: Option<Xyz>, height: Option<f64>, max_radius: Option<f64> }
-    Tower { base_radius: f64, top_radius: f64, height: f64, balconies: Option<Vec<f64>>, cap: Option<Cap> }
-    Kiosk { columns: u32, radius: f64, height: Option<f64>, dome: Profile, dome_height: Option<f64>, finial: Option<String> }
-    Group { children: Vec<String>, transform: Option<Transform> }
+    Box "box" { size: Xyz }
+    Prism "prism" { outline: Vec<Xy>, direction: Xyz, depth: f64 }
+    Lathe "lathe" { profile: Profile, segments: Option<u32>, base: Option<Xyz>, height: Option<f64>, max_radius: Option<f64> }
+    OctagonHall "octagon_hall" { half_width: f64, chamfer: f64, z0: f64, height: f64, pishtaq: Option<Pishtaq> }
+    Wall "wall" { path: Option<String>, points: Option<Vec<Xy>>, height: f64, thickness: f64, crenellation: Option<Crenellation> }
+    Stairs "stairs" { width: f64, rise: f64, run: f64, count: u32 }
+    Sweep "sweep" { profile: Vec<Xy>, path: Option<String>, points3: Option<Vec<Xyz>>, #[serde(default)] closed: bool }
+    Tower "tower" { base_radius: f64, top_radius: f64, height: f64, balconies: Option<Vec<f64>>, cap: Option<Cap> }
+    Kiosk "kiosk" { columns: u32, radius: f64, height: Option<f64>, dome: Profile, dome_height: Option<f64>, finial: Option<String> }
+    Group "group" { children: Vec<String>, transform: Option<Transform> }
 }
 
 #[cfg(test)]

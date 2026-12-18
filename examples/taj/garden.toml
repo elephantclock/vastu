@@ -1,0 +1,167 @@
+[terrain]
+size = [1600, 1600]
+resolution = 4
+base_height = -0.05
+noise = { amplitude = 3, wavelength = 100, octaves = 4 }
+pads = [{ id = "complex_pad", polygon = [[-152,-376], [152,-376], [152,56], [-152,56]], falloff = 60 }]
+river = { path = "yamuna", width = 300, depth = 4.5, bank = 50, water_level = -1.5 }
+
+[[path]]
+id = "yamuna"
+points = [[-790,260], [-400,320], [400,250], [790,300]]
+
+[[path]]
+id = "canal_north"
+points = [[0,-74], [0,-184]]
+
+[[path]]
+id = "canal_south"
+points = [[0,-212], [0,-324]]
+
+[[structure]]
+id = "river_terrace"
+kind = "box"
+size = [300, 116, 0.4]
+position = [0, -6, -0.3]
+material = "paving_red"
+
+[[structure]]
+id = "south_stairs"
+kind = "stairs"
+width = 14
+rise = 0.21875
+run = 0.375
+count = 32
+position = [0, -59.75, 0]
+
+[[structure]]
+id = "garden_walls"
+kind = "wall"
+points = [[-18,-348], [-150,-348], [-150,52], [150,52], [150,-348], [18,-348]]
+height = 5.6
+thickness = 2.4
+material = "red_sandstone"
+crenellation = { merlon_width = 2.4, gap = 1.2, height = 0.95 }
+
+[[structure]]
+id = "gateway"
+kind = "box"
+size = [36, 16, 22]
+position = [0, -348, 0]
+material = "red_sandstone"
+openings = [
+  { id = "gateway_arch", kind = "pointed_arch", face = "north", width = 12, z0 = -1, spring = 9, depth = [-1, 17], frame_steps = [{width = 14, depth = 0.55}] },
+  { id = "gateway_niches", kind = "round_arch", face = "north", width = 4, offsets = [-12, 12], levels = [0, 9], z0 = 1, spring = 6, depth = [-1, 1.5] },
+]
+
+[[structure]]
+id = "gate_crown"
+use = "chhatri"
+s = 0.65
+position = [-14, -348, 22]
+
+[[structure]]
+id = "gate_crown_east"
+use = "chhatri"
+s = 0.65
+position = [14, -348, 22]
+
+# The two promenades cross at the raised reflecting pool.
+[[structure]]
+id = "promenade"
+kind = "box"
+size = [21, 276, 0.17]
+position = [0, -202, 0]
+material = "path_tiles"
+
+[[structure]]
+id = "cross_path"
+kind = "box"
+size = [296, 14, 0.16]
+position = [0, -198, 0]
+material = "path_tiles"
+
+[[structure]]
+id = "canal_bed"
+kind = "box"
+size = [6.4, 263, 0.09]
+position = [0, -201, 0.17]
+
+[[structure]]
+id = "channel"
+kind = "box"
+size = [5.6, 262, 0.04]
+position = [0, -201, 0.26]
+material = "water"
+
+[[structure]]
+id = "basin"
+kind = "box"
+size = [22, 22, 0.46]
+position = [0, -198, 0]
+
+[[structure]]
+id = "reflecting_pool"
+kind = "box"
+size = [20, 20, 0.06]
+position = [0, -198, 0.46]
+material = "water"
+
+[[structure]]
+id = "quarter_paths"
+kind = "box"
+size = [4, 276, 0.12]
+position = [-80, -202, 0]
+material = "paving_red"
+mirror = ["x"]
+
+[[structure]]
+id = "terraces"
+kind = "box"
+size = [296, 4, 0.11]
+position = [0, -128, 0]
+material = "paving_red"
+# Mirror the two cross walks about the pool with separate positions.
+[[structure]]
+id = "south_terrace"
+kind = "box"
+size = [296, 4, 0.11]
+position = [0, -268, 0]
+material = "paving_red"
+
+[[scatter]]
+id = "cypress_rows"
+species = "cypress"
+along = ["canal_north", "canal_south"]
+both_sides = true
+offset = 13.5
+spacing = 12
+height = [9.5, 11]
+
+[[scatter]]
+id = "orchard_nw"
+species = "broadleaf"
+area = [[-140,-185], [-24,-185], [-24,-77], [-140,-77]]
+spacing = 50
+height = [8, 13]
+
+[[scatter]]
+id = "orchard_ne"
+species = "broadleaf"
+area = [[24,-185], [140,-185], [140,-77], [24,-77]]
+spacing = 50
+height = [8, 13]
+
+[[scatter]]
+id = "orchard_sw"
+species = "broadleaf"
+area = [[-140,-327], [-24,-327], [-24,-219], [-140,-219]]
+spacing = 50
+height = [8, 13]
+
+[[scatter]]
+id = "orchard_se"
+species = "broadleaf"
+area = [[24,-327], [140,-327], [140,-219], [24,-219]]
+spacing = 50
+height = [8, 13]

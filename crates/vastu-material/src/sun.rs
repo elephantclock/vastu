@@ -2,13 +2,14 @@ use crate::Error;
 use vastu_mesh::Look;
 
 /// Artist-tuned golden_hour, midday, overcast and dusk lighting in linear RGB.
+/// Fog density is inverse metres. The preview transmits `exp(-density * distance)`.
 pub fn look_preset(name: &str) -> Result<Look, Error> {
     #[rustfmt::skip]
     let ([az, el], sun_color, sun_intensity, sky_color, fog_density, exposure) = match name {
-        "golden_hour" => ([255., 12.], [1., 0.63, 0.32], 3.4, [0.52, 0.66, 0.92], 0.0005, 1.15),
-        "midday" => ([165., 71.], [1., 0.96, 0.89], 4.6, [0.38, 0.62, 1.], 0.0002, 0.85),
-        "overcast" => ([140., 44.], [0.95, 0.97, 1.], 0.45, [0.68, 0.74, 0.8], 0.001, 1.2),
-        "dusk" => ([275., 2.], [1., 0.32, 0.14], 0.65, [0.12, 0.14, 0.32], 0.0007, 1.45),
+        "golden_hour" => ([225., 15.], [1., 0.62, 0.32], 3.9, [0.91, 0.56, 0.31], 0.00016, 1.22),
+        "midday" => ([165., 71.], [1., 1., 1.], 4.9, [0.22, 0.48, 0.98], 0.00007, 1.15),
+        "overcast" => ([140., 44.], [0.96, 0.98, 1.], 0.58, [0.67, 0.69, 0.72], 0.00065, 2.65),
+        "dusk" => ([275., 0.], [1., 0.42, 0.24], 0.7, [0.53, 0.19, 0.16], 0.00032, 2.75),
         _ => return Err(Error::Look(name.into())),
     };
     Ok(Look {

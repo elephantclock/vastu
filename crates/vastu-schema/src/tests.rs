@@ -76,3 +76,181 @@ fn dimensions_are_finite_and_strictly_positive() {
         assert!(validate("test", &text).is_err(), "{invalid}");
     }
 }
+
+#[test]
+fn new_kinds_are_strict_and_documented() {
+    let input = r#"
+world.name = "kinds"
+path = [{id="p", points=[[0,0],[1,2]]}]
+structure = [
+    {id="stairs",kind="stairs",width=1,rise=0.2,run=0.3,count=8},
+    {id="hall",kind="octagon_hall",half_width=12,chamfer=3,z0=1,height=9,pishtaq={faces="cardinal",width=5,height=5,projection=1}},
+    {id="wall",kind="wall",height=3,thickness=1,path="p",crenellation={merlon_width=1,gap=1,height=1}},
+    {id="s",kind="sweep",profile=[[0,0],[0,1],[1,1]],points3=[[1,0,2],[3,0,2]],closed=false},
+]
+"#;
+    let scene = validate("world.toml", input).unwrap();
+    assert_eq!(
+        scene
+            .structure
+            .iter()
+            .map(Structure::kind)
+            .collect::<Vec<_>>(),
+        ["stairs", "octagon_hall", "wall", "sweep"]
+    );
+    for bad in [
+        input.replace("rise=0.2", "rise=0"),
+        input.replace("merlon_width", "merlon_widht"),
+        input.replace("thickness=1", "thickness=1,points=[[0,0],[2,0]]"),
+        input.replace("path=\"p\",", ""),
+        input.replace("closed=false", "closed=false,path='p'"),
+        input.replace("points3", "points"),
+        input.replace("height=9", "height=9,extra=1"),
+    ] {
+        assert!(validate("bad", &bad).is_err());
+    }
+    let json = schema();
+    let variants = json.as_value()["$defs"]["Structure"]["oneOf"]
+        .as_array()
+        .unwrap();
+    for kind in ["stairs", "wall", "octagon_hall", "sweep", "use"] {
+        assert!(
+            variants
+                .iter()
+                .any(|v| v["properties"]["kind"]["const"] == kind)
+        );
+    }
+    let body = &json.as_value()["$defs"]["Prefab"]["properties"]["structures"]["items"]["oneOf"][0];
+    assert!(
+        !body["required"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|k| k == "id")
+    );
+    assert!(
+        body["properties"]["size"]["items"]["type"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|t| t == "string")
+    );
+}
+
+#[test]
+fn prefab_parameters_expressions_and_scoped_ids() {
+    let text = r#"
+world.name = "parts"
+prefab = [{id="pair", params=["s","x"], structures=[
+  {id="base",kind="box",size=["3.7*s","(x+2)/2","-(-s) + 2*3 - 1"],position=[1,0,0]},
+  {kind="stairs",count="s * 4",width="1e1",rise=0.25,run=0.5},
+]}]
+structure = [
+  {id="a",use="pair",s=2,x=4,rotation=90,position=[0,3,0],material="gold"},
+  {id="b",use="pair",params={s=3,x=5}},
+]
+"#;
+    let scene = validate("world.toml", text).unwrap();
+    let Structure::Use(instance) = &scene.structure[0] else {
+        panic!()
+    };
+    let children = scene.prefab[0].expand(instance).unwrap();
+    assert_eq!(children[0].id(), "a_base");
+    assert_eq!(children[1].id(), "a_1");
+    assert_eq!(children[0].position().unwrap()[1], 4.);
+    assert_eq!(children[0].rotation(), Some(90.));
+    assert_eq!(children[0].material(), Some("gold"));
+    assert!(children[0].openings().is_empty());
+    assert!(!children[0].has_modifiers());
+    assert!(matches!(
+        children[0],
+        Structure::Box {
+            size: [7.4, 3., 7.],
+            ..
+        }
+    ));
+    assert!(matches!(
+        children[1],
+        Structure::Stairs {
+            count: 8,
+            width: 10.,
+            ..
+        }
+    ));
+    for expr in ["1/0", "1 2", "s +", "missing", "(s", "1e999", "s#"] {
+        let scene = validate("world.toml", &text.replace("3.7*s", expr)).unwrap();
+        let Structure::Use(i) = &scene.structure[0] else {
+            panic!()
+        };
+        assert!(scene.prefab[0].expand(i).is_err(), "{expr}");
+    }
+    for bad in [
+        text.replace("size=", "szie="),
+        text.replace("pair\", params=[\"s\",\"x", "pair\", params=[\"s\",\"s"),
+    ] {
+        assert!(validate("world.toml", &bad).is_err());
+    }
+}
+
+#[test]
+fn includes_merge_before_validation_and_keep_file_coordinates() {
+    use std::fs;
+    let dir = std::env::temp_dir().join(format!("vastu-schema-includes-{}", std::process::id()));
+    fs::create_dir_all(dir.join("parts")).unwrap();
+    let file = dir.join("world.toml");
+    let part = dir.join("parts/a.toml");
+    let nested = dir.join("parts/b.toml");
+    let text = "include=['parts/a.toml']\nworld.name='w'\npath=[{id='p',points=[[0,0],[1,1]]}]";
+    fs::write(&file, text).unwrap();
+    fs::write(&part, "include=['b.toml']\nworld.seed=42\nstructure=[{id='wall',kind='wall',path='p',height=2,thickness=1}]").unwrap();
+    let good = "[[structure]]\nid='cube'\nkind='box'\nsize=[1,2,3]";
+    fs::write(&nested, good).unwrap();
+    let read = || validate(file.to_str().unwrap(), text);
+    let scene = read().unwrap();
+    assert_eq!(scene.structure.len(), 2);
+    assert_eq!(scene.world.seed, 42);
+    assert_eq!(scene.sources["wall"].line, 3);
+    for (bad, line, col) in [
+        (good.replace("size", "szie"), 4, 1),
+        (good.replace("1,2", "1,-2"), 4, 9),
+        ("include=['../world.toml']".into(), 1, 10),
+    ] {
+        fs::write(&nested, bad).unwrap();
+        let ValidationError::Invalid(ds) = read().unwrap_err();
+        let source = ds[0].source.as_ref().unwrap();
+        assert_eq!(source.file, nested.to_str().unwrap(), "{ds:?}");
+        assert_eq!((source.line, source.col), (line, col), "{ds:?}");
+        if line == 1 {
+            assert!(ds[0].message.contains("cycle"));
+        }
+    }
+    assert!(read().unwrap_err().to_string().contains("cycle"));
+    let outside = dir.with_extension("toml");
+    fs::write(&outside, "world.seed=1").unwrap();
+    let escape = format!(
+        "include=['../{}']\nworld.name='w'",
+        outside.file_name().unwrap().to_string_lossy()
+    );
+    let result = validate(file.to_str().unwrap(), &escape);
+    fs::remove_file(outside).unwrap();
+    assert!(
+        result
+            .unwrap_err()
+            .to_string()
+            .contains("inside the world directory")
+    );
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn assertion_locations_and_tolerance() {
+    let text = "world.name='w'\n[checks]\nassert=['top(a) == 0']\n[[assert]]\nexpr='top(b) == 1'\ntolerance=0.0\nmessage='Check height.'";
+    let model = validate("world.toml", text).unwrap();
+    assert_eq!(model.sources["assert:0"].line, 5);
+    assert_eq!(model.sources["checks.assert:0"].line, 3);
+    assert_eq!(model.assert[0].tolerance, Some(0.));
+    let ValidationError::Invalid(ds) =
+        validate("world.toml", &text.replace("0.0", "-0.1")).unwrap_err();
+    assert_eq!(ds[0].source.as_ref().unwrap().line, 6);
+    assert_eq!(ds[0].code, "E-SCHEMA-004");
+}

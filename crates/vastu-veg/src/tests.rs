@@ -122,3 +122,78 @@ fn invalid_layouts() {
     assert!(poisson_in_polygon(&[[0., 0.], [2., 2.], [2., 0.], [0., 2.]], 1., 42).is_err());
     assert!(along_path(&[[0.; 2]; 2], 1., 0., false, 0., [1.; 2], 0).is_err());
 }
+
+#[test]
+fn smooth_normals_and_render_precision() {
+    for species in [
+        Species::Cypress,
+        Species::Broadleaf,
+        Species::Palm,
+        Species::Shrub,
+    ] {
+        for seed in [0, 1, 47, u64::MAX] {
+            let lods = tree_mesh(species, seed, Lod::Detailed).lods;
+            assert_eq!(lods[1..], tree_mesh(species, seed, Lod::Medium).lods);
+            assert_eq!(lods[3..], tree_mesh(species, seed, Lod::Impostor).lods);
+            for mesh in lods {
+                assert_eq!(mesh.normals.len(), mesh.vertex_count());
+                for &n in &mesh.normals {
+                    assert!((glam::Vec3::from(n).length() - 1.).abs() < 1e-6);
+                }
+                for tri in mesh.indices.as_chunks::<3>().0 {
+                    let [a, b, c] = tri.map(|i| DVec3::from(mesh.positions[i as usize]).as_vec3());
+                    assert!((b - a).cross(c - a).try_normalize().is_some());
+                }
+                if matches!(species, Species::Broadleaf) {
+                    assert!((10.0..=14.0).contains(&mesh.bounds().size()[2]));
+                }
+            }
+        }
+    }
+}
+
+// Intersect triangle edges with the horizontal plane, including clumps.
+// Measuring nearby vertices instead would miss the silhouette between rings.
+fn section_width(mesh: &Mesh, z: f64, direction: DVec2) -> f64 {
+    let mut min = f64::INFINITY;
+    let mut max = f64::NEG_INFINITY;
+    for tri in mesh.indices.as_chunks::<3>().0 {
+        let [a, b, c] = tri.map(|i| DVec3::from(mesh.positions[i as usize]));
+        for (p, q) in [(a, b), (b, c), (c, a)] {
+            if (p.z > z) != (q.z > z) {
+                let hit = p.lerp(q, (z - p.z) / (q.z - p.z));
+                let x = direction.dot(hit.truncate());
+                min = min.min(x);
+                max = max.max(x);
+            }
+        }
+    }
+    max - min
+}
+
+#[test]
+fn cypress_silhouette_follows_flame() {
+    for seed in [0, 47, u64::MAX] {
+        let lods = tree_mesh(Species::Cypress, seed, Lod::Detailed).lods;
+        for mesh in &lods[..3] {
+            for (position, normal) in mesh.positions.iter().zip(&mesh.normals) {
+                let radial = DVec3::from(*position).truncate();
+                // Exclude the cap centres and the tip on the tree axis.
+                if let Some(dir) = radial.try_normalize() {
+                    let n = glam::Vec3::from(*normal).as_dvec3();
+                    assert!(dir.dot(n.truncate()) > 0.7, "{position:?}: {normal:?}");
+                }
+            }
+            for t in [0.1_f64, 0.3, 0.5, 0.7, 0.9] {
+                let diameter = 3.5 * (PI * (0.12 + 0.88 * t)).sin().powf(0.8) * (1. - t).powf(0.35);
+                for dir in [DVec2::X, DVec2::Y, DVec2::from_angle(0.7)] {
+                    let width = section_width(mesh, 0.5 + 10. * t, dir);
+                    assert!(
+                        (width / diameter - 1.).abs() <= 0.1,
+                        "{seed} {t}: {width} vs {diameter}"
+                    );
+                }
+            }
+        }
+    }
+}

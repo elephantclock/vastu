@@ -1,0 +1,60 @@
+[world]
+name = "river_garden"
+seed = 42
+look = "golden_hour"
+
+[terrain]
+size = [200, 200]
+resolution = 2
+base_height = 1.25
+river = { path = "river", width = 10, depth = 3, bank = 2, water_level = 0 }
+
+[[path]]
+id = "river"
+points = [[-90, 70], [0, 72], [90, 70]]
+
+[[path]]
+id = "avenue"
+points = [[-50, -40], [50, -40]]
+
+[[structure]]
+id = "plinth"
+kind = "box"
+size = [32, 32, 4]
+material = "white_marble"
+
+[[structure]]
+id = "hall"
+kind = "prism"
+outline = [[0,0], [9,0], [9,5], [5,5], [5,9], [0,9]]
+direction = [0, 0, 1]
+position = [-4, -4, 4]
+depth = 12
+material = "red_sandstone"
+
+[[structure]]
+id = "dome"
+kind = "lathe"
+base = [0, 0, 16]
+profile = "onion"
+height = 8
+max_radius = 4
+segments = 48
+
+[[scatter]]
+id = "row"
+species = "cypress"
+along = ["avenue"]
+spacing = 10
+height = [9.5, 11]
+
+[[camera]]
+id = "front"
+position = [0, -80, 3]
+target = [0, 0, 10]
+
+[[camera]]
+id = "aerial"
+position = [80, -100, 100]
+target = [0, 0, 5]
+fov = 60
