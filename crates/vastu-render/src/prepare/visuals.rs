@@ -105,6 +105,7 @@ impl Frame {
 /// Pack material factors and classify stock water and terrain for the shared shader.
 pub fn material_uniform(key: &str, material: &Material) -> [[f32; 4]; 2] {
     let kind = match key {
+        "__replay_highlight" => 8,
         "water" => 2,
         "terrain_grass" | "terrain_dry" | "terrain_sand" => 4,
         _ => 0,

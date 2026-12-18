@@ -11,6 +11,8 @@ use std::{
 };
 
 use glam::{DVec2, DVec3, DVec4};
+use vastu_render::reveal::{Presentation, RevealGeometry};
+use vastu_replay::Timeline;
 use vastu_viewer::{Controller, Mode, Motion, ViewerScene, decode_scene, pick, projection};
 use wasm_bindgen::{JsCast, prelude::*};
 use web_sys::{
@@ -65,6 +67,18 @@ fn report_dom(value: JsValue) {
 /// Initialize an interactive viewer in the page's canvas from a full VSCN snapshot.
 #[wasm_bindgen]
 pub async fn start(bytes: &[u8]) -> Result<(), JsValue> {
+    start_view(bytes, None).await
+}
+
+/// Initialize the offline replay with its serialized timeline.
+#[wasm_bindgen]
+pub async fn start_replay(bytes: &[u8], timeline: &[u8]) -> Result<(), JsValue> {
+    let timeline = serde_json::from_slice(timeline)
+        .map_err(|e| dom_error(&format!("invalid replay timeline: {e}")))?;
+    start_view(bytes, Some(timeline)).await
+}
+
+async fn start_view(bytes: &[u8], timeline: Option<Timeline>) -> Result<(), JsValue> {
     let world = decode_scene(bytes).map_err(|e| JsError::new(&e.to_string()))?;
     let mut canvas = element("viewport")?.dyn_into::<HtmlCanvasElement>()?;
     let mut gpu = if wgpu::util::is_browser_webgpu_supported().await {
@@ -86,9 +100,16 @@ pub async fn start(bytes: &[u8]) -> Result<(), JsValue> {
     gpu.sync(&world, None).map_err(|e| JsError::new(&e))?;
     let controller = Controller::new(&world.scene).map_err(|e| JsError::new(&e.to_string()))?;
     let hud = Hud::new(&world, gpu.backend())?;
+    let interactive = timeline.is_none();
+    let replay = timeline.map(|timeline| Replay {
+        geometry: RevealGeometry::new(&world.scene),
+        timeline,
+        presentation: None,
+    });
     APP.with(|app| {
         app.set(RefCell::new(App {
             controller,
+            replay,
             world,
             gpu,
             canvas: canvas.clone(),
@@ -105,8 +126,12 @@ pub async fn start(bytes: &[u8]) -> Result<(), JsValue> {
         }))
         .map_err(|_| dom_error("viewer already started"))
     })?;
-    attach_canvas_events(&canvas)?;
-    attach_controls()?;
+    if interactive {
+        attach_canvas_events(&canvas)?;
+        attach_controls()?;
+    } else {
+        seek_replay(0.)?;
+    }
     FRAME.with(|frame| {
         frame
             .set(Closure::new(on_frame))
@@ -114,6 +139,31 @@ pub async fn start(bytes: &[u8]) -> Result<(), JsValue> {
     })?;
     schedule()?;
     Ok(())
+}
+
+/// Show the replay at a time in seconds.
+#[wasm_bindgen]
+pub fn seek_replay(seconds: f64) -> Result<(), JsError> {
+    with_app(|app| {
+        let replay = app
+            .replay
+            .as_mut()
+            .ok_or_else(|| dom_error("replay is not initialized"))?;
+        let presentation = replay
+            .timeline
+            .sample(seconds, &app.world.scene.look)
+            .map_err(|error| JsError::new(&error.to_string()))?;
+        if !app.failed {
+            let groups = replay
+                .geometry
+                .placements(&app.world.scene, &presentation)
+                .map_err(|error| JsError::new(&error.to_string()))?;
+            app.gpu.replay_placements(&groups);
+        }
+        replay.presentation = Some(presentation);
+        Ok(())
+    })
+    .ok_or_else(|| dom_error("viewer is not initialized"))?
 }
 
 /// Apply a VSPT scene patch while retaining the interactive camera.
@@ -179,9 +229,19 @@ async fn recover_webgl(previous: HtmlCanvasElement) -> Result<(), JsValue> {
     let mut gpu = Gpu::new(canvas.clone(), false)
         .await
         .map_err(|e| JsError::new(&e))?;
-    attach_canvas_events(&canvas)?;
     with_app(|app| {
         gpu.sync(&app.world, None).map_err(|e| JsError::new(&e))?;
+        if let Some(replay) = &app.replay {
+            if let Some(presentation) = &replay.presentation {
+                let groups = replay
+                    .geometry
+                    .placements(&app.world.scene, presentation)
+                    .map_err(|error| JsError::new(&error.to_string()))?;
+                gpu.replay_placements(&groups);
+            }
+        } else {
+            attach_canvas_events(&canvas)?;
+        }
         app.hud.backend = gpu.backend();
         app.hud.update_stats();
         app.gpu = gpu;
@@ -189,7 +249,7 @@ async fn recover_webgl(previous: HtmlCanvasElement) -> Result<(), JsValue> {
         app.pointers.clear();
         app.last_time = None;
         app.failed = false;
-        Ok::<_, JsError>(())
+        Ok::<_, JsValue>(())
     })
     .ok_or_else(|| dom_error("viewer is not initialized"))??;
     schedule()
@@ -209,8 +269,15 @@ enum Measure {
     Second(DVec3),
 }
 
+struct Replay {
+    geometry: RevealGeometry,
+    timeline: Timeline,
+    presentation: Option<Presentation>,
+}
+
 struct App {
     controller: Controller,
+    replay: Option<Replay>,
     world: ViewerScene,
     gpu: Gpu,
     canvas: HtmlCanvasElement,
@@ -250,7 +317,15 @@ impl App {
         if previous_mode != self.controller.mode() {
             self.hud.show_mode(self.controller.mode());
         }
-        if let Err(error) = self.gpu.draw(&self.world, self.controller.camera()) {
+        let presentation = self
+            .replay
+            .as_ref()
+            .and_then(|replay| replay.presentation.as_ref());
+        let draw = match presentation {
+            Some(frame) => self.gpu.draw_view(&frame.look, &frame.camera, true),
+            None => self.gpu.draw(&self.world, self.controller.camera()),
+        };
+        if let Err(error) = draw {
             self.failed = true;
             if self.gpu.is_webgpu() {
                 fallback_warning(&error);

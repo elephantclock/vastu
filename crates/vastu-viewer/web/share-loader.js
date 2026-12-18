@@ -8,7 +8,11 @@ function binary(id) {
     const module = await new Response(stream).arrayBuffer();
     wasm_bindgen.initSync({ module });
     const scene = new Uint8Array(await binary("scene").arrayBuffer());
-    await wasm_bindgen.start(scene);
+    if (document.getElementById("replay")) {
+        await startReplay(scene, new Uint8Array(await binary("timeline").arrayBuffer()));
+    } else {
+        await wasm_bindgen.start(scene);
+    }
 })().catch(error => {
     document.getElementById("failure").textContent = String(error);
 });

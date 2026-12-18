@@ -6,20 +6,21 @@ struct Attributes {
     @location(3) model_y: vec4f,
     @location(4) model_z: vec4f,
     @location(5) model_w: vec4f,
+    @location(6) reveal: vec4f,
 }
 
-fn model(a: Attributes) -> mat4x4f {
-    return mat4x4f(a.model_x, a.model_y, a.model_z, a.model_w);
+fn placement(a: Attributes) -> Placement {
+    return Placement(mat4x4f(a.model_x, a.model_y, a.model_z, a.model_w), a.reveal);
 }
 
 @vertex
 fn browser_vertex(a: Attributes) -> Surface {
-    return transform_vertex(Vertex(a.position_u, a.normal_v), model(a), frame.view_projection);
+    return transform_vertex(Vertex(a.position_u, a.normal_v), placement(a), frame.view_projection);
 }
 
 @vertex
 fn browser_light(a: Attributes) -> Surface {
-    return transform_caster(Vertex(a.position_u, a.normal_v), model(a));
+    return transform_caster(Vertex(a.position_u, a.normal_v), placement(a));
 }
 
 // Clear just the detail tile using its viewport when its neighbours are cached.

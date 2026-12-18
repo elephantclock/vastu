@@ -45,16 +45,22 @@ pub struct Vertex {
 
 #[cfg(not(target_arch = "wasm32"))]
 pub(super) struct Batch<'a> {
+    pub name: &'a str,
     pub vertices: Vec<Vertex>,
     pub instances: Vec<Matrix>,
     pub indices: BTreeMap<&'a str, Vec<u32>>,
 }
 
 #[cfg(not(target_arch = "wasm32"))]
-pub(super) struct PreparedScene<'a> {
-    pub frame: Frame,
+pub(super) struct Geometry<'a> {
     pub batches: Vec<Batch<'a>>,
     pub materials: BTreeMap<&'a str, Material>,
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+pub(super) struct PreparedScene<'a> {
+    pub frame: Frame,
+    pub geometry: Geometry<'a>,
 }
 
 #[cfg(not(target_arch = "wasm32"))]
@@ -68,6 +74,16 @@ pub(super) fn prepare<'a>(
         .iter()
         .find(|camera| camera.id == camera_id)
         .ok_or_else(|| Invalid(format!("camera '{camera_id}' missing")))?;
+    let geometry = geometry(scene)?;
+    let bounds = scene.bounds();
+    let mut frame = frame(&scene.look, bounds, camera, aspect)?;
+    frame.set_shadow_focus(frame.shadow_focus(bounds, camera));
+    frame.set_horizon(Horizon::from_scene(scene)?);
+    Ok(PreparedScene { frame, geometry })
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+pub(super) fn geometry(scene: &Scene) -> Result<Geometry<'_>, RenderError> {
     let mut placements = BTreeMap::<&str, Vec<Matrix>>::new();
     for node in &scene.nodes {
         if node.instances.is_empty() || !scene.meshes.contains_key(&node.mesh) {
@@ -97,20 +113,13 @@ pub(super) fn prepare<'a>(
             }
         }
         batches.push(Batch {
+            name,
             vertices,
             instances,
             indices,
         });
     }
-    let bounds = scene.bounds();
-    let mut frame = frame(&scene.look, bounds, camera, aspect)?;
-    frame.set_shadow_focus(frame.shadow_focus(bounds, camera));
-    frame.set_horizon(Horizon::from_scene(scene)?);
-    Ok(PreparedScene {
-        frame,
-        batches,
-        materials,
-    })
+    Ok(Geometry { batches, materials })
 }
 
 /// Check and narrow an affine instance transform to GPU precision.
