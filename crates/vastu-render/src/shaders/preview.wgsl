@@ -60,11 +60,15 @@ fn sky_vertex(@builtin(vertex_index) index: u32) -> Sky {
     return Sky(clip, (frame.inverse_view_projection * clip).xyz);
 }
 
-@fragment
-fn sky(input: Sky) -> @location(0) vec4f {
+fn sky_color(input: Sky) -> vec4f {
     let ray = normalize(input.ray);
     let disc = smoothstep(0.99995, 0.99998, dot(ray, frame.sun));
     return tone_map(atmosphere(ray) + frame.radiance * 6.0 * disc);
+}
+
+@fragment
+fn sky(input: Sky) -> @location(0) vec4f {
+    return sky_color(input);
 }
 
 struct Index {
@@ -80,9 +84,7 @@ struct Surface {
     @location(3) @interpolate(flat) orientation: f32,
 }
 
-fn transform(index: Index, projection: mat4x4f) -> Surface {
-    let source = vertices[index.vertex];
-    let model = instances[index.instance];
+fn transform_vertex(source: Vertex, model: mat4x4f, projection: mat4x4f) -> Surface {
     let world = model * vec4f(source.position_u.xyz, 1.0);
     let uv = vec2f(source.position_u.w, source.normal_v.w);
 
@@ -99,12 +101,12 @@ fn transform(index: Index, projection: mat4x4f) -> Surface {
 
 @vertex
 fn vertex(index: Index) -> Surface {
-    return transform(index, frame.view_projection);
+    return transform_vertex(vertices[index.vertex], instances[index.instance], frame.view_projection);
 }
 
 @vertex
 fn light_vertex(index: Index) -> Surface {
-    return transform(index, frame.light_projection);
+    return transform_vertex(vertices[index.vertex], instances[index.instance], frame.light_projection);
 }
 
 // Apply the same cutout and winding rules in both passes.
@@ -140,19 +142,18 @@ fn visibility(world: vec3f, cosine: f32) -> f32 {
     return lit / 9.0;
 }
 
-struct Normals {
-    geometric: vec3f,
-    shading: vec3f,
+fn geometric_normal(surface: Surface) -> vec3f {
+    // Screen Y grows down. This cross product points towards the visible side.
+    return normalize(cross(dpdy(surface.world), dpdx(surface.world)));
 }
 
-fn normals(surface: Surface, front: bool) -> Normals {
+fn shading_normal(surface: Surface, front: bool) -> vec3f {
     let px = dpdx(surface.world);
     let py = dpdy(surface.world);
     let dx = dpdx(surface.uv);
     let dy = dpdy(surface.uv);
 
-    // Screen Y grows down. This cross product points towards the visible side.
-    let geometric = normalize(cross(py, px));
+    let geometric = geometric_normal(surface);
     var normal = geometric;
     if any(surface.normal != vec3f(0.0)) {
         normal = normalize(surface.normal) * select(-1.0, 1.0, front);
@@ -168,7 +169,7 @@ fn normals(surface: Surface, front: bool) -> Normals {
         let mapped = texel * 255.0 - vec3f(128.0, 128.0, 127.5);
         normal = normalize(mat3x3f(tangent, bitangent, normal) * mapped);
     }
-    return Normals(geometric, normal);
+    return normal;
 }
 
 // Cook-Torrance microfacet model with GGX and Schlick's Fresnel/geometry fits.
@@ -196,18 +197,21 @@ fn direct_light(base: vec3f, roughness: f32, normal: vec3f, view: vec3f) -> vec3
     return (specular + diffuse) * frame.radiance * nl;
 }
 
-@fragment
-fn shade(surface: Surface, @builtin(front_facing) face: bool) -> @location(0) vec4f {
+fn shade_surface(surface: Surface, face: bool, lit: f32) -> vec4f {
     let front = face == (surface.orientation > 0.0);
-    let n = normals(surface, front);
+    let normal = shading_normal(surface, front);
     let base = albedo(surface, front);
     let view = normalize(frame.eye - surface.world);
     let roughness = material.roughness * textureSampleLevel(roughness_map, tile, surface.uv, 0).r;
-    let sun = direct_light(base, max(0.06, roughness), n.shading, view);
-    let lit = visibility(surface.world, dot(n.geometric, frame.sun));
+    let sun = direct_light(base, max(0.06, roughness), normal, view);
 
     let ground = vec3f(0.12, 0.09, 0.07);
-    let ambient = mix(ground, frame.sky_color * 0.42, n.shading.z * 0.5 + 0.5);
+    let ambient = mix(ground, frame.sky_color * 0.42, normal.z * 0.5 + 0.5);
     let transmission = exp(-frame.fog_density * distance(frame.eye, surface.world));
     return tone_map(mix(atmosphere(-view), sun * lit + ambient * base, transmission));
+}
+
+@fragment
+fn shade(surface: Surface, @builtin(front_facing) face: bool) -> @location(0) vec4f {
+    return shade_surface(surface, face, visibility(surface.world, dot(geometric_normal(surface), frame.sun)));
 }

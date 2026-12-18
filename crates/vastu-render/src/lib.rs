@@ -5,15 +5,26 @@
 //! Unreal Engine 4* (SIGGRAPH 2013) and Narkowicz, *ACES Filmic Tone Mapping Curve*
 //! (2016). All sampling, exposure and lighting are fixed by the scene.
 
+#[cfg(not(target_arch = "wasm32"))]
 use image::RgbaImage;
-use std::path::{Path, PathBuf};
+#[cfg(not(target_arch = "wasm32"))]
+use std::path::Path;
+use std::path::PathBuf;
+#[cfg(not(target_arch = "wasm32"))]
 use std::time::Instant;
+#[cfg(not(target_arch = "wasm32"))]
 use vastu_mesh::Scene;
+#[cfg(not(target_arch = "wasm32"))]
 use wgpu_core::instance::Instance;
+#[cfg(not(target_arch = "wasm32"))]
 use wgpu_types::{Backends, InstanceDescriptor, Limits, error::ErrorFilter};
 
+#[cfg(not(target_arch = "wasm32"))]
 mod gpu;
-mod prepare;
+pub mod prepare;
+
+/// Preview shading shared by the native and browser hosts.
+pub const PREVIEW_WGSL: &str = include_str!("shaders/preview.wgsl");
 
 /// Filesystem settings for local preview assets.
 #[derive(Default, Debug, Clone)]
@@ -61,6 +72,7 @@ pub enum RenderError {
 /// Render the named camera to tightly packed, top-to-bottom sRGB pixels.
 ///
 /// Unreadable texture maps fall back to their material factors. Warnings go to stderr.
+#[cfg(not(target_arch = "wasm32"))]
 pub fn render_to_rgba(
     scene: &Scene,
     camera_id: &str,
@@ -76,6 +88,7 @@ pub fn render_to_rgba(
 }
 
 /// Render the named camera to a PNG and return statistics and texture warnings.
+#[cfg(not(target_arch = "wasm32"))]
 pub fn render_to_png(
     scene: &Scene,
     camera_id: &str,
@@ -91,10 +104,12 @@ pub fn render_to_png(
     Ok(report)
 }
 
+#[cfg(not(target_arch = "wasm32"))]
 fn gpu_error(error: impl std::fmt::Display) -> RenderError {
     RenderError::Gpu(error.to_string())
 }
 
+#[cfg(not(target_arch = "wasm32"))]
 fn render(
     scene: &Scene,
     camera_id: &str,
@@ -149,7 +164,7 @@ fn render(
     Ok((result?, report))
 }
 
-#[cfg(test)]
+#[cfg(all(test, not(target_arch = "wasm32")))]
 mod tests {
     use super::*;
 

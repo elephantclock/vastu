@@ -29,7 +29,7 @@ use wgpu_types::{
     TextureAspect, TextureDimension, TextureFormat, TextureUsages,
 };
 
-const SHADER: &str = include_str!("shaders/preview.wgsl");
+use crate::PREVIEW_WGSL as SHADER;
 const SHADOW_SIZE: u32 = 2048;
 const SAMPLES: u32 = 4;
 const COLOR: TextureFormat = TextureFormat::Rgba8UnormSrgb;
