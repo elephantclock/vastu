@@ -1424,7 +1424,9 @@ dependencies = [
  "serde_json",
  "strsim",
  "thiserror",
+ "vastu-arch",
  "vastu-core",
+ "vastu-csg",
  "vastu-export",
  "vastu-geom",
  "vastu-material",
@@ -1439,10 +1441,15 @@ name = "vastu-cli"
 version = "0.0.1"
 dependencies = [
  "clap",
+ "image",
  "serde_json",
  "vastu-build",
  "vastu-core",
+ "vastu-material",
+ "vastu-mesh",
+ "vastu-render",
  "vastu-schema",
+ "vastu-verify",
 ]
 
 [[package]]
