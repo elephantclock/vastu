@@ -1,0 +1,43 @@
+# Standalone browser build. Unfiltered workspace metadata for wgpu also
+# resolves the native RenderDoc and Wayland bindings, never built on wasm.
+[workspace]
+resolver = "3"
+
+[workspace.package]
+version = "0.0.1"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/elephantclock/vastu"
+rust-version = "1.88"
+
+[package]
+name = "vastu-viewer-web"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[lib]
+crate-type = ["cdylib"]
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+vastu-viewer = { path = ".." }
+vastu-mesh = { path = "../../vastu-mesh" }
+vastu-render = { path = "../../vastu-render" }
+wgpu = { version = "=31.0.1", default-features = false, features = ["std", "webgpu", "webgl", "wgsl"] }
+wasm-bindgen = "=0.2.127"
+wasm-bindgen-futures = "0.4.77"
+bytemuck = "1.23"
+glam = "0.30"
+image = { version = "0.25.10", default-features = false, features = ["png"] }
+web-sys = { version = "0.3.104", features = [
+    "AddEventListenerOptions", "Document", "Element", "Event", "EventTarget", "HtmlCanvasElement", "HtmlElement",
+    "KeyboardEvent", "MouseEvent", "Node", "PointerEvent", "WheelEvent", "Window", "console",
+] }
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+panic = "abort"

@@ -11,8 +11,11 @@ rust-version.workspace = true
 vastu-mesh = { path = "../vastu-mesh" }
 bytemuck = { version = "1.23", features = ["derive"] }
 glam = "0.30"
-image = { version = "0.25.10", default-features = false, features = ["jpeg", "png"] }
+image = { version = "0.25.10", default-features = false }
 thiserror = "2"
+
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+image = { version = "0.25.10", default-features = false, features = ["jpeg", "png"] }
 wgpu-types = { version = "31.0.1", default-features = false }
 wgpu-core = { version = "31.0.1", features = ["wgsl", "metal", "vulkan", "dx12"] }
 

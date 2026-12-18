@@ -11,8 +11,9 @@ type Matrix = [[f32; 4]; 4];
 /// Uniform layout shared by the camera, shadow and sky pipelines.
 #[repr(C)]
 #[derive(Clone, Copy, Pod, Zeroable)]
-pub(super) struct Frame {
-    view_projection: Matrix,
+pub struct Frame {
+    /// Reverse-Z camera clip transform for instance culling.
+    pub view_projection: Matrix,
     inverse_view_projection: Matrix,
     light_projection: Matrix,
     eye: [f32; 3],
@@ -23,28 +24,31 @@ pub(super) struct Frame {
     sky_color: [f32; 4],
 }
 
-// Two vec4s per vertex, with one texture coordinate in each unused fourth lane.
+/// Two vec4s per vertex, with one texture coordinate in each unused fourth lane.
 #[repr(C)]
 #[derive(Clone, Copy, Pod, Zeroable)]
-pub(super) struct Vertex {
+pub struct Vertex {
     position: [f32; 3],
     u: f32,
     normal: [f32; 3],
     v: f32,
 }
 
+#[cfg(not(target_arch = "wasm32"))]
 pub(super) struct Batch<'a> {
     pub vertices: Vec<Vertex>,
     pub instances: Vec<Matrix>,
     pub indices: BTreeMap<&'a str, Vec<u32>>,
 }
 
+#[cfg(not(target_arch = "wasm32"))]
 pub(super) struct PreparedScene<'a> {
     pub frame: Frame,
     pub batches: Vec<Batch<'a>>,
     pub materials: BTreeMap<&'a str, Material>,
 }
 
+#[cfg(not(target_arch = "wasm32"))]
 pub(super) fn prepare<'a>(
     scene: &'a Scene,
     camera_id: &str,
@@ -90,13 +94,14 @@ pub(super) fn prepare<'a>(
         });
     }
     Ok(PreparedScene {
-        frame: frame(scene, camera, aspect)?,
+        frame: frame(&scene.look, scene.bounds(), camera, aspect)?,
         batches,
         materials,
     })
 }
 
-fn instance_matrix(node: &str, transform: &Transform) -> Result<Matrix, RenderError> {
+/// Check and narrow an affine instance transform to GPU precision.
+pub fn instance_matrix(node: &str, transform: &Transform) -> Result<Matrix, RenderError> {
     let matrix = DMat4::from_cols_array_2d(&transform.cols).as_mat4();
     let determinant = matrix.determinant();
     if !matrix.is_finite()
@@ -111,7 +116,8 @@ fn instance_matrix(node: &str, transform: &Transform) -> Result<Matrix, RenderEr
     Ok(matrix.to_cols_array_2d())
 }
 
-fn pack_vertices(name: &str, mesh: &Mesh) -> Result<Vec<Vertex>, RenderError> {
+/// Validate and interleave positions, normals and tile coordinates.
+pub fn pack_vertices(name: &str, mesh: &Mesh) -> Result<Vec<Vertex>, RenderError> {
     for (attribute, count) in [("normals", mesh.normals.len()), ("UVs", mesh.uvs.len())] {
         if count != 0 && count != mesh.vertex_count() {
             return Err(Invalid(format!(
@@ -144,7 +150,8 @@ fn pack_vertices(name: &str, mesh: &Mesh) -> Result<Vec<Vertex>, RenderError> {
     Ok(vertices)
 }
 
-fn group_triangles<'a>(
+/// Check indices and group valid triangle triples by material in stable order.
+pub fn group_triangles<'a>(
     name: &str,
     mesh: &'a Mesh,
     vertices: &[Vertex],
@@ -191,12 +198,19 @@ fn group_triangles<'a>(
     Ok(groups)
 }
 
-fn resolve_material(scene: &Scene, key: &str) -> Result<Material, RenderError> {
+/// Validate material factors, using the default for an unassigned slot.
+pub fn resolve_material(scene: &Scene, key: &str) -> Result<Material, RenderError> {
     let material = match scene.materials.get(key) {
         Some(material) => material.clone(),
         None if key.is_empty() => Material::default(),
         None => return Err(Invalid(format!("material '{key}' missing"))),
     };
+    validate_material(key, &material)?;
+    Ok(material)
+}
+
+/// Validate the PBR factors used by both render hosts.
+pub fn validate_material(key: &str, material: &Material) -> Result<(), RenderError> {
     let factors = [
         material.metallic,
         material.roughness,
@@ -212,7 +226,7 @@ fn resolve_material(scene: &Scene, key: &str) -> Result<Material, RenderError> {
             "material '{key}' has factors outside [0, 1]"
         )));
     }
-    Ok(material)
+    Ok(())
 }
 
 // North is the screen-up direction for a vertical camera, where +Z is parallel to the ray.
@@ -232,7 +246,8 @@ fn shadow_projection(bounds: Aabb, sun: DVec3) -> DMat4 {
     DMat4::orthographic_rh(-radius, radius, -radius, radius, radius, -radius) * view
 }
 
-fn frame(scene: &Scene, camera: &Camera, aspect: f64) -> Result<Frame, RenderError> {
+/// Compute the Z-up, infinite reverse-Z camera matrix used for rendering and picking.
+pub fn view_projection(camera: &Camera, aspect: f64) -> Result<DMat4, RenderError> {
     let eye = DVec3::from(camera.position);
     let direction = (DVec3::from(camera.target) - eye)
         .try_normalize()
@@ -249,7 +264,32 @@ fn frame(scene: &Scene, camera: &Camera, aspect: f64) -> Result<Frame, RenderErr
             camera.id
         )));
     }
-    let look = &scene.look;
+    if !aspect.is_finite() || aspect <= 0.0 {
+        return Err(Invalid(
+            "camera aspect ratio needs to be finite and positive".into(),
+        ));
+    }
+    let view = DMat4::look_to_rh(eye, direction, up(direction));
+    let projection = DMat4::perspective_infinite_reverse_rh(fov.to_radians(), aspect, 0.03);
+    let matrix = projection * view;
+    if !matrix.is_finite() || !matrix.inverse().is_finite() {
+        return Err(Invalid(format!(
+            "camera '{}' projection exceeds numeric range",
+            camera.id
+        )));
+    }
+    Ok(matrix)
+}
+
+/// Build the uniform block from cached world bounds and the current camera.
+pub fn frame(
+    look: &vastu_mesh::Look,
+    bounds: Aabb,
+    camera: &Camera,
+    aspect: f64,
+) -> Result<Frame, RenderError> {
+    let eye = DVec3::from(camera.position);
+    let view_projection = view_projection(camera, aspect)?;
     let sun = DVec3::from(look.sun_direction)
         .try_normalize()
         .ok_or_else(|| Invalid("look.sun_direction needs a nonzero finite vector".into()))?;
@@ -264,10 +304,7 @@ fn frame(scene: &Scene, camera: &Camera, aspect: f64) -> Result<Frame, RenderErr
         ));
     }
 
-    let view = DMat4::look_to_rh(eye, direction, up(direction));
-    let projection = DMat4::perspective_infinite_reverse_rh(fov.to_radians(), aspect, 0.03);
-    let view_projection = projection * view;
-    let light_projection = shadow_projection(scene.bounds(), sun);
+    let light_projection = shadow_projection(bounds, sun);
     let radiance = Vec3::from(look.sun_color) * look.sun_intensity;
     let frame = Frame {
         view_projection: view_projection.as_mat4().to_cols_array_2d(),

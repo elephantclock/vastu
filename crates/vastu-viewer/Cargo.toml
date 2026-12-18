@@ -1,0 +1,24 @@
+[package]
+name = "vastu-viewer"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+thiserror = "2"
+vastu-mesh = { path = "../vastu-mesh" }
+vastu-render = { path = "../vastu-render" }
+glam = "0.30"
+serde = { version = "1", features = ["derive"] }
+postcard = { version = "1.1.3", default-features = false, features = ["alloc"] }
+miniz_oxide = "0.9"
+image = { version = "0.25.10", default-features = false, features = ["png"] }
+
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+base64 = "0.22"
+image = { version = "0.25.10", default-features = false, features = ["jpeg"] }
+
+[dev-dependencies]
+naga = { version = "31.0.1", default-features = false, features = ["wgsl-in", "glsl-out"] }
