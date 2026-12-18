@@ -4,8 +4,12 @@ use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
 mod document;
+mod group;
+mod look;
 mod prefab;
 mod validate;
+pub use group::{GroupError, group_parents};
+pub use look::{LookError, SolarInput, solar_input};
 pub use prefab::PrefabError;
 pub use validate::{ValidationError, validate};
 
@@ -64,14 +68,21 @@ tables! {
     Look { utc_offset_hours: Option<f64>, sun: Option<Sun>, preset: Option<String>, exposure: Option<f64>, date: Option<String>, time: Option<String>,
         #[serde(alias = "azimuth")] sun_azimuth: Option<f64>, #[serde(alias = "elevation")] sun_elevation: Option<f64> }
     Terrain { size: Xy, resolution: f64, #[serde(default)] base_height: f64, noise: Option<Noise>,
-        #[serde(default)] pads: Vec<Pad>, #[serde(default)] rivers: Vec<River>, river: Option<River> }
+        #[serde(default)] pads: Vec<Pad>, #[serde(default)] rivers: Vec<River>, river: Option<River>,
+        /// World-space XY footprints with no terrain surface.
+        #[serde(default, skip_serializing_if = "Vec::is_empty")] exclude: Vec<TerrainExclusion> }
+    TerrainExclusion { #[schemars(length(min = 3))] polygon: Vec<Xy> }
     Noise { amplitude: f64, wavelength: f64, octaves: u32 }
     Pad { id: String, height: Option<f64>, polygon: Vec<Xy>, falloff: f64 }
     River { path: String, width: f64, depth: f64, bank: f64, water_level: f64 }
     Path { id: String, points: Vec<Xy> }
     Transform { position: Option<Xyz>, rotation: Option<f64>, scale: Option<Xyz> }
     Cap { #[serde(rename = "use")] template: String, s: Option<f64> }
-    Array { count: u32, spacing: Option<f64>, angle: Option<f64> }
+    Array { count: u32, spacing: Option<f64>, angle: Option<f64>,
+        /// Structure arrays default to world axes. Opening arrays always use the facade tangent.
+        #[serde(skip_serializing_if = "Option::is_none")] frame: Option<ArrayFrame>,
+        /// Direction of a linear structure array, normalized before applying spacing. Defaults to +X.
+        #[serde(skip_serializing_if = "Option::is_none")] direction: Option<Xyz> }
     Opening {
         id: Option<String>, kind: OpeningKind,
         #[schemars(regex(pattern = r"^(all|cardinal|north|south|east|west|angle\([+-]?(?:[0-9]+\.?[0-9]*|\.[0-9]+)(?:[eE][+-]?[0-9]+)?\))$"))]
@@ -108,6 +119,7 @@ macro_rules! choices {
 choices! {
     OpeningKind { PointedArch, RoundArch, Rect }
     Axis { X, Y, Z }
+    ArrayFrame { Local, World }
     NamedProfile { Onion, Bulb, Bell, Cone }
     #[serde(untagged)] Sun { Preset(String), Angles(SunAngles) }
     #[serde(untagged)] Profile { Named(NamedProfile), Points(Vec<Xy>) }
@@ -140,6 +152,10 @@ macro_rules! structures {
                 #[serde(default)] panels: Vec<Panel>,
                 /// Axes to reflect the structure across.
                 #[serde(default)] mirror: Vec<Axis>,
+                /// Explicit mirror frame. Omit to inherit an enclosing or rotated frame,
+                /// or use world axes on unrotated standalone structures.
+                #[serde(skip_serializing_if = "Option::is_none")]
+                mirror_frame: Option<ArrayFrame>,
                 /// Linear or radial repetition.
                 array: Option<Array>,
                 $($(#[$attr])* #[doc = concat!(stringify!($kind), " parameter `", stringify!($field), "`.")] $field: $ty),*
@@ -182,6 +198,15 @@ macro_rules! structures {
                 }
             }
 
+            /// Set the material inherited from a group where the child omitted it.
+            pub fn inherit_material(&mut self, inherited: &str) {
+                let material = match self {
+                    $(Self::$kind {material, ..} => material,)*
+                    Self::Use(instance) => &mut instance.material,
+                };
+                material.get_or_insert_with(|| inherited.to_owned());
+            }
+
             /// Openings in declaration order.
             pub fn openings(&self) -> &[Opening] {
                 match self {
@@ -195,6 +220,14 @@ macro_rules! structures {
                 match self {
                     $(Self::$kind {array, mirror, ..} => (array.as_ref(), mirror),)*
                     Self::Use(_) => (None, &[]),
+                }
+            }
+
+            /// Explicit mirror coordinate frame, when set.
+            pub fn mirror_frame(&self) -> Option<&ArrayFrame> {
+                match self {
+                    $(Self::$kind {mirror_frame, ..} => mirror_frame.as_ref(),)*
+                    Self::Use(_) => None,
                 }
             }
 
@@ -233,7 +266,9 @@ structures! {
     Wall "wall" { path: Option<String>, points: Option<Vec<Xy>>, height: f64, thickness: f64, crenellation: Option<Crenellation> }
     Stairs "stairs" { width: f64, rise: f64, run: f64, count: u32 }
     Sweep "sweep" { profile: Vec<Xy>, path: Option<String>, points3: Option<Vec<Xyz>>, #[serde(default)] closed: bool }
-    Tower "tower" { base_radius: f64, top_radius: f64, height: f64, balconies: Option<Vec<f64>>, cap: Option<Cap> }
+    Tower "tower" { base_radius: f64, top_radius: f64, height: f64, balconies: Option<Vec<f64>>, cap: Option<Cap>,
+        #[schemars(range(min = 3, max = 65536))]
+        #[serde(skip_serializing_if = "Option::is_none")] sides: Option<u32> }
     Kiosk "kiosk" { columns: u32, radius: f64, height: Option<f64>, dome: Profile, dome_height: Option<f64>, finial: Option<String> }
     Group "group" { children: Vec<String>, transform: Option<Transform> }
 }

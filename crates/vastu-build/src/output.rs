@@ -1,12 +1,17 @@
 use crate::{
-    BuildGraph, BuildNode, backend,
+    BuildGraph, BuildNode, OpeningVolume, backend,
     cache::{Chunk, Outcome, write_atomic},
     diagnostics as diag,
     plan::digest,
 };
 use serde::Serialize;
 use serde_json::json;
-use std::{collections::BTreeMap, fs, io::Write, path::Path};
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    fs,
+    io::Write,
+    path::Path,
+};
 use vastu_core::{Diagnostic, Severity, content_hash};
 use vastu_export::{ExportOptions, to_glb_bytes};
 use vastu_mesh::{Aabb, Mesh, Node, Scene, Transform};
@@ -20,6 +25,13 @@ pub struct BuildOutput {
     pub report: BuildReport,
     /// Ordered logical events, identical on cache hits.
     pub events: Vec<Event>,
+    /// Logical structure or group IDs mapped to the roots of their placed assemblies.
+    pub measurement_targets: BTreeMap<String, Vec<String>>,
+    /// Actual removed volumes from the built-in architecture backend.
+    /// A cutter piercing several parts has a record per host.
+    pub openings: Vec<OpeningVolume>,
+    /// Scene nodes outside the solid-parts topology check and their reasons.
+    pub watertight_exclusions: BTreeMap<String, String>,
     /// Milliseconds per node for the CLI's --profile option.
     pub timing_ms: BTreeMap<String, f64>,
 }
@@ -120,6 +132,9 @@ impl BuildOutput {
             report: BuildReport::default(),
             events: Vec::new(),
             timing_ms: BTreeMap::new(),
+            measurement_targets: BTreeMap::new(),
+            openings: Vec::new(),
+            watertight_exclusions: BTreeMap::new(),
         }
     }
 
@@ -160,6 +175,7 @@ impl BuildOutput {
                 pending,
                 modifiers,
                 cuts,
+                voids,
             }) => {
                 if pending {
                     self.report
@@ -178,8 +194,11 @@ impl BuildOutput {
                         .diagnostics
                         .push(graph.error(id, vastu_core::NO_CUT, msg));
                 }
+                let mut roots = BTreeSet::new();
+                let mut instances = Vec::new();
                 for (part, mesh) in parts {
-                    if self.scene.meshes.contains_key(&part) {
+                    let root = part.split('/').next().unwrap_or(&part);
+                    if self.scene.meshes.contains_key(&part) || graph.groups.contains_key(root) {
                         self.report.diagnostics.push(graph.error(
                             id,
                             vastu_core::DUPLICATE,
@@ -187,17 +206,26 @@ impl BuildOutput {
                         ));
                         continue;
                     }
+                    if roots.insert(root.to_owned()) {
+                        instances.push(root.to_owned());
+                    }
                     triangles += mesh.triangle_count();
                     self.single(&part, mesh);
                 }
+                self.measurement_targets.insert(id.into(), instances);
                 applied = cuts;
+                self.openings.extend(voids);
             }
             Some(Chunk::Terrain { land, water }) => {
                 triangles = land.triangle_count();
                 self.single(id, land);
+                self.watertight_exclusions
+                    .insert(id.into(), "terrain is an open heightfield".into());
                 if let Some(mesh) = water {
                     triangles += mesh.triangle_count();
                     self.single("water", mesh);
+                    self.watertight_exclusions
+                        .insert("water".into(), "river water is an open surface".into());
                 }
             }
             Some(Chunk::Species(mesh)) => {
@@ -205,6 +233,8 @@ impl BuildOutput {
                 self.scene.meshes.insert(id.into(), mesh);
             }
             Some(Chunk::Scatter { key, instances }) => {
+                self.watertight_exclusions
+                    .insert(id.into(), "vegetation uses open foliage surfaces".into());
                 self.emit(
                     id,
                     EventKind::ScatterBatch {
@@ -239,6 +269,20 @@ impl BuildOutput {
     }
 
     pub(crate) fn finish(&mut self, graph: &BuildGraph) {
+        let groups: Vec<_> = graph
+            .groups
+            .iter()
+            .filter_map(|(group, children)| {
+                let roots: Vec<_> = children
+                    .iter()
+                    .filter_map(|id| self.measurement_targets.get(id))
+                    .flatten()
+                    .cloned()
+                    .collect();
+                (!roots.is_empty()).then(|| (group.clone(), roots))
+            })
+            .collect();
+        self.measurement_targets.extend(groups);
         self.scene.nodes.sort_by(|a, b| a.id.cmp(&b.id));
         let report = &mut self.report;
         let by_id: BTreeMap<_, _> = self
@@ -344,6 +388,9 @@ impl BuildOutput {
             "bounds":(!bounds.is_empty()).then_some(bounds),
             "triangles":self.report.totals.triangles, "instances":self.report.totals.instances,
             "materials":self.scene.materials, "cameras":self.scene.cameras, "look":self.scene.look,
+            "measurement_targets":self.measurement_targets,
+            "openings":self.openings,
+            "watertight_exclusions":self.watertight_exclusions,
         });
         let mut log = Vec::new();
         for event in &self.events {

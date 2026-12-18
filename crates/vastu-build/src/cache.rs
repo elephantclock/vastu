@@ -1,6 +1,6 @@
 //! Cache format: version, input key, payload digest, then a length-limited
 //! little-endian bincode record. Check integrity before allocating collections.
-use crate::{diagnostics as diag, environment::Materials};
+use crate::{OpeningVolume, diagnostics as diag, environment::Materials};
 use bincode::Options;
 use serde::{Deserialize, Serialize};
 use std::{
@@ -30,6 +30,7 @@ pub(crate) enum Chunk {
         pending: bool,
         modifiers: bool,
         cuts: Vec<String>,
+        voids: Vec<OpeningVolume>,
     },
     Species(Mesh),
     Scatter {

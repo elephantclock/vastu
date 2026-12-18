@@ -3,7 +3,7 @@ use std::{collections::BTreeMap, fs, path::Path};
 use vastu_core::{Code, content_hash};
 use vastu_material::{library, look_preset, sun_from_azimuth_elevation, sun_position};
 use vastu_mesh::{Look, Material};
-use vastu_schema::{self as schema, Color, SceneModel, Sun};
+use vastu_schema::{self as schema, Color, SceneModel, SolarInput};
 
 pub(crate) type Materials = BTreeMap<String, Material>;
 
@@ -143,69 +143,26 @@ pub(crate) fn materials(model: &SceneModel, root: &Path) -> Result<Materials, En
     Ok(result)
 }
 
-fn sunlight(model: &SceneModel, look: &schema::Look) -> Result<Option<(f64, f64)>, String> {
-    if let Some(Sun::Angles(a)) = &look.sun {
-        return Ok(Some((a.azimuth, a.elevation)));
-    }
-    let Some(date) = &look.date else {
-        return Ok(look.sun_azimuth.zip(look.sun_elevation));
+pub(crate) fn look(model: &SceneModel) -> Result<Look, (Code, String)> {
+    let (preset, input) = schema::solar_input(model).map_err(|e| (e.code(), e.to_string()))?;
+    let invalid = |e: vastu_material::Error| (diag::LOOK, e.to_string());
+    let mut result = look_preset(preset).map_err(invalid)?;
+    let angles = match input {
+        SolarInput::Preset => None,
+        SolarInput::Angles(az, el) => Some((az, el)),
+        SolarInput::Date {
+            lat,
+            lon,
+            date,
+            hours,
+            utc_offset,
+        } => Some(sun_position(lat, lon, date, hours, utc_offset).map_err(invalid)?),
     };
-    let origin = model
-        .world
-        .origin
-        .as_ref()
-        .ok_or("date and time require world.origin")?;
-    let date_parts: Vec<_> = date.split('-').collect();
-    let [year, month, day] = date_parts.as_slice() else {
-        return Err("expected YYYY-MM-DD".into());
-    };
-    let date = (
-        year.parse().map_err(|_| "invalid year")?,
-        month.parse().map_err(|_| "invalid month")?,
-        day.parse().map_err(|_| "invalid day")?,
-    );
-    let (h, m) = look
-        .time
-        .as_deref()
-        .and_then(|v| v.split_once(':'))
-        .ok_or("expected HH:MM")?;
-    let hours: u32 = h.parse().map_err(|_| "invalid hour")?;
-    let minutes: u32 = m.parse().map_err(|_| "invalid minute")?;
-    if minutes >= 60 {
-        return Err("minutes must be in 00..59".into());
+    if let Some((az, el)) = angles {
+        result.sun_direction = sun_from_azimuth_elevation(az, el).map_err(invalid)?;
     }
-    sun_position(
-        origin.lat,
-        origin.lon,
-        date,
-        hours as f64 + minutes as f64 / 60.,
-        look.utc_offset_hours.unwrap_or(0.),
-    )
-    .map(Some)
-    .map_err(|e| e.to_string())
-}
-
-pub(crate) fn look(model: &SceneModel) -> Result<Look, String> {
-    let preset = model
-        .look
-        .as_ref()
-        .and_then(|l| match &l.sun {
-            Some(Sun::Preset(p)) => Some(p),
-            _ => l.preset.as_ref(),
-        })
-        .or(model.world.look.as_ref())
-        .map_or("golden_hour", String::as_str);
-    let mut result = look_preset(preset).map_err(|e| e.to_string())?;
-    if let Some(l) = &model.look {
-        if let Some((az, el)) = sunlight(model, l)? {
-            result.sun_direction = sun_from_azimuth_elevation(az, el).map_err(|e| e.to_string())?;
-        }
-        if let Some(v) = l.exposure {
-            result.exposure = v as f32;
-            if !result.exposure.is_finite() || result.exposure <= 0. {
-                return Err("use a positive finite exposure".into());
-            }
-        }
+    if let Some(v) = model.look.as_ref().and_then(|l| l.exposure) {
+        result.exposure = v as f32;
     }
     Ok(result)
 }

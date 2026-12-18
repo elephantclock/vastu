@@ -98,13 +98,13 @@ fn build_and_export_use_the_world_root_and_json_contract() {
     fs::write(&world, format!("include=['tower.toml']\n{source}")).unwrap();
     fs::write(
         dir.join("garden/tower.toml"),
-        "[[structure]]\nid='minaret'\nkind='group'\nchildren=['base']",
+        "[[structure]]\nid='minaret'\nkind='kiosk'\ncolumns=2\nradius=3\nheight=4\ndome='onion'\ndome_height=4",
     )
     .unwrap();
     let failed = invoke("export", &["--out", "broken.glb"], 3);
     assert!(!dir.join("garden/broken.glb").exists());
     let diagnostic = &failed["diagnostics"][0];
-    assert_eq!(diagnostic["code"], "E-BUILD-001");
+    assert_eq!(diagnostic["code"], "E-GEOM-101");
     assert_eq!(diagnostic["source"]["file"], "garden/tower.toml");
     assert_eq!(diagnostic["source"]["line"], 2);
     assert!(run(&["explain", "W-BOOL-000"], 0)["fix_hint"].is_string());

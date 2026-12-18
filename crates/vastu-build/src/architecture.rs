@@ -1,12 +1,16 @@
 //! Conversion between scene parameters and independent architectural solids.
 use crate::{
-    CutBackend, Diag, GeometryBackend, NodeCtx, NodeOutput, StructureBackend, backend::material,
+    CutBackend, Diag, GeometryBackend, NodeCtx, NodeOutput, StructureBackend,
+    backend::material,
     diagnostics as diag,
+    plan::{Placement, pose},
 };
+use glam::DVec3;
 use vastu_arch as arch;
 use vastu_core as core;
+use vastu_csg::CsgError;
 use vastu_mesh::{Mesh, Transform};
-use vastu_schema::{self as schema, NamedProfile, Profile, SceneModel, Structure};
+use vastu_schema::{self as schema, ArrayFrame, NamedProfile, Profile, SceneModel, Structure};
 
 pub(crate) struct Architecture<'a>(pub &'a SceneModel);
 pub(crate) struct Booleans;
@@ -53,6 +57,11 @@ fn openings(
     for (i, o) in s.openings().iter().enumerate() {
         let array = match &o.array {
             None => None,
+            Some(a) if a.direction.is_some() || matches!(a.frame, Some(ArrayFrame::World)) => {
+                return Err(invalid(
+                    "opening arrays use spacing along the facade tangent",
+                ));
+            }
             Some(a) => Some(arch::OpeningArray {
                 count: a.count as usize,
                 spacing: a
@@ -186,15 +195,35 @@ fn cap(
     Ok(Some(k))
 }
 
-fn repeat(s: &Structure, mut built: arch::Built) -> Result<arch::Built, Diag> {
+fn repeat(s: &Structure, context: &Placement, mut built: arch::Built) -> Result<arch::Built, Diag> {
     let (array, mirror) = s.repetition();
+    let world = Transform::IDENTITY;
+    let placed = context.parent.mul(&pose(s.position(), s.rotation()));
+    let enclosing = context.inherited_frame.unwrap_or(placed);
     if let Some(a) = array {
-        let step = match (a.spacing, a.angle) {
-            (Some(x), None) => arch::ArrayStep::Spacing([x, 0., 0.]),
-            (None, Some(deg)) => arch::ArrayStep::Angle(deg),
-            _ => return Err(invalid("set spacing or angle for array")),
+        let (step, local) = match (a.spacing, a.angle) {
+            (Some(spacing), None) => {
+                let direction = DVec3::from(a.direction.unwrap_or([1., 0., 0.]))
+                    .try_normalize()
+                    .ok_or_else(|| invalid("use a finite nonzero array direction"))?;
+                // Linear repetition follows the child's own axes. It does not need a pivot.
+                let mut axes = placed;
+                axes.cols[3] = world.cols[3];
+                (arch::ArrayStep::Spacing((spacing * direction).into()), axes)
+            }
+            (None, Some(deg)) if a.direction.is_none() => (arch::ArrayStep::Angle(deg), enclosing),
+            _ => {
+                return Err(invalid(
+                    "set spacing (optionally with direction) or angle for array",
+                ));
+            }
         };
-        built = arch::array(&built, a.count as usize, step).map_err(invalid)?;
+        let frame = if matches!(a.frame, Some(ArrayFrame::Local)) {
+            local
+        } else {
+            world
+        };
+        built = arch::array_in_frame(&built, a.count as usize, step, frame).map_err(invalid)?;
     }
     if !mirror.is_empty() {
         let axes: Vec<_> = mirror
@@ -205,7 +234,15 @@ fn repeat(s: &Structure, mut built: arch::Built) -> Result<arch::Built, Diag> {
                 schema::Axis::Z => "z",
             })
             .collect();
-        built = arch::mirror(&built, axes).map_err(invalid)?;
+        let frame = match s.mirror_frame() {
+            Some(ArrayFrame::World) => world,
+            Some(ArrayFrame::Local) => enclosing,
+            None if context.inherited_frame.is_some() || s.rotation().unwrap_or_default() != 0. => {
+                enclosing
+            }
+            None => world,
+        };
+        built = arch::mirror_in_frame(&built, axes, frame).map_err(invalid)?;
     }
     Ok(built)
 }
@@ -246,8 +283,13 @@ fn hall(s: &Structure, material: &str, elevation: f64, rotation: f64) -> Result<
     Ok(built)
 }
 
-impl StructureBackend for Architecture<'_> {
-    fn build(&self, s: &Structure, ctx: &NodeCtx<'_>) -> Result<NodeOutput, Diag> {
+impl Architecture<'_> {
+    pub(crate) fn build(
+        &self,
+        s: &Structure,
+        ctx: &NodeCtx<'_>,
+        context: &Placement,
+    ) -> Result<NodeOutput, Diag> {
         let id = s.id().to_owned();
         let key = s.material().unwrap_or("white_marble");
         material(&id, key, ctx.materials)?;
@@ -284,24 +326,30 @@ impl StructureBackend for Architecture<'_> {
                 top_radius,
                 height,
                 balconies,
+                sides,
                 ..
             } => {
                 let cap = cap(self.0, s, key)?;
-                arch::build_tower(&arch::TowerParams {
+                let params = arch::TowerParams {
                     id,
                     material: key.into(),
                     position: [0.; 3],
                     base_radius: *base_radius,
                     top_radius: *top_radius,
                     height: *height,
-                    segments: 64,
+                    segments: sides.unwrap_or(64) as usize,
                     cap,
                     balconies: balconies
                         .iter()
                         .flatten()
                         .map(|z| z - position[2])
                         .collect(),
-                })
+                };
+                if sides.is_some() {
+                    arch::build_faceted_tower(&params)
+                } else {
+                    arch::build_tower(&params)
+                }
                 .map_err(invalid)?
             }
             Structure::Kiosk { .. } => arch::build_kiosk(&kiosk(s, 1., key)?).map_err(invalid)?,
@@ -349,8 +397,9 @@ impl StructureBackend for Architecture<'_> {
             })
             .map_err(invalid)?,
             _ => {
-                let output = GeometryBackend.build(s, ctx)?;
+                let mut output = GeometryBackend.build(s, ctx)?;
                 if !s.has_modifiers() {
+                    crate::backend::transform_output(&mut output, &context.parent);
                     return Ok(output);
                 }
                 placement = Transform::IDENTITY;
@@ -364,15 +413,9 @@ impl StructureBackend for Architecture<'_> {
                 }
             }
         };
-        if placement != Transform::IDENTITY {
-            for part in &mut built.parts {
-                part.mesh.transform(&placement);
-            }
-            for cutter in &mut built.cutters {
-                cutter.mesh.transform(&placement);
-            }
-        }
-        let built = repeat(s, built)?;
+        crate::backend::transform_assembly(&mut built, &placement);
+        crate::backend::transform_assembly(&mut built, &context.parent);
+        let built = repeat(s, context, built)?;
         Ok(NodeOutput {
             assembly: Some(built),
             modifiers_pending: s.has_decoration(),
@@ -387,18 +430,12 @@ impl CutBackend for Booleans {
         target: Mesh,
         cutters: Vec<(String, Mesh)>,
     ) -> Result<(Mesh, Vec<Diag>), Diag> {
-        use vastu_csg::{CsgError, Cutter};
+        use vastu_csg::Cutter;
         let cutters: Vec<_> = cutters
             .into_iter()
             .map(|(id, mesh)| Cutter { id, mesh })
             .collect();
         let out = vastu_csg::subtract_many(&target, &cutters).map_err(|e| {
-            let code = match &e {
-                CsgError::NonWatertight(_) => core::LEAK,
-                CsgError::Invalid(_) => diag::BOOL_INPUT,
-                CsgError::Degenerate(..) => diag::BOOL_FACE,
-                CsgError::Volume(_) => diag::BOOL_VOLUME,
-            };
             let ids = match &e {
                 CsgError::NonWatertight(d) if d.cutter.is_some() => {
                     d.cutter.clone().unwrap_or_default()
@@ -409,7 +446,7 @@ impl CutBackend for Booleans {
                     .collect::<Vec<_>>()
                     .join(", "),
             };
-            code.diagnostic("world.toml", "", None, format!("{ids}: {e}"))
+            boolean_code(&e).diagnostic("world.toml", "", None, format!("{ids}: {e}"))
         })?;
         let diagnostics = out
             .diagnostics
@@ -417,6 +454,15 @@ impl CutBackend for Booleans {
             .map(|d| core::NO_CUT.diagnostic("world.toml", "", d.cutter.as_deref(), d.message))
             .collect();
         Ok((out.mesh, diagnostics))
+    }
+}
+
+pub(crate) fn boolean_code(error: &CsgError) -> core::Code {
+    match error {
+        CsgError::NonWatertight(_) => core::LEAK,
+        CsgError::Invalid(_) => diag::BOOL_INPUT,
+        CsgError::Degenerate(..) => diag::BOOL_FACE,
+        CsgError::Volume(_) => diag::BOOL_VOLUME,
     }
 }
 

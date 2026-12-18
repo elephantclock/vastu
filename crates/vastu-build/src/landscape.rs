@@ -29,7 +29,17 @@ impl Ground {
 
     pub fn meshes(&self, graph: &BuildGraph) -> Result<(Mesh, Option<Mesh>), String> {
         let (spec, field) = self.get(graph)?;
-        let land = terrain::heightfield_to_mesh(field, 1).map_err(|e| e.to_string())?;
+        let mut land = terrain::heightfield_to_mesh(field, 1).map_err(|e| e.to_string())?;
+        if let Some(t) = graph
+            .model
+            .terrain
+            .as_ref()
+            .filter(|t| !t.exclude.is_empty())
+        {
+            let footprints: Vec<_> = t.exclude.iter().map(|e| e.polygon.clone()).collect();
+            land = vastu_geom::exclude_xy(&land, &footprints)
+                .map_err(|e| format!("terrain.exclude: {e}"))?;
+        }
         let water = if spec.rivers.is_empty() {
             None
         } else {
