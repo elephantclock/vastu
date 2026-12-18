@@ -195,6 +195,7 @@ fn emit(
         out.push(CutterSpec {
             id: id.into(),
             target_part: target.into(),
+            tangent: frame.tangent,
             mesh,
         });
         Ok(())

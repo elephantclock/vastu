@@ -725,7 +725,11 @@ fn invalid_openings_have_actionable_errors() {
 #[test]
 fn modifiers_reject_invalid_copies_and_dangling_targets() -> Result<()> {
     let mut built = build_box_structure(&plinth())?;
-    assert!(mirror(&built, ["z"]).is_err());
+    assert_eq!(
+        mirror(&built, ["z"])?.parts[1].id,
+        format!("{}_mz", built.parts[0].id)
+    );
+    assert!(mirror(&built, ["bad"]).is_err());
     assert!(mirror(&built, ["x", "x"]).is_err());
     assert!(array(&built, 0, ArrayStep::Angle(45.)).is_err());
     assert!(array(&built, 2, ArrayStep::Spacing([0.; 3])).is_err());

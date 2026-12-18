@@ -5,7 +5,8 @@ use vastu_geom::{frustum, lathe, named_profile, smooth_profile};
 use vastu_mesh::{Mesh, Transform};
 
 use crate::{
-    Built, Profile, Result, at, check_count, check_id, masonry::ring, part, positive, require,
+    Built, Profile, Result, at, check_count, check_id, masonry::ring, part_with_crease, positive,
+    require,
 };
 
 /// Freestanding chhatri or tower cap.
@@ -68,15 +69,22 @@ fn annulus(inner: f64, outer: f64, height: f64, segments: usize) -> Mesh {
     ring(stations, height)
 }
 
-fn place(
+fn place(built: &mut Built, id: &str, material: &str, mesh: Mesh, position: DVec3) -> Result<()> {
+    place_with_crease(built, id, material, mesh, position, 32.)
+}
+
+fn place_with_crease(
     built: &mut Built,
     id: &str,
     material: &str,
     mut mesh: Mesh,
     position: DVec3,
+    crease: f64,
 ) -> Result<()> {
     mesh.transform(&Transform::translation(position.into()));
-    built.parts.push(part(id, material, false, mesh)?);
+    built
+        .parts
+        .push(part_with_crease(id, material, false, mesh, crease)?);
     Ok(())
 }
 
@@ -151,7 +159,7 @@ pub fn build_kiosk(p: &KioskParams) -> Result<Built> {
     Ok(built)
 }
 
-fn balconies(built: &mut Built, p: &TowerParams) -> Result<()> {
+fn balconies(built: &mut Built, p: &TowerParams, crease: f64) -> Result<()> {
     const PARAPET: f64 = 0.75;
     const SLAB: f64 = 0.35;
     let [x, y, base] = p.position;
@@ -173,15 +181,39 @@ fn balconies(built: &mut Built, p: &TowerParams) -> Result<()> {
         let radius = p.base_radius + (p.top_radius - p.base_radius) * t + 0.9;
         let platform = at(&id, frustum(radius, radius, SLAB, p.segments))?;
         let floor = DVec3::new(x, y, top - PARAPET);
-        place(built, &id, &p.material, platform, floor - DVec3::Z * SLAB)?;
+        place_with_crease(
+            built,
+            &id,
+            &p.material,
+            platform,
+            floor - DVec3::Z * SLAB,
+            crease,
+        )?;
         let parapet = annulus(radius - 0.12, radius, PARAPET, p.segments);
-        place(built, &format!("{id}/parapet"), &p.material, parapet, floor)?;
+        place_with_crease(
+            built,
+            &format!("{id}/parapet"),
+            &p.material,
+            parapet,
+            floor,
+            crease,
+        )?;
     }
     Ok(())
 }
 
 /// Build a tapered shaft, projecting platforms with hollow parapets, and cap.
 pub fn build_tower(p: &TowerParams) -> Result<Built> {
+    tower(p, 32.)
+}
+
+/// Build a tower with flat shaft, slab and parapet faces. Radii are measured
+/// to the polygon's vertices. The cap retains its own circular geometry.
+pub fn build_faceted_tower(p: &TowerParams) -> Result<Built> {
+    tower(p, 0.)
+}
+
+fn tower(p: &TowerParams, crease: f64) -> Result<Built> {
     check_id(&p.id)?;
     check_count(&p.id, p.segments)?;
     require(
@@ -195,8 +227,8 @@ pub fn build_tower(p: &TowerParams) -> Result<Built> {
     )?;
     let mut built = Built::default();
     let base = DVec3::from(p.position);
-    place(&mut built, &p.id, &p.material, shaft, base)?;
-    balconies(&mut built, p)?;
+    place_with_crease(&mut built, &p.id, &p.material, shaft, base, crease)?;
+    balconies(&mut built, p, crease)?;
     if let Some(cap) = &p.cap {
         let top = base + DVec3::Z * p.height;
         kiosk(&mut built, cap, &format!("{}/cap", p.id), top)?;

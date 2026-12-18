@@ -66,6 +66,19 @@ impl<'a> Field<'a> {
 
     fn problem(&self, ids: &BTreeMap<&str, &str>) -> Option<Code> {
         let k = self.key;
+        if matches!(self.parent, "look" | "sun")
+            && matches!(
+                k,
+                "azimuth"
+                    | "elevation"
+                    | "sun_azimuth"
+                    | "sun_elevation"
+                    | "exposure"
+                    | "utc_offset_hours"
+            )
+        {
+            return None;
+        }
         let v = self.value.get_ref();
         let s = v.as_str().unwrap_or_default();
         let target = ids.get(s).copied();
@@ -80,7 +93,10 @@ impl<'a> Field<'a> {
             ("id", String(_)) if s.is_empty() || !s.bytes().all(valid_id) => code::ID,
             ("units", _) if s != "m" => code::UNITS,
             ("path" | "along", String(_)) if target != Some("path") => code::PATH,
-            ("children", String(_)) if target != Some("structure") => code::STRUCTURE,
+
+            ("children", String(_)) if !self.template && target != Some("structure") => {
+                code::STRUCTURE
+            }
             ("use", String(_))
                 if target != Some("prefab")
                     && !(self.parent == "cap" && target == Some("structure")) =>
@@ -90,14 +106,11 @@ impl<'a> Field<'a> {
             ("structure" | "structures", Table(t)) if !valid_path_choice(t) => code::CHOICE,
             ("cameras", String(_)) if target != Some("camera") => code::CAMERA,
             ("face", _) if !valid_face(s) => code::FACE,
-            ("look", Table(t)) if !valid_light(t) => code::CHOICE,
             ("along" | "children", Array(a)) if a.is_empty() => code::REQUIRED,
             ("scatter", Table(t)) if t.contains_key("along") == t.contains_key("area") => {
                 code::CHOICE
             }
-            ("array", Table(t)) if t.contains_key("spacing") == t.contains_key("angle") => {
-                code::CHOICE
-            }
+            ("array", Table(t)) if !valid_array(t, self.parent == "openings") => code::CHOICE,
             ("polygon" | "outline" | "area", Array(a))
                 if a.len() < 3 && a.first().is_none_or(|p| p.get_ref().is_array()) =>
             {
@@ -128,6 +141,7 @@ impl<'a> Field<'a> {
             "depth" if self.parent != "openings" => n > 0.0,
             "gap" | "bank" | "falloff" | "amplitude" => n >= 0.0,
             "segments" => n >= 3.0,
+            "sides" => (3.0..=65536.0).contains(&n),
             "fov" => n > 0.0 && n < 180.0,
             "sun_elevation" | "elevation" | "lat" => (-90.0..=90.0).contains(&n),
             "lon" => (-180.0..=180.0).contains(&n),
@@ -138,6 +152,19 @@ impl<'a> Field<'a> {
     }
 }
 
+fn valid_array(t: &DeTable<'_>, opening: bool) -> bool {
+    if opening {
+        t.contains_key("spacing")
+            && !t.contains_key("angle")
+            && !t.contains_key("direction")
+            && t.get("frame")
+                .is_none_or(|f| f.get_ref().as_str() == Some("local"))
+    } else {
+        t.contains_key("spacing") != t.contains_key("angle")
+            && !(t.contains_key("angle") && t.contains_key("direction"))
+    }
+}
+
 fn valid_path_choice(t: &DeTable<'_>) -> bool {
     let inline = match t.get("kind").and_then(|v| v.get_ref().as_str()) {
         Some("wall") => "points",
@@ -145,20 +172,6 @@ fn valid_path_choice(t: &DeTable<'_>) -> bool {
         _ => return true,
     };
     t.contains_key("path") != t.contains_key(inline)
-}
-
-fn valid_light(t: &DeTable<'_>) -> bool {
-    let az = t.contains_key("sun_azimuth") || t.contains_key("azimuth");
-    let el = t.contains_key("sun_elevation") || t.contains_key("elevation");
-    let date = t.contains_key("date");
-    az == el
-        && date == t.contains_key("time")
-        && !(date && (az || t.contains_key("sun")))
-        && [az, t.contains_key("sun"), t.contains_key("preset")]
-            .into_iter()
-            .filter(|&v| v)
-            .count()
-            <= 1
 }
 
 fn number(v: &Spanned<DeValue<'_>>) -> f64 {
@@ -247,8 +260,10 @@ pub fn validate(file: &str, text: &str) -> Result<SceneModel, ValidationError> {
             errors.push(source.diagnostic(code::TYPE, at, Some(&prefab.id), e.to_string()));
         }
     }
-    for f in all {
+    let mut invalid_child = false;
+    for f in &all {
         if let Some(c) = f.problem(&ids) {
+            invalid_child |= !f.template && f.key == "children";
             let at = if f.parent == "bounds" {
                 f.start
             } else {
@@ -258,12 +273,29 @@ pub fn validate(file: &str, text: &str) -> Result<SceneModel, ValidationError> {
                 _ if f.parent == "bounds" => format!("unknown structure '{}'", f.key),
                 "structure" | "structures" => "choose either a path or inline points".into(),
                 "scatter" => "choose either along or area".into(),
-                "array" => "choose either spacing or angle".into(),
-                "look" => "choose a preset, sun, or both sun angles".into(),
+                "array" if f.parent == "openings" => {
+                    "use spacing along the facade tangent for an opening array".into()
+                }
+                "array" => "choose either spacing (with optional direction) or angle".into(),
                 _ => format!("{} for {} = {}", c.title, f.key, &text[f.value.span()]),
             };
             errors.push(source.diagnostic(c, at, f.node, msg));
         }
+    }
+    if !invalid_child && let Err(e) = group_parents(&scene.structure) {
+        let at = all
+            .iter()
+            .find(|f| f.node == Some(&e.group) && f.key == "children")
+            .map_or(0, |f| f.value.span().start);
+        errors.push(source.diagnostic(code::STRUCTURE, at, Some(&e.group), e.to_string()));
+    }
+    if let Err(e) = solar_input(&scene) {
+        let at = all
+            .iter()
+            .find(|f| f.key == "look" && f.parent.is_empty())
+            .or_else(|| all.iter().find(|f| f.key == "look" && f.parent == "world"))
+            .map_or(0, |f| f.value.span().start);
+        errors.push(source.diagnostic(e.code(), at, Some("look"), e.to_string()));
     }
     errors.sort_by_key(|d| d.source.as_ref().map(|s| (s.line, s.col)));
     if errors.is_empty() {

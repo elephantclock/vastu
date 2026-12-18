@@ -11,6 +11,7 @@ mod cache;
 mod diagnostics;
 mod environment;
 mod landscape;
+mod measurements;
 mod output;
 mod plan;
 
@@ -18,6 +19,7 @@ pub use backend::{
     CutBackend, Diag, GeometryBackend, NoCuts, NodeCtx, NodeOutput, StructureBackend,
 };
 pub use diagnostics::CODES;
+pub use measurements::OpeningVolume;
 pub use output::{BuildOutput, BuildReport, Event, EventKind, NodeReport, Totals};
 pub use plan::{BuildGraph, BuildNode, plan, plan_with_assets};
 
@@ -59,13 +61,7 @@ impl Default for BuildOptions {
 /// Execute a plan with architectural parts and batched solid subtraction.
 pub fn build(graph: impl Borrow<BuildGraph>, opts: BuildOptions) -> BuildOutput {
     let graph = graph.borrow();
-    execute(
-        graph,
-        opts,
-        &architecture::Architecture(&graph.model),
-        &architecture::Booleans,
-        None,
-    )
+    execute(graph, opts, None, &architecture::Booleans, None)
 }
 
 /// Execute with alternative backends. Change the version key whenever the
@@ -77,37 +73,30 @@ pub fn build_with_backends(
     cuts: &dyn CutBackend,
     version: &str,
 ) -> BuildOutput {
-    execute(graph, opts, structures, cuts, Some(version))
+    execute(graph, opts, Some(structures), cuts, Some(version))
 }
 
-fn selected<'a>(graph: &'a BuildGraph, only: Option<&str>) -> Vec<&'a BuildNode> {
-    let Some(id) = only else {
-        return graph.nodes.iter().collect();
-    };
+fn selected<'a>(graph: &'a BuildGraph, id: &'a str) -> BTreeSet<&'a str> {
     let mut required = BTreeSet::new();
     let mut todo = vec![id];
-    todo.extend(graph.origins.iter().filter_map(|(child, parent)| {
-        (parent == id && !child.starts_with("species:")).then_some(child.as_str())
-    }));
     while let Some(next) = todo.pop() {
-        if required.insert(next)
-            && let Some(node) = graph.nodes.iter().find(|n| n.id == next)
-        {
-            todo.extend(node.dependencies.iter().map(String::as_str));
+        if required.insert(next) {
+            if let Some(children) = graph.groups.get(next) {
+                todo.extend(children.iter().map(String::as_str));
+            }
+            if let Some(node) = graph.nodes.iter().find(|n| n.id == next) {
+                todo.extend(node.dependencies.iter().map(String::as_str));
+            }
         }
     }
-    graph
-        .nodes
-        .iter()
-        .filter(|n| required.contains(n.id.as_str()))
-        .collect()
+    required
 }
 
 struct Execution<'a> {
     graph: &'a BuildGraph,
     dir: &'a Path,
     ground: Ground,
-    structures: &'a dyn StructureBackend,
+    structures: Option<&'a dyn StructureBackend>,
     cuts: &'a dyn CutBackend,
     version: Option<&'a str>,
 }
@@ -117,14 +106,16 @@ type Outcomes<'a> = BTreeMap<&'a str, Outcome>;
 fn execute(
     graph: &BuildGraph,
     opts: BuildOptions,
-    structures: &dyn StructureBackend,
+    structures: Option<&dyn StructureBackend>,
     cuts: &dyn CutBackend,
     version: Option<&str>,
 ) -> BuildOutput {
-    let nodes = selected(graph, opts.only.as_deref());
+    let selection = opts.only.as_deref().map(|id| selected(graph, id));
+    let includes = |id: &str| selection.as_ref().is_none_or(|ids| ids.contains(id));
+    let nodes: Vec<_> = graph.nodes.iter().filter(|n| includes(&n.id)).collect();
     let mut out = BuildOutput::new(&graph.model.world.name);
     for (id, code, msg) in &graph.problems {
-        if opts.only.as_ref().is_none_or(|only| only == id) {
+        if includes(id) {
             out.report.diagnostics.push(graph.error(id, *code, msg));
         }
     }
@@ -186,7 +177,7 @@ fn execute(
 impl Execution<'_> {
     fn key(&self, node: &BuildNode) -> String {
         match (&node.work, self.version) {
-            (Work::Structure(_), Some(v)) => {
+            (Work::Structure(..), Some(v)) => {
                 digest((&node.input_hash, v, self.graph.model.world.seed))
             }
             _ => node.input_hash.clone(),
@@ -200,7 +191,7 @@ impl Execution<'_> {
         for dependent in [false, true] {
             let batch: Vec<_> = nodes
                 .par_iter()
-                .filter(|n| matches!(n.work, Work::Structure(_) | Work::Scatter(_)) == dependent)
+                .filter(|n| matches!(n.work, Work::Structure(..) | Work::Scatter(_)) == dependent)
                 .map(|n| {
                     let result = cache::run(self.dir, &n.id, &self.key(n), |warnings| {
                         self.compute(n, &done, warnings)
@@ -230,7 +221,7 @@ impl Execution<'_> {
                 .map_err(|e| graph.error(&e.node, e.code, &e)),
             Work::Look => environment::look(world)
                 .map(Chunk::Look)
-                .map_err(|e| graph.error(id, diag::LOOK, e)),
+                .map_err(|(code, message)| graph.error(id, code, message)),
             Work::Camera(c) => {
                 if c.position == c.target {
                     return Err(graph.error(
@@ -270,7 +261,7 @@ impl Execution<'_> {
                     .map_err(|e| graph.error(id, diag::SCATTER, e))?;
                 Ok(Chunk::Scatter { key, instances })
             }
-            Work::Structure(s) => {
+            Work::Structure(s, placement) => {
                 let Some(Chunk::Materials(materials)) = dependency("materials") else {
                     return Err(graph.error(id, diag::MATERIAL, "material library unavailable"));
                 };
@@ -279,10 +270,14 @@ impl Execution<'_> {
                     paths: &graph.paths,
                     materials,
                 };
-                let output = self
-                    .structures
-                    .build(s, &ctx)
-                    .map_err(|e| graph.locate(id, e))?;
+                let output = match self.structures {
+                    Some(backend) => backend.build(s, &ctx).map(|mut output| {
+                        backend::transform_output(&mut output, &placement.parent);
+                        output
+                    }),
+                    None => architecture::Architecture(&graph.model).build(s, &ctx, placement),
+                }
+                .map_err(|e| graph.locate(id, e))?;
                 self.cut(id, output, warnings, materials)
             }
         }
@@ -323,6 +318,10 @@ impl Execution<'_> {
                             cuts.clear();
                         }
                     }
+                    let mut d = d;
+                    if d.code == core::NO_CUT.code {
+                        d.message = format!("{id}: {}", d.message);
+                    }
                     warnings.push(self.graph.locate(id, d));
                 }
             }
@@ -338,7 +337,29 @@ impl Execution<'_> {
             pending,
             modifiers: output.modifiers_pending,
             cuts,
+            voids: vec![],
         })
+    }
+
+    fn opening_volume(
+        &self,
+        node: &str,
+        host: &str,
+        cutter: &str,
+        target: &vastu_mesh::Mesh,
+        raw: &vastu_mesh::Mesh,
+        tangent: [f64; 3],
+    ) -> Result<OpeningVolume, Diagnostic> {
+        let out = vastu_csg::intersect(target, raw).map_err(|e| {
+            self.graph.error(
+                node,
+                architecture::boolean_code(&e),
+                format!("{host}, cutter {cutter}: {e}"),
+            )
+        })?;
+        Ok(OpeningVolume::from_intersection(
+            cutter, host, &out.mesh, tangent,
+        ))
     }
 
     fn cut_parts(
@@ -357,6 +378,8 @@ impl Execution<'_> {
         let mut parts = Vec::new();
         let mut misses = Vec::new();
         let mut matched = BTreeSet::new();
+        let mut applied = BTreeSet::new();
+        let mut voids = Vec::new();
         for part in assembly.parts {
             let slot = part.mesh.material_slots.first().ok_or_else(|| {
                 self.graph.error(
@@ -372,22 +395,39 @@ impl Execution<'_> {
                 .cutters
                 .iter()
                 .filter(|c| c.applies_to(&part))
-                .map(|c| {
-                    matched.insert(&c.id);
-                    (c.id.clone(), c.mesh.clone())
-                })
                 .collect();
+            matched.extend(cutters.iter().map(|c| &c.id));
             let mut mesh = part.mesh;
             let invalid = |e| {
                 self.graph
                     .error(id, core::GEOMETRY, format!("{}: {e}", part.id))
             };
             if !cutters.is_empty() {
-                let (result, findings) =
-                    self.cuts.subtract_many(mesh, cutters).map_err(|mut e| {
+                let (result, findings) = self
+                    .cuts
+                    .subtract_many(
+                        mesh.clone(),
+                        cutters
+                            .iter()
+                            .map(|c| (c.id.clone(), c.mesh.clone()))
+                            .collect(),
+                    )
+                    .map_err(|mut e| {
                         e.message = format!("{}: {}", part.id, e.message);
                         self.graph.locate(id, e)
                     })?;
+                for c in cutters {
+                    if cut_applied(&c.id, &findings) {
+                        applied.insert(&c.id);
+                        if self.version.is_none() {
+                            voids.push(
+                                self.opening_volume(
+                                    id, &part.id, &c.id, &mesh, &c.mesh, c.tangent,
+                                )?,
+                            );
+                        }
+                    }
+                }
                 mesh = result;
                 for d in findings {
                     if d.code == core::NO_CUT.code {
@@ -406,7 +446,10 @@ impl Execution<'_> {
         }
         for c in &assembly.cutters {
             if !matched.contains(&c.id) {
-                misses.push(format!("{} misses every cuttable part", c.id));
+                misses.push(format!(
+                    "{} misses every cuttable part of {}",
+                    c.id, c.target_part
+                ));
             }
         }
         Ok(Chunk::Solid {
@@ -414,7 +457,20 @@ impl Execution<'_> {
             misses,
             pending: false,
             modifiers,
-            cuts: assembly.cutters.into_iter().map(|c| c.id).collect(),
+            cuts: assembly
+                .cutters
+                .iter()
+                .filter(|c| applied.contains(&c.id))
+                .map(|c| c.id.clone())
+                .collect(),
+            voids,
         })
     }
+}
+
+fn cut_applied(id: &str, findings: &[Diagnostic]) -> bool {
+    !findings.iter().any(|d| {
+        d.code == diag::NO_BOOL.code
+            || (d.code == core::NO_CUT.code && d.node.as_deref().is_none_or(|cutter| cutter == id))
+    })
 }
