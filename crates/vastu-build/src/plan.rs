@@ -6,6 +6,7 @@ use std::{
     path::{Path, PathBuf},
 };
 use vastu_core::{Code, content_hash};
+use vastu_mesh::Transform;
 use vastu_schema::{Camera, Scatter, SceneModel, Structure, Xy};
 
 /// A reusable, immutable build plan. Paths are source dependencies, so they
@@ -19,6 +20,7 @@ pub struct BuildGraph {
     pub asset_root: PathBuf,
     pub(crate) model: SceneModel,
     pub(crate) paths: BTreeMap<String, Vec<Xy>>,
+    pub(crate) groups: BTreeMap<String, Vec<String>>,
     pub(crate) origins: BTreeMap<String, String>,
     pub(crate) problems: Vec<(String, Code, String)>,
 }
@@ -42,13 +44,24 @@ pub(crate) enum Work {
     Materials,
     Look,
     Terrain,
-    Structure(Box<Structure>),
+    Structure(Box<Structure>, Box<Placement>),
     Species(String),
     Scatter(Scatter),
     Camera(Camera),
 }
 
-const SALT: &str = concat!("vastu-build/", env!("CARGO_PKG_VERSION"), "/2");
+#[derive(Clone, Copy, Debug, Default, Serialize)]
+pub(crate) struct Placement {
+    pub parent: Transform,
+    pub inherited_frame: Option<Transform>,
+}
+
+pub(crate) fn pose(position: Option<[f64; 3]>, rotation: Option<f64>) -> Transform {
+    Transform::translation(position.unwrap_or_default())
+        .mul(&Transform::rotation_z_deg(rotation.unwrap_or_default()))
+}
+
+const SALT: &str = concat!("vastu-build/", env!("CARGO_PKG_VERSION"), "/3");
 
 pub(crate) fn digest(value: impl Serialize) -> String {
     // All plan inputs are typed records, ordered sequences and BTreeMaps.
@@ -85,6 +98,7 @@ pub fn plan_with_assets(
         asset_root,
         paths,
         nodes: Vec::new(),
+        groups: BTreeMap::new(),
         origins: BTreeMap::new(),
         problems: Vec::new(),
     };
@@ -98,8 +112,23 @@ pub fn plan_with_assets(
         .as_ref()
         .is_some_and(|t| t.river.is_some() || !t.rivers.is_empty());
     let textures = environment::texture_hashes(&model.material, &graph.asset_root);
+    let mut expansion_errors = vec![];
+    let structures = structures(
+        model,
+        &mut graph.groups,
+        &mut graph.origins,
+        &mut expansion_errors,
+    );
+    for id in graph.groups.keys().filter(|id| hashes.contains_key(*id)) {
+        expansion_errors.push((
+            id.clone(),
+            vastu_core::DUPLICATE,
+            format!("duplicate group ID '{id}'"),
+        ));
+    }
     let mut add = |id: &str, kind: &str, params: String, mut deps: Vec<String>, work: Work| {
-        if hashes.contains_key(id) || (has_water && id == "water") {
+        if hashes.contains_key(id) || graph.groups.contains_key(id) || (has_water && id == "water")
+        {
             graph.problems.push((
                 id.into(),
                 vastu_core::DUPLICATE,
@@ -151,44 +180,19 @@ pub fn plan_with_assets(
             Work::Terrain,
         );
     }
-    let mut expansion_errors = vec![];
-    for original in &model.structure {
-        let parts = if let Structure::Use(instance) = original {
-            let result = model
-                .prefab
-                .iter()
-                .find(|p| p.id == instance.template)
-                .ok_or_else(|| format!("unknown prefab '{}'", instance.template))
-                .and_then(|p| p.expand(instance).map_err(|e| e.to_string()));
-            match result {
-                Ok(parts) => parts,
-                Err(e) => {
-                    expansion_errors.push((instance.id.clone(), diag::PREFAB, e));
-                    continue;
-                }
-            }
-        } else {
-            vec![original.clone()]
-        };
-        for s in parts {
-            let mut deps = vec!["materials".into()];
-            if let Structure::Sweep { path: Some(p), .. } | Structure::Wall { path: Some(p), .. } =
-                &s
-            {
-                deps.push(p.clone());
-            }
-            let id = s.id().to_owned();
-            if id != original.id() {
-                graph.origins.insert(id.clone(), original.id().into());
-            }
-            add(
-                &id,
-                s.kind(),
-                digest((&s, crate::architecture::cap_source(model, &s))),
-                deps,
-                Work::Structure(Box::new(s)),
-            );
+    for (s, placement) in structures {
+        let mut deps = vec!["materials".into()];
+        if let Structure::Sweep { path: Some(p), .. } | Structure::Wall { path: Some(p), .. } = &s {
+            deps.push(p.clone());
         }
+        let id = s.id().to_owned();
+        add(
+            &id,
+            s.kind(),
+            digest((&s, placement, crate::architecture::cap_source(model, &s))),
+            deps,
+            Work::Structure(Box::new(s), Box::new(placement)),
+        );
     }
     let mut species = std::collections::BTreeSet::new();
     for s in &model.scatter {
@@ -223,4 +227,141 @@ pub fn plan_with_assets(
     graph.problems.extend(expansion_errors);
     graph.nodes.sort_by(|a, b| a.id.cmp(&b.id));
     graph
+}
+
+fn structures(
+    model: &SceneModel,
+    groups: &mut BTreeMap<String, Vec<String>>,
+    origins: &mut BTreeMap<String, String>,
+    errors: &mut Vec<(String, Code, String)>,
+) -> Vec<(Structure, Placement)> {
+    let mut expansion = Expansion {
+        model,
+        groups,
+        origins,
+        errors,
+        leaves: Vec::new(),
+    };
+    expansion.scope(&model.structure, Placement::default(), None, None);
+    expansion.leaves
+}
+
+struct Expansion<'a> {
+    model: &'a SceneModel,
+    groups: &'a mut BTreeMap<String, Vec<String>>,
+    origins: &'a mut BTreeMap<String, String>,
+    errors: &'a mut Vec<(String, Code, String)>,
+    leaves: Vec<(Structure, Placement)>,
+}
+
+impl Expansion<'_> {
+    fn scope(
+        &mut self,
+        structures: &[Structure],
+        placement: Placement,
+        source: Option<&str>,
+        material: Option<&str>,
+    ) -> Vec<String> {
+        let parents = match vastu_schema::group_parents(structures) {
+            Ok(parents) => parents,
+            Err(e) => {
+                let message = e.to_string();
+                self.errors.push((
+                    source.unwrap_or(&e.group).into(),
+                    vastu_core::STRUCTURE,
+                    message,
+                ));
+                return Vec::new();
+            }
+        };
+        let by_id: BTreeMap<_, _> = structures.iter().map(|s| (s.id(), s)).collect();
+        let mut leaves = Vec::new();
+        for s in structures.iter().filter(|s| !parents.contains_key(s.id())) {
+            leaves.extend(self.visit(s, &by_id, placement, source, material));
+        }
+        leaves
+    }
+
+    fn visit(
+        &mut self,
+        s: &Structure,
+        by_id: &BTreeMap<&str, &Structure>,
+        placement: Placement,
+        source: Option<&str>,
+        material: Option<&str>,
+    ) -> Vec<String> {
+        let id = s.id();
+        if let Some(source) = source.filter(|source| *source != id) {
+            self.origins.insert(id.into(), source.into());
+        }
+        match s {
+            Structure::Group {
+                children,
+                position,
+                rotation,
+                transform,
+                ..
+            } => {
+                let mut parent = placement.parent.mul(&pose(*position, *rotation));
+                if let Some(t) = transform {
+                    let local = pose(t.position, t.rotation)
+                        .mul(&Transform::scale(t.scale.unwrap_or([1.; 3])));
+                    parent = parent.mul(&local);
+                }
+                let placement = Placement {
+                    parent,
+                    inherited_frame: Some(parent),
+                };
+                let leaves: Vec<_> = children
+                    .iter()
+                    .flat_map(|child| {
+                        self.visit(
+                            by_id[child.as_str()],
+                            by_id,
+                            placement,
+                            source,
+                            s.material().or(material),
+                        )
+                    })
+                    .collect();
+                self.groups.insert(id.into(), leaves.clone());
+                leaves
+            }
+            Structure::Use(instance) => {
+                let result = self
+                    .model
+                    .prefab
+                    .iter()
+                    .find(|p| p.id == instance.template)
+                    .ok_or_else(|| format!("unknown prefab '{}'", instance.template))
+                    .and_then(|p| p.expand(instance).map_err(|e| e.to_string()));
+                match result {
+                    Ok(parts) => {
+                        let frame = pose(instance.position, instance.rotation);
+                        let placement = Placement {
+                            parent: placement.parent,
+                            inherited_frame: Some(placement.parent.mul(&frame)),
+                        };
+                        let leaves = self.scope(&parts, placement, Some(id), material);
+                        if leaves.len() != 1 || leaves[0] != id {
+                            self.groups.insert(id.into(), leaves.clone());
+                        }
+                        leaves
+                    }
+                    Err(message) => {
+                        self.errors.push((id.into(), diag::PREFAB, message));
+                        vec![id.into()]
+                    }
+                }
+            }
+            _ => {
+                let mut s = s.clone();
+                if let Some(material) = material {
+                    s.inherit_material(material);
+                }
+                self.leaves.push((s, placement));
+                vec![id.into()]
+            }
+        }
+    }
 }

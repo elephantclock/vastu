@@ -8,16 +8,19 @@ mod assertions;
 mod checks;
 mod geometry;
 mod images;
+mod scope;
 
 pub use assertions::Assert;
 pub use checks::{
     BoundsCheck, BudgetActuals, BudgetCheck, CheckReport, CheckResult, ChecksSpec, Summary,
-    run_checks,
+    WatertightCoverage, check_watertight_parts, run_checks, run_checks_with_scope,
 };
 pub use geometry::{
-    Measurement, Stats, WatertightReport, distance, measure, measure_all, stats, watertight,
+    Measurement, MeasurementInstance, Stats, WatertightReport, distance, measure, measure_all,
+    stats, watertight,
 };
 pub use images::{ImageCheck, ImageDiff, image_diff};
+pub use scope::MeasurementScope;
 
 #[cfg(test)]
 mod tests;

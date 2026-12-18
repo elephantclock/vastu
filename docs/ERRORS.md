@@ -1,0 +1,696 @@
+# Vastu diagnostics
+
+<!-- Generated from `vastu_core::CODES`; do not edit by hand. -->
+
+## E-ARGS
+
+### E-ARGS — Invalid example arguments
+
+- Cause: An example program received an invalid argument list.
+- Fix: Supply the required input and distinct output paths.
+- Example: `vastu-arch example with one path`
+
+## E-ASSERT
+
+### E-ASSERT-001 — Assertion failed
+
+- Cause: A requested geometric assertion is outside its tolerance.
+- Fix: Inspect the measured value and adjust the scene or assertion tolerance.
+- Example: `top(dome) == 64`
+
+### E-ASSERT-002 — Unknown assertion node
+
+- Cause: The assertion names no built node or matching glob.
+- Fix: Choose a built node ID or a glob that matches one or more nodes.
+- Example: `size_y(passage) == 7`
+
+### E-ASSERT-003 — Invalid assertion
+
+- Cause: The verifier could not parse the expression or assertion file.
+- Fix: Use a supported expression and provide one expression per line.
+- Example: `top(dome) ==`
+
+## E-BOOL
+
+### E-BOOL-002 — Non-watertight result
+
+- Cause: The cut leaves open edges.
+- Fix: Adjust cutter depth and avoid coincident faces.
+- Example: `Gap at a reveal`
+
+### E-BOOL-003 — Invalid boolean input
+
+- Cause: Boolean mesh buffers or attributes are invalid.
+- Fix: Check finite vertices, buffer lengths and triangle indices.
+- Example: `Missing triangle indices`
+
+### E-BOOL-004 — Degenerate boolean face
+
+- Cause: A boolean triangle collapsed to zero area.
+- Fix: Separate coincident edges or change the opening dimensions.
+- Example: `Coincident vertices`
+
+### E-BOOL-005 — Invalid boolean volume
+
+- Cause: A boolean solid has no positive volume.
+- Fix: Reduce the opening size or depth and check winding.
+- Example: `Opening removes entire wall`
+
+## E-BOUNDS
+
+### E-BOUNDS-001 — Bounds check failed
+
+- Cause: A measured bound differs from the requested target beyond its tolerance.
+- Fix: Correct the geometry or increase the explicitly justified tolerance.
+- Example: `top = 63.8, expected = 64`
+
+## E-BUDGET
+
+### E-BUDGET-001 — Budget exceeded
+
+- Cause: A resource limit was exceeded.
+- Fix: Reduce scene complexity.
+- Example: `Too many triangles`
+
+### E-BUDGET-002 — Memory budget exceeded
+
+- Cause: The generated scene uses more memory than its configured budget.
+- Fix: Reduce scene complexity, texture sizes or the configured workload.
+- Example: `memory_mb = 512`
+
+### E-BUDGET-003 — Build-time budget exceeded
+
+- Cause: The build took longer than its configured budget.
+- Fix: Reduce scene complexity or raise the budget deliberately.
+- Example: `build_seconds = 10`
+
+### E-BUDGET-004 — Texture budget exceeded
+
+- Cause: Embedded textures use more memory than their configured budget.
+- Fix: Use smaller textures or fewer texture maps.
+- Example: `textures_mb = 128`
+
+### E-BUDGET-005 — Share budget exceeded
+
+- Cause: The generated share file exceeds its configured size budget.
+- Fix: Lower share quality, remove assets or raise the budget deliberately.
+- Example: `share_mb = 60`
+
+## E-BUILD
+
+### E-BUILD-001 — Unsupported structure
+
+- Cause: The selected backend cannot construct this kind.
+- Fix: Choose a supported structure kind or expand the group into individual structures.
+- Example: `kind = 'group'`
+
+### E-BUILD-002 — Prefab expansion failed
+
+- Cause: Prefab arguments or dimensions could not be evaluated.
+- Fix: Check prefab declarations, numeric arguments and divisors.
+- Example: `height = 'h/0'`
+
+## E-CLI
+
+### E-CLI-001 — Destination is not empty
+
+- Cause: Scaffolding only writes into a new or empty directory.
+- Fix: Choose a new or empty --dir path, or move existing files before scaffolding.
+- Example: `vastu new minaret --dir existing-project`
+
+### E-CLI-002 — Invalid world name
+
+- Cause: The world name is not a valid single-line TOML string.
+- Fix: Supply a non-empty --name without quotes or line breaks.
+- Example: `vastu new minaret --name ''`
+
+### E-CLI-020 — Help target unavailable
+
+- Cause: The requested help target is not a command or alias.
+- Fix: Use vastu --help or vastu help to list command names and aliases.
+- Example: `vastu help build`
+
+## E-ENV
+
+### E-ENV-001 — Cannot read world
+
+- Cause: The input file is inaccessible.
+- Fix: Check --world and file permissions.
+- Example: `Missing world.toml`
+
+### E-ENV-002 — Output unavailable
+
+- Cause: The build or preview could not write an output or create workers.
+- Fix: Check permissions, free space and the requested worker count.
+- Example: `Unwritable .vastu/out`
+
+### E-ENV-REPLAY-IO — Cannot publish replay output
+
+- Cause: Replay output could not be written to the requested path.
+- Fix: Choose a writable path with free space.
+- Example: `vastu replay --out /read-only/replay.html`
+
+## E-EXPORT
+
+### E-EXPORT-001 — Invalid export
+
+- Cause: The scene cannot be encoded as the requested export.
+- Fix: Check mesh, dimensions and camera parameters.
+- Example: `Coincident camera position and target`
+
+### E-EXPORT-002 — Export too large
+
+- Cause: The GLB exceeds the format's representable size limit.
+- Fix: Split the scene into smaller exports.
+- Example: `A GLB larger than 4 GiB`
+
+### E-EXPORT-003 — Export write failed
+
+- Cause: The exporter could not write its destination.
+- Fix: Choose a writable destination with enough free space.
+- Example: `Cannot create world.glb`
+
+## E-GEOM
+
+### E-GEOM-001 — Degenerate outline
+
+- Cause: The outline encloses no area.
+- Fix: Use noncollinear points.
+- Example: `Three collinear points`
+
+### E-GEOM-002 — Intersecting outline
+
+- Cause: Non-adjacent outline edges cross or touch.
+- Fix: Remove crossing or overlapping edges.
+- Example: `A bow-tie polygon`
+
+### E-GEOM-003 — Too few geometry points
+
+- Cause: The solid needs more distinct points.
+- Fix: Add distinct points or increase subdivisions.
+- Example: `A sweep with one path point`
+
+### E-GEOM-004 — Invalid geometry parameter
+
+- Cause: The constructor needs a finite value in its supported range.
+- Fix: Check the named field and use a finite value in range.
+- Example: `height = 0`
+
+### E-GEOM-010 — Invalid geometric measurement
+
+- Cause: A requested measurement cannot be evaluated for the selected geometry.
+- Fix: Choose a measurable node and valid geometric expression.
+- Example: `area(unknown) == 2`
+
+### E-GEOM-011 — Non-watertight geometry
+
+- Cause: The selected mesh has an open, inconsistent or non-manifold boundary.
+- Fix: Close the shell and correct winding or coincident edges.
+- Example: `watertight(*)`
+
+### E-GEOM-101 — Invalid architecture
+
+- Cause: The parameters cannot describe the requested solid.
+- Fix: Check the named dimensions, face selection and placement.
+- Example: `columns = 2`
+
+### E-GEOM-HEIGHT — Missing vegetation height
+
+- Cause: Terrain coverage does not provide a height at the requested position.
+- Fix: Extend terrain coverage or move the vegetation inside it.
+- Example: `tree at [1000, 1000]`
+
+### E-GEOM-VEG — Invalid vegetation geometry
+
+- Cause: Vegetation input cannot be converted into finite geometry.
+- Fix: Use finite positions and supported vegetation parameters.
+- Example: `tree position = [nan, 0]`
+
+## E-GPU
+
+### E-GPU-001 — GPU adapter unavailable
+
+- Cause: No usable native rendering adapter was found.
+- Fix: Enable Metal, Vulkan or DX12, or use a host with a supported adapter.
+- Example: `vastu preview --camera front`
+
+### E-GPU-002 — GPU rendering failed
+
+- Cause: The adapter rejected a pipeline, limit or readback operation.
+- Fix: Check the driver and adapter limits or use a smaller preview.
+- Example: `preview exceeds adapter limits`
+
+## E-IMAGE
+
+### E-IMAGE-001 — Image mismatch
+
+- Cause: Difference exceeds the allowed limit.
+- Fix: Inspect the camera and scene changes.
+- Example: `Front view changed`
+
+### E-IMAGE-002 — Image dimensions differ
+
+- Cause: The reference and rendered images have different dimensions.
+- Fix: Render at the reference dimensions.
+- Example: `reference 800x600, render 1280x720`
+
+### E-IMAGE-003 — Invalid reference image
+
+- Cause: The image comparison could not use the supplied reference or render.
+- Fix: Supply valid, nonzero PNG references and render outputs.
+- Example: `reference.png is empty`
+
+### E-IMAGE-004 — Image read failed
+
+- Cause: An image could not be decoded for comparison.
+- Fix: Replace the reference with a readable PNG.
+- Example: `reference.png is not PNG`
+
+## E-INTERNAL
+
+### E-INTERNAL-001 — Internal error
+
+- Cause: A compiler invariant failed.
+- Fix: Report the input and compiler version.
+- Example: `Invalid node index`
+
+## E-IO
+
+### E-IO — Example I/O error
+
+- Cause: An example could not read or write a requested file.
+- Fix: Choose a writable path and check permissions.
+- Example: `output.obj cannot be written`
+
+## E-MAT
+
+### E-MAT-001 — Unknown material
+
+- Cause: No material matches the requested key.
+- Fix: Use a library key or declare a material with this ID.
+- Example: `material = 'marbel'`
+
+### E-MAT-002 — Invalid lighting
+
+- Cause: A preset, date or solar coordinate cannot be resolved.
+- Fix: Use a supported look preset or valid solar coordinates.
+- Example: `preset = 'noon'`
+
+### E-MAT-003 — Invalid sun setting
+
+- Cause: A solar coordinate, date or time is invalid.
+- Fix: Use finite coordinates within the supported solar range.
+- Example: `sun.elevation = 100`
+
+### E-MAT-004 — Material file error
+
+- Cause: A material asset could not be read.
+- Fix: Check the asset path and permissions.
+- Example: `missing material texture`
+
+### E-MAT-005 — Material image error
+
+- Cause: A material image could not be encoded or written.
+- Fix: Check write access and free space.
+- Example: `tile.png cannot be saved`
+
+### E-MAT-006 — Material tile too small
+
+- Cause: A seam check needs an image at least 2x2 pixels.
+- Fix: Supply a larger tile image.
+- Example: `tile = 1x1`
+
+### E-MAT-007 — Invalid material output path
+
+- Cause: Material generation needs one nonempty output directory.
+- Fix: Pass one nonempty output directory.
+- Example: `vastu material --out ''`
+
+### E-MAT-008 — Invalid material texture size
+
+- Cause: Procedural textures require a supported side length.
+- Fix: Choose a side length from 16 to 4096 pixels.
+- Example: `size = 8`
+
+## E-PNG
+
+### E-PNG — Cannot write PNG
+
+- Cause: PNG encoding or output failed.
+- Fix: Check the destination and available disk space.
+- Example: `preview.png cannot be written`
+
+## E-RENDER
+
+### E-RENDER-001 — Invalid render input
+
+- Cause: The renderer rejected scene data or preview parameters.
+- Fix: Correct the scene or preview parameters.
+- Example: `preview with zero width`
+
+## E-REPLAY
+
+### E-REPLAY-001 — Invalid replay input
+
+- Cause: Replay duration, camera or output arguments are invalid.
+- Fix: Use a 10 to 20 second duration, an existing camera and an output.
+- Example: `vastu replay --seconds 2`
+
+### E-REPLAY-002 — Replay opening geometry
+
+- Cause: Opening declarations do not match the replay cut events.
+- Fix: Rebuild the world and check opening declarations.
+- Example: `opening event has no cutter`
+
+### E-REPLAY-003 — Invalid event log
+
+- Cause: The replay event log is missing or malformed.
+- Fix: Rebuild to regenerate events.jsonl.
+- Example: `events.jsonl has invalid JSON`
+
+## E-SCHEMA
+
+### E-SCHEMA-001 — Invalid TOML
+
+- Cause: The file could not be parsed.
+- Fix: Check TOML syntax and value types.
+- Example: `size = [1,`
+
+### E-SCHEMA-002 — Unknown field
+
+- Cause: The field is not defined here.
+- Fix: Use the spelling shown by vastu schema.
+- Example: `widht = 2`
+
+### E-SCHEMA-003 — Unsupported units
+
+- Cause: Lengths must be in metres.
+- Fix: Convert lengths to metres and set units to 'm'.
+- Example: `units = 'ft'`
+
+### E-SCHEMA-004 — Invalid dimension
+
+- Cause: A dimension is outside its valid range.
+- Fix: Use positive finite lengths and tolerances.
+- Example: `max_radius = 0`
+
+### E-SCHEMA-005 — Invalid ID
+
+- Cause: IDs must match [a-z0-9_]+.
+- Fix: Use lowercase ASCII letters, digits and underscores.
+- Example: `id = 'North Gate'`
+
+### E-SCHEMA-006 — Duplicate ID
+
+- Cause: Nodes share one namespace.
+- Fix: Rename the later node and its references.
+- Example: `Two nodes named dome`
+
+### E-SCHEMA-007 — Unknown path
+
+- Cause: A path reference cannot be resolved.
+- Fix: Declare the path or correct its ID.
+- Example: `along = ['missing']`
+
+### E-SCHEMA-008 — Unknown structure
+
+- Cause: The named structure is absent.
+- Fix: Use an existing structure ID.
+- Example: `children = ['missing']`
+
+### E-SCHEMA-009 — Missing field
+
+- Cause: A required parameter is absent.
+- Fix: Supply the field shown by vastu schema.
+- Example: `A box without size`
+
+### E-SCHEMA-010 — Invalid value
+
+- Cause: A value has the wrong type or variant.
+- Fix: Choose a value allowed by vastu schema.
+- Example: `kind = 'cube'`
+
+### E-SCHEMA-011 — Conflicting options
+
+- Cause: Exactly one alternative is required.
+- Fix: Supply one of the listed alternatives.
+- Example: `Both along and area`
+
+### E-SCHEMA-012 — Unknown face
+
+- Cause: An opening needs a face selector.
+- Fix: Use all, cardinal, a compass side or angle(degrees).
+- Example: `face = 'up'`
+
+### E-SCHEMA-013 — Unknown camera
+
+- Cause: An image check names a missing camera.
+- Fix: Declare the camera or correct its ID.
+- Example: `cameras = ['missing']`
+
+### E-SCHEMA-014 — Too few points
+
+- Cause: A path or polygon is incomplete.
+- Fix: Use two points for a line or three for a polygon.
+- Example: `points = [[0,0]]`
+
+### E-SCHEMA-015 — Nonfinite number
+
+- Cause: Scene numbers must be finite.
+- Fix: Use a finite number.
+- Example: `z0 = nan`
+
+### E-SCHEMA-016 — Invalid argument
+
+- Cause: The command or code is unknown.
+- Fix: Check the code or run vastu --help.
+- Example: `vastu explain X`
+
+## E-SERVE
+
+### E-SERVE-IO — Local viewer I/O failure
+
+- Cause: The server or watcher could not access a local resource.
+- Fix: Check local port availability and system resources.
+- Example: `port is already in use`
+
+### E-SERVE-THREAD — Local viewer worker stopped
+
+- Cause: A server or watcher worker ended unexpectedly.
+- Fix: Restart the local viewer and inspect the preceding error.
+- Example: `viewer worker panicked`
+
+## E-SHARE
+
+### E-SHARE-SIZE — Share exceeds the size limit
+
+- Cause: The complete HTML, including inlined assets, exceeds the requested byte limit.
+- Fix: Choose lower quality, use fewer textures or raise --max-mb.
+- Example: `share is larger than --max-mb`
+
+## E-TERRAIN
+
+### E-TERRAIN — Invalid terrain
+
+- Cause: Terrain coordinates or dimensions cannot form a valid heightfield.
+- Fix: Use finite coordinates inside the terrain coverage.
+- Example: `point lies outside the heightfield`
+
+### E-TERRAIN-001 — Invalid terrain
+
+- Cause: The terrain grid, channel or pad cannot be built.
+- Fix: Use whole grid steps, positive river dimensions and valid polygons.
+- Example: `size=[10,10], resolution=3`
+
+## E-VEG
+
+### E-VEG-001 — Invalid scatter
+
+- Cause: Vegetation could not be placed.
+- Fix: Choose a supported species and check spacing and terrain coverage.
+- Example: `species = 'oak'`
+
+### E-VEG-OBJ-001 — Invalid vegetation export path
+
+- Cause: The vegetation OBJ example needs one nonempty output path.
+- Fix: Pass one nonempty OBJ output path.
+- Example: `tree_gallery with no output path`
+
+### E-VEG-OBJ-002 — Vegetation export failed
+
+- Cause: The vegetation OBJ example could not write its output.
+- Fix: Check the output directory, permissions and free space.
+- Example: `trees.obj cannot be written`
+
+## E-VIEW
+
+### E-VIEW-DOM — Viewer DOM error
+
+- Cause: The browser viewer could not update its page or event bindings.
+- Fix: Open the generated viewer in a modern browser and reload it.
+- Example: `viewer event target is missing`
+
+### E-VIEW-GPU — Browser GPU error
+
+- Cause: The browser renderer could not create or use a GPU device.
+- Fix: Check browser GPU support or try a smaller scene.
+- Example: `WebGPU device creation failed`
+
+### E-VIEW-WEB — Browser viewer unavailable
+
+- Cause: Embedded browser resources are missing or incompatible.
+- Fix: Run crates/vastu-viewer/build-web.sh and rebuild the CLI.
+- Example: `web/pkg/viewer.js is absent`
+
+## E-VSCN
+
+### E-VSCN-001 — Unsupported viewer data
+
+- Cause: Scene or patch bytes could not be encoded or decoded.
+- Fix: Regenerate data with a compatible Vastu viewer.
+- Example: `viewer receives an unknown VSCN version`
+
+### E-VSCN-002 — Invalid viewer scene
+
+- Cause: The scene contains data or references the viewer cannot render.
+- Fix: Correct the scene data or references.
+- Example: `scene references a missing mesh`
+
+### E-VSCN-003 — Unreadable viewer texture
+
+- Cause: The viewer could not load or convert a texture.
+- Fix: Supply a readable PNG or JPEG under the asset root.
+- Example: `texture.png is corrupt`
+
+## E-WATCH
+
+### E-WATCH-IO — Cannot inspect watched path
+
+- Cause: The watcher could not check a source path for changes.
+- Fix: Check file permissions and parent directories.
+- Example: `world.toml cannot be stat'ed`
+
+### E-WATCH-PATH — Watch list is empty
+
+- Cause: The watcher received no source paths.
+- Fix: Provide a world file with --world.
+- Example: `watch with no world file`
+
+## W-BOOL
+
+### W-BOOL-000 — Openings pending
+
+- Cause: The current backend records openings without changing the mesh.
+- Fix: Install a boolean backend to cut openings.
+- Example: `openings = [{kind='rect', ...}]`
+
+### W-BOOL-001 — Cutter removes nothing
+
+- Cause: The cutter misses the wall.
+- Fix: Move the cutter through the wall face.
+- Example: `Opening outside a wall`
+
+## W-BUILD
+
+### W-BUILD-001 — Unapplied modifiers
+
+- Cause: The selected backend cannot apply the requested modifiers.
+- Fix: Remove unsupported decoration or model it as separate geometry.
+- Example: `mirror=['x']`
+
+## W-CACHE
+
+### W-CACHE-001 — Unusable cache entry
+
+- Cause: A cache entry failed validation or could not be saved.
+- Fix: Rebuild with a writable cache directory.
+- Example: `A truncated .bin file`
+
+## W-EXPORT
+
+### W-EXPORT-001 — Texture skipped
+
+- Cause: The exporter could not embed the specified texture.
+- Fix: Supply a readable PNG or JPEG under the asset root.
+- Example: `Missing brick.png`
+
+## W-FLOAT
+
+### W-FLOAT-001 — Floating node
+
+- Cause: The base misses the terrain.
+- Fix: Align the base with ground level.
+- Example: `Gap below a tower`
+
+## W-GEOM
+
+### W-GEOM-001 — Thin wall
+
+- Cause: The wall may collapse during cutting.
+- Fix: Increase wall thickness.
+- Example: `1 µm wall`
+
+## W-MAT
+
+### W-MAT-001 — Material texture unavailable
+
+- Cause: A material texture is missing and the factor fallback is used.
+- Fix: Install the map under the library root to enable it.
+- Example: `white_marble/basecolor.png missing`
+
+## W-REPLAY
+
+### W-REPLAY-001 — Unknown event node
+
+- Cause: The event log names a node absent from the current scene.
+- Fix: Rebuild from the current world so the event log matches the scene.
+- Example: `event node = old_tower`
+
+### W-REPLAY-002 — Missing mesh milestone
+
+- Cause: The replay has no mesh milestone for a visible node.
+- Fix: Rebuild the full world to record milestones.
+- Example: `node has no mesh event`
+
+### W-REPLAY-003 — Missing cutter geometry
+
+- Cause: A replay cut event has no corresponding cutter geometry.
+- Fix: Restore opening declarations and rebuild the scene.
+- Example: `cut event without cutter`
+
+### W-REPLAY-004 — Scatter count mismatch
+
+- Cause: Replay scatter events and placements have different counts.
+- Fix: Rebuild the world to synchronize scatter events and placements.
+- Example: `event count = 10, placement count = 9`
+
+## W-SERVE
+
+### W-SERVE-CLIENT — Viewer client disconnected
+
+- Cause: A loopback viewer client disconnected while the server was sending an update.
+- Fix: Reload the viewer if it does not reconnect automatically.
+- Example: `browser tab closed during reload`
+
+## W-TEXTURE
+
+### W-TEXTURE — Texture fallback
+
+- Cause: A texture could not be loaded and material factors are used.
+- Fix: Supply a readable PNG or JPEG in the asset library.
+- Example: `Missing brick.png`
+
+## W-VIEW
+
+### W-VIEW-OPEN — Could not open browser
+
+- Cause: The system browser launcher was unavailable or failed.
+- Fix: Open the reported URL manually.
+- Example: `vastu view --open`
+
+### W-VIEW-WEBGL — WebGPU fallback
+
+- Cause: The browser renderer is retrying with WebGL2.
+- Fix: Update the browser or use a device with WebGPU support.
+- Example: `WebGPU initialization failed`
+

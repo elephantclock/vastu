@@ -6,7 +6,7 @@ use serde::{Deserialize, Deserializer, Serialize};
 use serde_json::Number;
 use vastu_mesh::Scene;
 
-use crate::{Assert, Error, ImageCheck, Measurement, Result, measure};
+use crate::{Assert, Error, ImageCheck, Measurement, MeasurementScope, Result, geometry};
 
 /// Optional bounds targets in metres. Each specified axis gets a separate result.
 #[derive(Debug, Default, Deserialize)]
@@ -124,6 +124,15 @@ pub struct CheckReport {
     pub checks: Vec<CheckResult>,
 }
 
+/// Exact scene-node scope of the solid-parts topology check.
+#[derive(Debug, Default, Serialize)]
+pub struct WatertightCoverage {
+    /// Scene nodes inspected, in ID order.
+    pub covered: Vec<String>,
+    /// Scene nodes intentionally omitted, keyed by ID with the reason.
+    pub excluded: BTreeMap<String, String>,
+}
+
 /// One check outcome. Optional fields are omitted from JSON when inapplicable.
 #[derive(Debug, Default, Serialize)]
 pub struct CheckResult {
@@ -157,6 +166,12 @@ pub struct CheckResult {
     /// Failure details and corrective action.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub message: Option<String>,
+    /// The hosts of a measured opening.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub hosts: Vec<String>,
+    /// Topology check scope when checking the solid parts.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub coverage: Option<WatertightCoverage>,
 }
 
 impl CheckResult {
@@ -188,6 +203,7 @@ impl CheckResult {
 // Only inspect requested selectors. Repeated assertions share the same measurements.
 pub(crate) struct Measurements<'a> {
     scene: &'a Scene,
+    scope: &'a MeasurementScope<'a>,
     cache: BTreeMap<String, Measurement>,
 }
 
@@ -196,7 +212,7 @@ impl Measurements<'_> {
         if let Some(found) = self.cache.get(id) {
             return Ok(found.clone());
         }
-        let measured = measure(self.scene, id)?;
+        let measured = self.scope.measure(self.scene, id)?;
         self.cache.insert(id.into(), measured.clone());
         Ok(measured)
     }
@@ -217,6 +233,7 @@ impl BoundsCheck {
         let mut check = |field: &str, target: Option<f64>, actual: f64| {
             let Some(target) = target else { return };
             let mut row = CheckResult::new("bounds", format!("{}.{field}", self.id));
+            row.hosts.clone_from(&measured.hosts);
             let difference = (actual - target).abs();
             if !target.is_finite() || !self.tol.is_finite() || self.tol < 0.0 {
                 row.fail(
@@ -329,9 +346,20 @@ impl BudgetCheck {
 /// Run every check, sorting bounds by node id and preserving assertion and camera order.
 /// Invalid scene references and image read errors become failures in the report.
 pub fn run_checks(scene: &Scene, spec: &ChecksSpec, usage: &BudgetActuals) -> CheckReport {
+    run_checks_with_scope(scene, spec, usage, &MeasurementScope::default())
+}
+
+/// Run checks using build provenance for logical assemblies and named openings.
+pub fn run_checks_with_scope(
+    scene: &Scene,
+    spec: &ChecksSpec,
+    usage: &BudgetActuals,
+    scope: &MeasurementScope<'_>,
+) -> CheckReport {
     let mut checks = Vec::new();
     let mut measurements = Measurements {
         scene,
+        scope,
         cache: BTreeMap::new(),
     };
     let mut bounds: Vec<_> = spec.bounds.iter().collect();
@@ -353,4 +381,35 @@ pub fn run_checks(scene: &Scene, spec: &ChecksSpec, usage: &BudgetActuals) -> Ch
         skipped: 0,
     };
     CheckReport { summary, checks }
+}
+
+/// Check the topology of every scene solid and report the exact exclusions.
+/// Use the build's exclusion map to omit open terrain, river and foliage surfaces.
+pub fn check_watertight_parts(scene: &Scene, exclusions: &BTreeMap<String, String>) -> CheckResult {
+    let mut row = CheckResult::new("watertight", "parts");
+    let mut coverage = WatertightCoverage::default();
+    let mut nodes = Vec::new();
+    for node in &scene.nodes {
+        if let Some(reason) = exclusions.get(&node.id) {
+            coverage.excluded.insert(node.id.clone(), reason.clone());
+        } else {
+            nodes.push(node);
+        }
+    }
+    nodes.sort_by_key(|n| &n.id);
+    coverage.covered = nodes.iter().map(|n| n.id.clone()).collect();
+    match geometry::aggregate(scene, "*", nodes.into_iter()) {
+        Ok(measured) => {
+            if let Some(problem) = measured.first_defect {
+                row.fail(
+                    "E-GEOM-010",
+                    Some("*"),
+                    format!("{problem}. Repair mesh edges and faces."),
+                );
+            }
+        }
+        Err(error) => row.error(error, Some("*")),
+    }
+    row.coverage = Some(coverage);
+    row
 }

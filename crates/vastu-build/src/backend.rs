@@ -233,3 +233,27 @@ impl StructureBackend for GeometryBackend {
         })
     }
 }
+
+pub(crate) fn transform_output(output: &mut NodeOutput, transform: &Transform) {
+    if *transform == Transform::IDENTITY {
+        return;
+    }
+    output.mesh.transform(transform);
+    for (_, cutter) in &mut output.cutters {
+        cutter.transform(transform);
+    }
+    if let Some(assembly) = &mut output.assembly {
+        transform_assembly(assembly, transform);
+    }
+}
+
+pub(crate) fn transform_assembly(assembly: &mut vastu_arch::Built, transform: &Transform) {
+    if *transform != Transform::IDENTITY {
+        for part in &mut assembly.parts {
+            part.mesh.transform(transform);
+        }
+        for cutter in &mut assembly.cutters {
+            cutter.transform(transform);
+        }
+    }
+}

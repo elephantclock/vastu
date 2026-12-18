@@ -192,7 +192,7 @@ fn corrupt_cache_is_replaced_and_opening_warning_replays_once() {
         );
         assert_eq!(count("W-CACHE-001"), usize::from(step == 1 || step == 2));
         assert!(
-            out.events
+            !out.events
                 .iter()
                 .any(|e| matches!(e.kind, EventKind::CutApplied { .. }))
         );
@@ -222,10 +222,9 @@ material='white_marbel'
     assert!(!out.report.ok);
     assert_eq!(out.scene.nodes[0].id, "part");
     let ds = &out.report.diagnostics;
-    assert_eq!(ds[0].code, "E-BUILD-001");
-    assert!(ds[0].message.contains("kind 'group'"));
-    assert_eq!(ds[1].code, "E-MAT-001");
-    assert!(ds[1].message.contains("did you mean 'white_marble'"));
+    assert_eq!(ds.len(), 1);
+    assert_eq!(ds[0].code, "E-MAT-001");
+    assert!(ds[0].message.contains("did you mean 'white_marble'"));
     assert!(ds.iter().all(|d| d.fix.is_some() && d.source.is_some()));
     let mut options = opts(1);
     options.only = Some("part".into());
@@ -379,7 +378,6 @@ fn malformed_geometry_and_landscapes_report_errors_without_dropping_valid_nodes(
     let text = r#"
 world.name = "invalid"
 terrain = {size=[10,10], resolution=3}
-look = {date="2026-03-21",time="17:30"}
 structure = [
   {id="good",kind="box",size=[1,2,3]},
   {id="cross",kind="prism",outline=[[0,0],[2,2],[2,0],[0,2]],direction=[0,0,1],depth=1},
@@ -395,7 +393,6 @@ camera = [{id="eye",position=[0,0,0],target=[0,0,0]}]
     for (node, code) in [
         ("cross", "E-GEOM-002"),
         ("lathe", "E-GEOM-004"),
-        ("look", "E-MAT-002"),
         ("terrain", "E-TERRAIN-001"),
         ("species:unknown", "E-VEG-001"),
         ("eye", "E-EXPORT-001"),
@@ -535,5 +532,327 @@ structure=[
     for d in &out.report.diagnostics[1..] {
         assert_eq!(d.code, "E-GEOM-101");
         assert!(d.fix.is_some() && d.source.is_some());
+    }
+}
+
+#[test]
+fn caravanserai_partitions_follow_the_rotated_prefab_frame() {
+    let w = World::new("prefab-frame");
+    let text = r#"
+world.name = "East rooms"
+prefab = [{id="rooms", params=["pitch"], structures=[
+    {id="division", kind="box", size=[0.42,4.5,4.6], position=[-12.5,2.65,0],
+     array={count=6, spacing="pitch", frame="local"}}
+]}]
+structure = [
+    {id="east", use="rooms", params={pitch=5}, position=[18.4,0,0], rotation=-90},
+    {id="court", kind="box", size=[48,48,0.2], position=[0,0,-0.2]},
+]
+"#;
+    let local = w.build(text);
+    success(&local);
+    let enclosure = local.scene.meshes["court"].bounds();
+    let mut combined = vastu_mesh::Aabb::EMPTY;
+    let copies = &local.measurement_targets["east"];
+    assert_eq!(
+        copies,
+        &[
+            "east", "east_a1", "east_a2", "east_a3", "east_a4", "east_a5"
+        ]
+    );
+    for (i, id) in copies.iter().enumerate() {
+        let b = local.scene.meshes[id].bounds();
+        assert!((b.min[0].midpoint(b.max[0]) - 21.05).abs() < 1e-12);
+        assert!((b.min[1].midpoint(b.max[1]) - (12.5 - 5. * i as f64)).abs() < 1e-12);
+        combined = combined.union(&b);
+    }
+    assert!(combined.max[0] <= enclosure.max[0] && combined.min[0] >= enclosure.min[0]);
+
+    let default = w.build(&text.replace(", frame=\"local\"", ""));
+    let world = w.build(&text.replace("frame=\"local\"", "frame=\"world\""));
+    success(&default);
+    success(&world);
+    assert_eq!(default.report.output_hash, world.report.output_hash);
+    let last = world.scene.meshes["east_a5"].bounds();
+    assert!((last.min[0].midpoint(last.max[0]) - 46.05).abs() < 1e-12);
+
+    let mirror = w.build(&text.replace(
+        "array={count=6, spacing=\"pitch\", frame=\"local\"}",
+        "mirror=[\"y\"]",
+    ));
+    success(&mirror);
+    let reflected = mirror.scene.meshes["east_my"].bounds();
+    assert!((reflected.min[0].midpoint(reflected.max[0]) - 15.75).abs() < 1e-12);
+}
+
+#[test]
+fn opening_dimensions_come_from_the_cut_and_are_cached() {
+    let w = World::new("opening");
+    let input = r#"
+world.name = "Portal"
+structure = [{id="gate", kind="box", size=[9,3,8], rotation=-90,
+    openings=[{id="passage", kind="rect", face="south", width=7, z0=-2, spring=5,
+               depth=[-4,6], frame_steps=[{width=8, depth=0.5}]}]}]
+"#;
+    let cold = w.build(input);
+    success(&cold);
+    let warm = w.build(input);
+    success(&warm);
+    assert_eq!(warm.openings, cold.openings);
+    assert_eq!(cold.openings.len(), 2);
+    let primary = &cold.openings[0];
+    assert_eq!(primary.id, "gate/openings/passage/south");
+    assert_eq!(primary.host, "gate");
+    assert!((primary.bounds.size()[0] - 3.).abs() < 1e-10);
+    assert!((primary.bounds.size()[1] - 7.).abs() < 1e-10);
+    assert!((primary.clear_width - 7.).abs() < 1e-10);
+    assert_eq!(primary.clear_height, 5.);
+    assert_eq!(primary.bounds.min[2], 0.);
+    assert_eq!(cold.openings[1].id, "gate/openings/passage/south/step1");
+    assert!((cold.openings[1].bounds.size()[0] - 0.5).abs() < 1e-10);
+}
+
+#[test]
+fn a_group_composes_transform_with_prefab_children() {
+    let w = World::new("groups");
+    let input = r#"
+world.name = "Grouped prefab"
+prefab = [{id="step", params=[], structures=[
+    {id="assembly", kind="group", children=["block"], transform={position=[2,0,1]}},
+    {id="block", kind="box", size=[2,4,1], position=[1,0,0]},
+]}]
+structure = [
+    {id="building", kind="group", position=[3,0,0], children=["floor"], material="red_sandstone",
+     transform={position=[7,0,0], rotation=90, scale=[2,1,3]}},
+    {id="floor", use="step", position=[4,0,0]},
+    {id="outside", kind="box", size=[1,1,1]},
+]
+"#;
+    let graph = w.graph(input);
+    let out = build(
+        &graph,
+        BuildOptions {
+            only: Some("building".into()),
+            ..opts(2)
+        },
+    );
+    success(&out);
+    assert_eq!(out.measurement_targets["building"], ["floor_block"]);
+    assert_eq!(out.measurement_targets["floor_assembly"], ["floor_block"]);
+    assert_eq!(out.scene.nodes.len(), 1);
+    assert_eq!(
+        out.scene.meshes["floor_block"].material_slots,
+        ["red_sandstone"]
+    );
+    let b = out.scene.meshes["floor_block"].bounds();
+    for (actual, expected) in b
+        .min
+        .into_iter()
+        .zip([8., 12., 3.])
+        .chain(b.max.into_iter().zip([12., 16., 6.]))
+    {
+        assert!((actual - expected).abs() < 1e-12, "{b:?}");
+    }
+}
+
+#[test]
+fn invalid_look_has_the_same_code_in_schema_and_build() {
+    let w = World::new("look-agreement");
+    for (look, typed, code) in [
+        (
+            r#"preset="dusk",sun="midday""#,
+            serde_json::json!({"preset":"dusk","sun":"midday"}),
+            "E-SCHEMA-011",
+        ),
+        (
+            "azimuth=90",
+            serde_json::json!({"azimuth":90}),
+            "E-SCHEMA-011",
+        ),
+        (
+            "azimuth=90,elevation=91",
+            serde_json::json!({"azimuth":90,"elevation":91}),
+            "E-MAT-002",
+        ),
+        (
+            r#"date="2026-03-21",time="17:30""#,
+            serde_json::json!({"date":"2026-03-21","time":"17:30"}),
+            "E-MAT-002",
+        ),
+        (
+            r#"preset="noon""#,
+            serde_json::json!({"preset":"noon"}),
+            "E-MAT-002",
+        ),
+        ("exposure=0", serde_json::json!({"exposure":0}), "E-MAT-002"),
+    ] {
+        let text = format!("world.name='w'\nlook={{{look}}}");
+        let vastu_schema::ValidationError::Invalid(diagnostics) =
+            validate("world.toml", &text).unwrap_err();
+        assert_eq!(diagnostics[0].code, code);
+        let unchecked: vastu_schema::SceneModel = serde_json::from_value(serde_json::json!({
+            "world":{"name":"w"}, "look":typed
+        }))
+        .unwrap();
+        let out = build(plan(unchecked, &w.0), opts(1));
+        assert!(!out.report.ok);
+        assert_eq!(out.report.diagnostics[0].code, code);
+    }
+}
+
+#[test]
+fn baoli_terrain_exclusion_leaves_the_pool_visible_from_above() {
+    let w = World::new("baoli");
+    let input = r#"
+world.name = "Baoli"
+terrain = {size=[20,20], resolution=5, exclude=[{polygon=[[-3,-3],[3,-3],[3,3],[-3,3]]}]}
+structure = [{id="pool", kind="box", size=[4,4,0.2], position=[0,0,-4], material="water"}]
+"#;
+    let out = w.build(input);
+    success(&out);
+    let land = &out.scene.meshes["terrain"];
+    let pool = &out.scene.meshes["pool"];
+    assert_eq!(land.bounds().size(), [20., 20., 0.]);
+    assert_eq!(pool.bounds().size()[..2], [4., 4.]);
+    assert_eq!(pool.bounds().max[2], -3.8);
+    let xy = |p: [f64; 3]| glam::DVec3::from(p).truncate();
+    let mut area = 0.;
+    for tri in land.indices.as_chunks::<3>().0 {
+        let [a, b, c] = tri.map(|i| xy(land.positions[i as usize]));
+        area += (b - a).perp_dot(c - a) / 2.;
+        for x in -2..=2 {
+            for y in -2..=2 {
+                let p = glam::DVec2::new(f64::from(x), f64::from(y));
+                assert!(
+                    [(a, b), (b, c), (c, a)]
+                        .into_iter()
+                        .any(|(u, v)| (v - u).perp_dot(p - u) < 0.)
+                );
+            }
+        }
+    }
+    assert!((area - (400. - 36.)).abs() < 1e-9, "{area}");
+    assert!(out.watertight_exclusions["terrain"].contains("heightfield"));
+    assert!(!out.watertight_exclusions.contains_key("pool"));
+}
+
+#[test]
+fn lahori_gate_octagonal_tower_keeps_taper_balcony_and_cap() {
+    let w = World::new("octagonal");
+    let input = r#"
+world.name = "Octagonal tower"
+prefab = [{id="cap", params=[], structures=[
+    {kind="kiosk", columns=4, radius=1, height=2, dome="onion", dome_height=1}
+]}]
+structure = [{id="shaft", kind="tower", sides=8, base_radius=5, top_radius=4,
+              height=21, balconies=[15], cap={use="cap"}}]
+"#;
+    let out = w.build(input);
+    success(&out);
+    let shaft = &out.scene.meshes["shaft"];
+    for (height, radius) in [(0., 5.), (21., 4.)] {
+        let mut ring: Vec<_> = shaft
+            .positions
+            .iter()
+            .filter(|p| p[2] == height && p[0].hypot(p[1]) > 0.)
+            .map(|p| (p[0].to_bits(), p[1].to_bits()))
+            .collect();
+        ring.sort_unstable();
+        ring.dedup();
+        assert_eq!(ring.len(), 8);
+        assert!(
+            ring.iter()
+                .all(|&(x, y)| (f64::from_bits(x).hypot(f64::from_bits(y)) - radius).abs() < 1e-12)
+        );
+    }
+    assert_eq!(
+        out.scene.meshes["shaft/balcony/1/parapet"].bounds().max[2],
+        15.
+    );
+    assert_eq!(out.scene.meshes["shaft/cap/dome"].bounds().max[2], 24.);
+    assert!(out.scene.meshes.values().all(vastu_geom::is_watertight));
+    assert!(validate("world.toml", &input.replace("sides=8", "sides=2")).is_err());
+}
+
+#[test]
+fn published_structure_kinds_and_alternatives_build() {
+    let w = World::new("schema-coverage");
+    let prefix = r#"
+world = {name="Schema coverage", origin={lat=20,lon=77}}
+path = [{id="route", points=[[0,0],[6,0]]}]
+prefab = [{id="sample", params=["w"], structures=[
+    {kind="box", size=["w",2,3], array={count=2,spacing="w",frame="local",direction=[0,1,0]}}
+]}]
+"#;
+    let samples: std::collections::BTreeMap<_, &[_]> = [
+        ("box", &[
+            r#"structure=[{id="part",kind="box",size=[20,3,9],
+              openings=[
+                {kind="rect",face="south",offsets=[-7],width=2,z0=-0.1,spring=3,depth=[-0.2,4]},
+                {kind="round_arch",face="south",width=2,z0=-0.1,spring=3,depth=[-0.2,4]},
+                {kind="pointed_arch",face="south",offsets=[7],width=2,z0=-0.1,spring=3,depth=[-0.2,4],
+                 frame_steps=[{width=2.5,depth=0.2}]}]}]"#,
+        ][..]),
+        ("prism", &[r#"structure=[{id="part",kind="prism",outline=[[0,0],[4,0],[4,3],[2,1],[0,3]],
+                                   direction=[0,1,1],depth=3}]"#]),
+        ("lathe", &[
+            r#"structure=[{id="part",kind="lathe",profile=[[1,0],[2,1],[0,4]],segments=12,base=[4,0,1]}]"#,
+            r#"structure=[{id="part",kind="lathe",profile="cone",height=4,max_radius=2}]"#,
+        ]),
+        ("octagon_hall", &[r#"structure=[{id="part",kind="octagon_hall",half_width=5,chamfer=2,
+                                          z0=0,height=8,pishtaq={faces="north",width=4,height=8,projection=0.5}}]"#]),
+        ("wall", &[
+            r#"structure=[{id="part",kind="wall",path="route",height=4,thickness=2}]"#,
+            r#"structure=[{id="part",kind="wall",points=[[0,0],[6,0]],height=4,thickness=2,
+                           crenellation={merlon_width=1,gap=0.5,height=0.5}}]"#,
+        ]),
+        ("stairs", &[r#"structure=[{id="part",kind="stairs",width=4,rise=0.25,run=0.4,count=4,
+                                     position=[3,0,1],rotation=90,mirror=["x","y","z"],mirror_frame="world",
+                                     array={count=2,angle=90,frame="local"}}]"#]),
+        ("sweep", &[
+            r#"structure=[{id="part",kind="sweep",path="route",profile=[[-0.2,-0.2],[0.2,-0.2],[0.2,0.2],[-0.2,0.2]]}]"#,
+            r#"structure=[{id="part",kind="sweep",points3=[[0,0,0],[4,0,0],[4,4,0],[0,4,0]],closed=true,
+                           profile=[[-0.2,-0.2],[0.2,-0.2],[0.2,0.2],[-0.2,0.2]]}]"#,
+        ]),
+        ("tower", &[
+            r#"structure=[{id="part",kind="tower",base_radius=4,top_radius=3,height=12}]"#,
+            r#"structure=[{id="part",kind="tower",base_radius=4,top_radius=3,height=12,
+                           sides=8,balconies=[4,8],cap={use="cap",s=0.8}},
+                          {id="cap",kind="kiosk",columns=4,radius=2,dome="bell"}]"#,
+        ]),
+        ("kiosk", &[r#"structure=[{id="part",kind="kiosk",columns=5,radius=2,height=3,dome="bulb",
+                                   dome_height=2.5,finial="gold"}]"#]),
+        ("group", &[r#"structure=[{id="container",kind="group",children=["part"],transform={rotation=90}},
+                                   {id="part",kind="box",size=[1,2,3]}]"#]),
+        ("use", &[r#"structure=[{id="part",use="sample",params={w=2}}]"#]),
+    ].into_iter().collect();
+    let published = vastu_schema::schema();
+    let variants = published.as_value()["$defs"]["Structure"]["oneOf"]
+        .as_array()
+        .unwrap();
+    assert_eq!(variants.len(), samples.len());
+    for variant in variants {
+        let kind = variant["properties"]["kind"]["const"].as_str().unwrap();
+        for sample in samples[kind] {
+            let output = w.build(&format!("{prefix}\n{sample}"));
+            success(&output);
+            assert!(
+                output.report.diagnostics.is_empty(),
+                "{kind}: {:?}",
+                output.report.diagnostics
+            );
+            assert!(output.scene.triangle_count() > 0, "{kind}");
+        }
+    }
+    for look in [
+        "{exposure=1}",
+        "{preset='dusk'}",
+        "{sun='overcast'}",
+        "{sun={azimuth=90,elevation=30}}",
+        "{sun_azimuth=90,sun_elevation=30}",
+        "{azimuth=90,elevation=30}",
+        "{date='2024-02-29',time='15:00',utc_offset_hours=5.5,preset='midday'}",
+    ] {
+        success(&w.build(&format!("{prefix}\nlook={look}")));
     }
 }

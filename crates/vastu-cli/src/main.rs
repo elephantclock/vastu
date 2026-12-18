@@ -7,7 +7,7 @@ mod replay;
 mod viewer;
 mod watch;
 
-use clap::{Parser, Subcommand};
+use clap::{CommandFactory, Parser, Subcommand};
 use serde_json::json;
 use std::{
     fs,
@@ -23,7 +23,9 @@ use vastu_schema::ValidationError;
 #[command(
     name = "vastu",
     version,
-    about = "Agent-native world compiler (pre-alpha)"
+    about = "Agent-native world compiler (pre-alpha)",
+    after_help = "Example: vastu new minaret --dir ./my-world",
+    disable_help_subcommand = true
 )]
 struct Cli {
     /// Emit a single JSON report even on a terminal.
@@ -36,6 +38,10 @@ struct Cli {
 #[derive(Subcommand)]
 enum Command {
     /// Scaffold a starter world from an embedded template.
+    #[command(
+        alias = "init",
+        after_help = "Example: vastu new minaret --dir ./my-world"
+    )]
     New {
         /// Template name, or omit it with --list.
         template: Option<String>,
@@ -50,15 +56,25 @@ enum Command {
         list: bool,
     },
     /// Report the environment: version, OS, CPU threads.
+    #[command(alias = "env", after_help = "Example: vastu doctor --json")]
     Doctor,
     /// Print the JSON Schema for world.toml.
+    #[command(alias = "json-schema", after_help = "Example: vastu schema --json")]
     Schema,
     /// Check the world without building geometry.
+    #[command(
+        alias = "check-input",
+        after_help = "Example: vastu validate --world world.toml"
+    )]
     Validate {
         #[arg(long, default_value = "world.toml")]
         world: String,
     },
     /// Compile the world, write the scene manifest, replay log and GLB.
+    #[command(
+        alias = "compile",
+        after_help = "Example: vastu build --jobs 4 --profile"
+    )]
     Build {
         #[arg(long, default_value = "world.toml")]
         world: String,
@@ -73,6 +89,10 @@ enum Command {
         profile: bool,
     },
     /// Build from cache and export the scene as a self-contained GLB.
+    #[command(
+        alias = "pack",
+        after_help = "Example: vastu export --format glb --out world.glb"
+    )]
     Export {
         #[arg(long, default_value = "world.toml")]
         world: String,
@@ -83,6 +103,10 @@ enum Command {
         out: PathBuf,
     },
     /// Verify dimensions, solid topology, budgets and additional assertions.
+    #[command(
+        alias = "verify",
+        after_help = "Example: vastu check --assert 'top(dome) == 64'"
+    )]
     Check {
         #[arg(long, default_value = "world.toml")]
         world: String,
@@ -91,6 +115,7 @@ enum Command {
         assertions: Vec<String>,
     },
     /// Measure a node or the distance between two nodes or [x,y,z] points.
+    #[command(alias = "inspect", after_help = "Example: vastu measure dome")]
     Measure {
         #[arg(long, default_value = "world.toml")]
         world: String,
@@ -98,6 +123,10 @@ enum Command {
         b: Option<String>,
     },
     /// Render a named camera or every camera to PNG.
+    #[command(
+        alias = "render",
+        after_help = "Example: vastu preview --camera front --size 1280x720"
+    )]
     Preview {
         #[arg(long, default_value = "world.toml")]
         world: String,
@@ -105,10 +134,13 @@ enum Command {
         options: preview::Options,
     },
     /// Start the local viewer.
+    #[command(alias = "serve", after_help = "Example: vastu view --open --port 8080")]
     View(ViewOptions),
     /// Start the viewer and rebuild on changes.
+    #[command(alias = "dev", after_help = "Example: vastu watch --port 8080")]
     Watch(ViewOptions),
     /// Write a self-contained HTML viewer.
+    #[command(alias = "bundle", after_help = "Example: vastu share --out world.html")]
     Share {
         #[arg(long, default_value = "world.toml")]
         world: String,
@@ -122,9 +154,26 @@ enum Command {
         quality: viewer::Quality,
     },
     /// Turn the build events into an offline timelapse or PNG frame sequence.
+    #[command(
+        alias = "timelapse",
+        after_help = "Example: vastu replay --out replay.html"
+    )]
     Replay(replay::Options),
     /// Look up a diagnostic and how to fix it.
-    Explain { code: String },
+    #[command(alias = "why", after_help = "Example: vastu explain E-SCHEMA-004")]
+    Explain {
+        /// Diagnostic code to explain. Use --list to enumerate every code.
+        code: Option<String>,
+        /// List all diagnostic codes grouped by family.
+        #[arg(long, conflicts_with = "code")]
+        list: bool,
+    },
+    /// Show the top-level or command-specific help.
+    #[command(alias = "h", after_help = "Example: vastu help build")]
+    Help {
+        /// Command whose help should be shown.
+        command: Option<String>,
+    },
 }
 
 #[derive(clap::Args)]
@@ -152,6 +201,9 @@ fn doctor() -> serde_json::Value {
 }
 
 fn run(command: Command) -> Report {
+    // Keep module-local registries linked for callers that use those modules directly;
+    // the user-facing explain index is the complete core registry below.
+    let _ = (new::CODES, viewer::CODES, replay::CODES);
     match command {
         Command::New {
             template,
@@ -161,16 +213,40 @@ fn run(command: Command) -> Report {
         } => new::run(template.as_deref(), dir.as_deref(), name.as_deref(), list),
         Command::Doctor => Report::new("doctor", doctor(), vec![]),
         Command::Schema => Report::new("schema", json!({"schema":vastu_schema::schema()}), vec![]),
-        Command::Explain { code } => match core::CODES
-            .iter()
-            .chain(vastu_build::CODES)
-            .chain(new::CODES)
-            .chain(viewer::CODES)
-            .chain(replay::CODES)
-            .find(|c| c.code == code)
-        {
-            Some(entry) => Report::new("explain", json!(entry), vec![]),
-            None => usage("explain", format!("unknown code '{code}'")),
+        Command::Explain { code, list } => {
+            if list {
+                let mut families = std::collections::BTreeMap::<String, Vec<core::Code>>::new();
+                for entry in core::CODES {
+                    families
+                        .entry(family(entry.code).to_owned())
+                        .or_default()
+                        .push(*entry);
+                }
+                for entries in families.values_mut() {
+                    entries.sort_by_key(|entry| entry.code);
+                }
+                Report::new("explain", json!({"families": families}), vec![])
+            } else {
+                match code {
+                    Some(code) => match core::CODES.iter().find(|c| c.code == code) {
+                        Some(entry) => Report::new("explain", json!(entry), vec![]),
+                        None => usage("explain", format!("unknown code '{code}'")),
+                    },
+                    None => usage("explain", "supply a code or use --list".into()),
+                }
+            }
+        }
+        Command::Help { command } => match command_help(command.as_deref()) {
+            Ok(help) => Report::new(
+                "help",
+                json!({"target": command.unwrap_or_else(|| "vastu".into()), "help": help}),
+                vec![],
+            ),
+            Err(message) => Report::new(
+                "help",
+                json!({}),
+                vec![core::CLI_HELP.diagnostic("<argv>", "", None, message)],
+            ),
         },
         Command::Check { world, assertions } => {
             with_scene("check", &world, |scene| inspect::check(scene, assertions))
@@ -342,8 +418,32 @@ fn usage(command: &str, message: String) -> Report {
     Report::new(command, json!({}), vec![d])
 }
 
+fn family(code: &str) -> &str {
+    code.split('-')
+        .next()
+        .zip(code.split('-').nth(1))
+        .map_or(code, |(severity, area)| {
+            // The returned slice is taken from `code`, so this is allocation-free and stable.
+            &code[..severity.len() + 1 + area.len()]
+        })
+}
+
+fn command_help(name: Option<&str>) -> Result<String, String> {
+    let mut root = Cli::command();
+    let Some(name) = name else {
+        return Ok(root.render_help().to_string());
+    };
+    root.find_subcommand(name)
+        .map(|command| command.clone().render_help().to_string())
+        .ok_or_else(|| format!("unknown command '{name}', run vastu --help"))
+}
+
 fn human(doc: &Report) {
-    if doc.command == "schema" {
+    if doc.command == "help" {
+        if let Some(help) = doc.payload["help"].as_str() {
+            print!("{help}");
+        }
+    } else if doc.command == "schema" {
         println!("{:#}", doc.payload["schema"]);
     } else if doc.ok || doc.command == "check" {
         println!("{} {}", doc.command, if doc.ok { "OK" } else { "FAILED" });

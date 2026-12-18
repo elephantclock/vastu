@@ -80,15 +80,26 @@ impl Prefab {
                 "provide at least one structure".into(),
             ));
         }
-        for item in &self.structures {
+        let mut structures = Vec::new();
+        for (i, item) in self.structures.iter().enumerate() {
             let mut v = json!(item);
             v.as_object_mut()
                 .ok_or_else(|| PrefabError::Structure("expected a table".into()))?
                 .entry("id")
-                .or_insert(json!("template"));
+                .or_insert(json!(format!("template_{i}")));
             replace_numbers(&mut v, "", &|_| Ok(1.0))?;
-            decode(v)?;
+            structures.push(decode(v)?);
         }
+        let mut ids = BTreeSet::new();
+        for part in &structures {
+            if !ids.insert(part.id()) {
+                return Err(PrefabError::Structure(format!(
+                    "duplicate child ID '{}'",
+                    part.id()
+                )));
+            }
+        }
+        super::group_parents(&structures).map_err(|e| PrefabError::Structure(e.to_string()))?;
         Ok(())
     }
 
@@ -103,23 +114,53 @@ impl Prefab {
                 self.id, self.params
             )));
         }
+        let name = |i: usize, id: Option<&str>| {
+            if self.structures.len() == 1 {
+                instance.id.clone()
+            } else {
+                let suffix = i.to_string();
+                format!("{}_{}", instance.id, id.unwrap_or(&suffix))
+            }
+        };
+        let names: BTreeMap<_, _> = self
+            .structures
+            .iter()
+            .enumerate()
+            .filter_map(|(i, body)| {
+                let id = body.get("id")?.as_str()?;
+                Some((id, name(i, Some(id))))
+            })
+            .collect();
+        let grouped: BTreeSet<_> = self
+            .structures
+            .iter()
+            .filter_map(|body| body.get("children")?.as_array())
+            .flatten()
+            .filter_map(Value::as_str)
+            .collect();
         self.structures
             .iter()
             .enumerate()
             .map(|(i, body)| {
                 let mut v = json!(body);
                 replace_numbers(&mut v, "", &|s| Parser::evaluate(s, &instance.params))?;
-                let id = if self.structures.len() == 1 {
-                    instance.id.clone()
-                } else {
-                    let fallback = i.to_string();
-                    format!("{}_{}", instance.id, v["id"].as_str().unwrap_or(&fallback))
-                };
+                let original = v["id"].as_str();
+                let inherit = !original.is_some_and(|id| grouped.contains(id));
+                let id = name(i, original);
                 v["id"] = json!(id);
+                if let Some(children) = v.get_mut("children").and_then(Value::as_array_mut) {
+                    for child in children {
+                        let local = child.as_str().unwrap_or_default();
+                        let child_id = names.get(local).ok_or_else(|| {
+                            PrefabError::Structure(format!("unknown group child '{local}'"))
+                        })?;
+                        *child = json!(child_id);
+                    }
+                }
                 if let Some(material) = &instance.material {
                     v["material"] = json!(material);
                 }
-                if instance.position.is_some() || instance.rotation.is_some() {
+                if inherit && (instance.position.is_some() || instance.rotation.is_some()) {
                     let [dx, dy, dz] = instance.position.unwrap_or_default();
                     let rotation = instance.rotation.unwrap_or_default();
                     let (s, c) = rotation.to_radians().sin_cos();
@@ -178,10 +219,12 @@ fn replace_numbers(
                     | "text_file"
                     | "children"
                     | "mirror"
+                    | "frame"
+                    | "mirror_frame"
             ) =>
         {
             let n = eval(expr)?;
-            *value = if matches!(key, "count" | "segments" | "columns")
+            *value = if matches!(key, "count" | "segments" | "columns" | "sides")
                 && n.fract() == 0.
                 && (0.0..=u32::MAX as f64).contains(&n)
             {
@@ -311,6 +354,22 @@ pub(super) fn world_schema() -> Schema {
                         "points3"
                     };
                     choice["oneOf"] = json!([{"required":["path"]},{"required":[inline]}]);
+                } else if kind == Some("group") {
+                    let properties = choice["properties"]
+                        .as_object_mut()
+                        .expect("group properties");
+                    for field in [
+                        "array",
+                        "mirror",
+                        "mirror_frame",
+                        "openings",
+                        "bands",
+                        "panels",
+                    ] {
+                        properties.remove(field);
+                    }
+                    properties["children"]["minItems"] = json!(1);
+                    properties["children"]["uniqueItems"] = json!(true);
                 } else if kind == Some("use") {
                     choice["required"] = json!(["id", "use"]);
                     choice["additionalProperties"] = json!({"type":"number"});
@@ -321,6 +380,24 @@ pub(super) fn world_schema() -> Schema {
     if let Some(list) = templates.as_array_mut() {
         list.retain(|v| v["properties"]["kind"]["const"] != "use");
         for body in list {
+            if let Some(array) = body.pointer_mut("/properties/array/anyOf/0") {
+                constrain_array(array, false);
+            } else if let Some(array) = body
+                .pointer_mut("/properties/array")
+                .filter(|a| a.get("properties").is_some())
+            {
+                constrain_array(array, false);
+            }
+            if let Some(array) =
+                body.pointer_mut("/properties/openings/items/properties/array/anyOf/0")
+            {
+                constrain_array(array, true);
+            } else if let Some(array) = body
+                .pointer_mut("/properties/openings/items/properties/array")
+                .filter(|a| a.get("properties").is_some())
+            {
+                constrain_array(array, true);
+            }
             if let Some(required) = body["required"].as_array_mut() {
                 required.retain(|key| key != "id");
             }
@@ -328,7 +405,54 @@ pub(super) fn world_schema() -> Schema {
         }
     }
     defs["Prefab"]["properties"]["structures"]["items"] = json!({"oneOf":templates});
+    apply_look_schema(&mut defs["Look"]);
+    let mut opening_array = defs["Array"].clone();
+    constrain_array(&mut defs["Array"], false);
+    constrain_array(&mut opening_array, true);
+    defs["Opening"]["properties"]["array"]["anyOf"][0] = opening_array;
     schema
+}
+
+fn constrain_array(array: &mut Value, opening: bool) {
+    if opening {
+        array["required"] = json!(["count", "spacing"]);
+        let props = array["properties"]
+            .as_object_mut()
+            .expect("array properties");
+        props.remove("angle");
+        props.remove("direction");
+        props.insert("frame".into(), json!({"const":"local", "default":"local"}));
+    } else {
+        array["properties"]["frame"]["default"] = json!("world");
+        array["oneOf"] = json!([
+            {"required":["spacing"], "not":{"required":["angle"]}},
+            {"required":["angle"], "not":{"anyOf":[{"required":["spacing"]},{"required":["direction"]}]}}
+        ]);
+    }
+}
+
+fn apply_look_schema(look: &mut Value) {
+    let paired = ["sun_azimuth", "azimuth", "sun_elevation", "elevation"];
+    for (alias, canonical) in [("azimuth", "sun_azimuth"), ("elevation", "sun_elevation")] {
+        look["properties"][alias] = look["properties"][canonical].clone();
+    }
+    let forbid = |keys: &[&str]| json!({"not":{"anyOf":keys.iter().map(|key| json!({"required":[key]})).collect::<Vec<_>>()}});
+    let mut preset_only = paired.to_vec();
+    preset_only.extend(["sun", "date", "time"]);
+    let mut sun_only = paired.to_vec();
+    sun_only.extend(["preset", "date", "time"]);
+    let mut date_only = paired.to_vec();
+    date_only.push("sun");
+    look["oneOf"] = json!([
+        forbid(&preset_only),
+        {"required":["sun"], "allOf":[forbid(&sun_only)]},
+        {"allOf":[
+            forbid(&["preset", "sun", "date", "time"]),
+            {"oneOf":[{"required":["sun_azimuth"]},{"required":["azimuth"]}]},
+            {"oneOf":[{"required":["sun_elevation"]},{"required":["elevation"]}]}
+        ]},
+        {"required":["date","time"], "allOf":[forbid(&date_only)]}
+    ]);
 }
 
 fn allow_expressions(v: &mut Value) {
