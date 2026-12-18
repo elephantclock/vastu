@@ -474,3 +474,19 @@ fn duplicate_ids_and_out_of_range_coordinates_are_rejected() {
     mesh.positions[0] = [1e20; 3];
     assert_eq!(watertight(&mesh).unwrap_err().code(), "E-GEOM-011");
 }
+
+#[test]
+fn literal_selectors_include_only_their_own_architectural_parts() {
+    let mut scene = scene(cube());
+    for (id, z) in [("box_a/portal/south", 4.), ("box_ab", 8.)] {
+        scene.nodes.push(Node {
+            id: id.into(),
+            mesh: "box".into(),
+            instances: vec![Transform::translation([0., 0., z])],
+        });
+    }
+    let m = measure(&scene, "box_a").unwrap();
+    assert_eq!(m.instances, 2);
+    assert_eq!(m.size[2], 5.);
+    assert!(m.watertight);
+}

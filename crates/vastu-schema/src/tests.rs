@@ -241,3 +241,16 @@ fn includes_merge_before_validation_and_keep_file_coordinates() {
     );
     fs::remove_dir_all(dir).unwrap();
 }
+
+#[test]
+fn assertion_locations_and_tolerance() {
+    let text = "world.name='w'\n[checks]\nassert=['top(a) == 0']\n[[assert]]\nexpr='top(b) == 1'\ntolerance=0.0\nmessage='Check height.'";
+    let model = validate("world.toml", text).unwrap();
+    assert_eq!(model.sources["assert:0"].line, 5);
+    assert_eq!(model.sources["checks.assert:0"].line, 3);
+    assert_eq!(model.assert[0].tolerance, Some(0.));
+    let ValidationError::Invalid(ds) =
+        validate("world.toml", &text.replace("0.0", "-0.1")).unwrap_err();
+    assert_eq!(ds[0].source.as_ref().unwrap().line, 6);
+    assert_eq!(ds[0].code, "E-SCHEMA-004");
+}

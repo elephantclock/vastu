@@ -17,3 +17,8 @@ serde_json = "1"
 vastu-core = { path = "../vastu-core" }
 vastu-schema = { path = "../vastu-schema" }
 vastu-build = { path = "../vastu-build" }
+vastu-mesh = { path = "../vastu-mesh" }
+vastu-verify = { path = "../vastu-verify" }
+vastu-render = { path = "../vastu-render" }
+vastu-material = { path = "../vastu-material" }
+image = { version = "0.25.10", default-features = false, features = ["png"] }

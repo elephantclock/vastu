@@ -48,7 +48,7 @@ pub(crate) enum Work {
     Camera(Camera),
 }
 
-const SALT: &str = concat!("vastu-build/", env!("CARGO_PKG_VERSION"), "/1");
+const SALT: &str = concat!("vastu-build/", env!("CARGO_PKG_VERSION"), "/2");
 
 pub(crate) fn digest(value: impl Serialize) -> String {
     // All plan inputs are typed records, ordered sequences and BTreeMaps.
@@ -184,7 +184,7 @@ pub fn plan_with_assets(
             add(
                 &id,
                 s.kind(),
-                digest(&s),
+                digest((&s, crate::architecture::cap_source(model, &s))),
                 deps,
                 Work::Structure(Box::new(s)),
             );

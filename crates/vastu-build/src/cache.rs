@@ -25,7 +25,8 @@ pub(crate) enum Chunk {
         water: Option<Mesh>,
     },
     Solid {
-        mesh: Mesh,
+        parts: Vec<(String, Mesh)>,
+        misses: Vec<String>,
         pending: bool,
         modifiers: bool,
         cuts: Vec<String>,

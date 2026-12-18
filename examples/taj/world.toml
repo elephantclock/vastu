@@ -1,0 +1,204 @@
+# Metres, north along +Y. The garden axis is x = 0.
+include = ["garden.toml"]
+
+[world]
+name = "taj"
+units = "m"
+seed = 42
+look = "golden_hour"
+origin = { lat = 27.1751, lon = 78.0421 }
+
+[[prefab]]
+id = "chhatri"
+params = ["s"]
+structures = [
+  { kind = "kiosk", columns = 8, radius = "3.7*s", height = "4.4*s", dome = "onion", dome_height = "6.3*s", finial = "gold" },
+]
+
+[[prefab]]
+id = "minaret"
+params = []
+structures = [
+  { kind = "tower", base_radius = 3.1, top_radius = 2.35, height = 32, balconies = [16, 27, 39], cap = { use = "chhatri", s = 0.62 } },
+]
+
+[[structure]]
+id = "plinth"
+kind = "box"
+size = [95.5, 95.5, 7]
+openings = [
+  { id = "arches", kind = "pointed_arch", face = "all", array = { count = 21, spacing = 4.2 }, width = 2.6, z0 = 1.6, spring = 4.4, depth = [-1, 0.45] },
+]
+
+[[structure]]
+id = "mausoleum"
+kind = "octagon_hall"
+half_width = 28.5
+chamfer = 12
+z0 = 7
+height = 26
+pishtaq = { faces = "cardinal", width = 24, height = 31.5, projection = 0.6 }
+openings = [
+  { id = "iwan", kind = "pointed_arch", face = "cardinal", width = 16, z0 = 8, spring = 22, depth = [-2, 5], frame_steps = [{ width = 17.4, depth = 0.25 }, { width = 16.7, depth = 0.48 }], hood = { radius = 6.6, center_depth = 3 } },
+  { id = "side_alcoves", kind = "pointed_arch", face = "cardinal", offsets = [-14.3, 14.3], levels = [0, 11], width = 3.6, z0 = 9, spring = 17, depth = [-1, 2.2] },
+  { id = "corner_45", kind = "pointed_arch", face = "angle(45)", levels = [0, 11], width = 7.5, z0 = 9, spring = 14, depth = [-1, 2.4] },
+  { id = "corner_135", kind = "pointed_arch", face = "angle(135)", levels = [0, 11], width = 7.5, z0 = 9, spring = 14, depth = [-1, 2.4] },
+  { id = "corner_225", kind = "pointed_arch", face = "angle(225)", levels = [0, 11], width = 7.5, z0 = 9, spring = 14, depth = [-1, 2.4] },
+  { id = "corner_315", kind = "pointed_arch", face = "angle(315)", levels = [0, 11], width = 7.5, z0 = 9, spring = 14, depth = [-1, 2.4] },
+]
+
+[[structure]]
+id = "drum"
+kind = "lathe"
+base = [0, 0, 33]
+profile = [[11.5, 0], [11.5, 5.9], [11.9, 6.1], [11.9, 6.6], [11.5, 7]]
+segments = 96
+
+[[structure]]
+id = "dome"
+kind = "lathe"
+profile = "onion"
+base = [0, 0, 40]
+height = 24
+max_radius = 14.9
+segments = 128
+material = "marble_dome"
+
+[[structure]]
+id = "finial"
+kind = "lathe"
+profile = [[0.9, 0], [0.35, 1], [1, 2], [0.35, 3], [0.7, 4], [0.25, 5], [0, 9]]
+base = [0, 0, 64]
+material = "gold"
+segments = 48
+
+[[structure]]
+id = "kiosk_ne"
+use = "chhatri"
+s = 1
+position = [13, 13, 33]
+
+[[structure]]
+id = "kiosk_nw"
+use = "chhatri"
+s = 1
+position = [-13, 13, 33]
+
+[[structure]]
+id = "kiosk_se"
+use = "chhatri"
+s = 1
+position = [13, -13, 33]
+
+[[structure]]
+id = "kiosk_sw"
+use = "chhatri"
+s = 1
+position = [-13, -13, 33]
+
+[[structure]]
+id = "minaret_ne"
+use = "minaret"
+position = [43, 43, 7]
+
+[[structure]]
+id = "minaret_nw"
+use = "minaret"
+position = [-43, 43, 7]
+
+[[structure]]
+id = "minaret_se"
+use = "minaret"
+position = [43, -43, 7]
+
+[[structure]]
+id = "minaret_sw"
+use = "minaret"
+position = [-43, -43, 7]
+
+[[camera]]
+id = "front"
+position = [0, -199, 2.9]
+target = [0, 0, 35]
+fov = 50
+
+[[camera]]
+id = "aerial"
+position = [235, -330, 165]
+target = [0, -80, 0]
+fov = 45
+
+[[camera]]
+id = "garden"
+position = [7, -106, 1.7]
+target = [0, 0, 28]
+fov = 55
+
+[[assert]]
+expr = "size_z(minaret_ne) == 39.4152"
+tolerance = 0.001
+message = "Check the shaft and scaled chhatri height."
+
+[[assert]]
+expr = "top(dome) == 64"
+tolerance = 0.01
+
+[[assert]]
+expr = "top(finial) == 73"
+tolerance = 0.01
+
+[[assert]]
+expr = "size_x(plinth) == 95.5"
+tolerance = 0.01
+
+[[assert]]
+expr = "size_y(plinth) == 95.5"
+tolerance = 0.01
+
+[[assert]]
+expr = "distance(minaret_nw, minaret_ne) == 86"
+tolerance = 0.01
+
+[[assert]]
+expr = "distance(minaret_sw, minaret_se) == 86"
+tolerance = 0.01
+
+[[assert]]
+expr = "distance(minaret_ne, dome) == 60.811183"
+tolerance = 0.001
+
+[[assert]]
+expr = "distance(minaret_nw, dome) == 60.811183"
+tolerance = 0.001
+
+[[assert]]
+expr = "distance(minaret_se, dome) == 60.811183"
+tolerance = 0.001
+
+[[assert]]
+expr = "distance(minaret_sw, dome) == 60.811183"
+tolerance = 0.001
+
+# The basin is the second fixed point on the garden axis. These distances
+# catch a rotation of all four towers that would preserve the dome radii.
+[[assert]]
+expr = "distance(minaret_ne, basin) == 244.806046"
+tolerance = 0.001
+
+[[assert]]
+expr = "distance(minaret_nw, basin) == 244.806046"
+tolerance = 0.001
+
+[[assert]]
+expr = "distance(minaret_se, basin) == 160.853971"
+tolerance = 0.001
+
+[[assert]]
+expr = "distance(minaret_sw, basin) == 160.853971"
+tolerance = 0.001
+
+[[assert]]
+expr = "watertight(*)"
+
+[[assert]]
+expr = "triangles() <= 3000000"

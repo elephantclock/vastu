@@ -25,3 +25,5 @@ vastu-mesh = { path = "../vastu-mesh" }
 vastu-schema = { path = "../vastu-schema" }
 vastu-terrain = { path = "../vastu-terrain" }
 vastu-veg = { path = "../vastu-veg" }
+vastu-arch = { path = "../vastu-arch" }
+vastu-csg = { path = "../vastu-csg" }

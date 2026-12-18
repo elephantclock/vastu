@@ -95,10 +95,10 @@ fn build_and_export_use_the_world_root_and_json_contract() {
     invoke("export", &["--out", "deliver"], 4);
     fs::write(&world, "world.unknown=5").unwrap();
     invoke("build", &[], 2);
-    fs::write(&world, "include=['tower.toml']\nworld.name='garden'").unwrap();
+    fs::write(&world, format!("include=['tower.toml']\n{source}")).unwrap();
     fs::write(
         dir.join("garden/tower.toml"),
-        "[[structure]]\nid='minaret'\nkind='tower'\nheight=10\nbase_radius=2\ntop_radius=1",
+        "[[structure]]\nid='minaret'\nkind='group'\nchildren=['base']",
     )
     .unwrap();
     let failed = invoke("export", &["--out", "broken.glb"], 3);

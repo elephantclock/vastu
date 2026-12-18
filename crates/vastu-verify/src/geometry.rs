@@ -256,13 +256,19 @@ fn node_mesh<'a>(scene: &'a Scene, node: &Node) -> Result<&'a Mesh> {
         .ok_or_else(|| invalid(format!("provide missing mesh {}", node.mesh)))
 }
 
-/// Measure a literal id or `*` glob. Bounds enclose all matching indexed geometry.
+/// Measure a literal id (including its slash-delimited architectural parts)
+/// or a `*` glob. Bounds enclose all matching indexed geometry.
 /// Overlapping placements contribute their full areas and volumes independently.
 pub fn measure(scene: &Scene, id: &str) -> Result<Measurement> {
     aggregate(
         scene,
         id,
-        scene.nodes.iter().filter(|n| matches_id(&n.id, id)),
+        scene.nodes.iter().filter(|n| {
+            matches_id(&n.id, id)
+                || n.id
+                    .strip_prefix(id)
+                    .is_some_and(|tail| tail.starts_with('/'))
+        }),
     )
 }
 

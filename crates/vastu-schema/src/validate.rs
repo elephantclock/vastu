@@ -118,6 +118,7 @@ impl<'a> Field<'a> {
             return Some(code::FINITE);
         }
         let valid = match self.key {
+            "tolerance" | "tol" if self.parent == "assert" => n >= 0.,
             "height" if self.parent == "pads" => true,
             "rise" | "run" | "merlon_width" | "thickness" | "chamfer" | "projection" | "size"
             | "size_xy" | "width" | "height" | "radius" | "max_radius" | "base_radius"
@@ -213,6 +214,29 @@ pub fn validate(file: &str, text: &str) -> Result<SceneModel, ValidationError> {
         } else if matches!(f.key, "world" | "look" | "terrain") && f.parent.is_empty() {
             scene.sources.insert(f.key.into(), source.location(f.start));
         }
+    }
+    // The virtual document preserves declaration order across includes.
+    for (index, field) in all
+        .iter()
+        .filter(|f| f.parent == "assert" && matches!(f.key, "expr" | "expression"))
+        .enumerate()
+    {
+        scene.sources.insert(
+            format!("assert:{index}"),
+            source.location(field.value.span().start),
+        );
+    }
+    for (index, field) in all
+        .iter()
+        .filter(|f| {
+            f.parent == "checks" && f.key == "assert" && f.value.get_ref().as_str().is_some()
+        })
+        .enumerate()
+    {
+        scene.sources.insert(
+            format!("checks.assert:{index}"),
+            source.location(field.value.span().start),
+        );
     }
     for prefab in &scene.prefab {
         if let Err(e) = prefab.check() {

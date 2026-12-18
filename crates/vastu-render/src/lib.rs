@@ -95,7 +95,9 @@ fn gpu_error(error: impl std::fmt::Display) -> RenderError {
     RenderError::Gpu(error.to_string())
 }
 
-fn render(
+/// Render pixels and statistics together, so callers can validate the readback
+/// before encoding it. Texture warnings are retained in the report.
+pub fn render(
     scene: &Scene,
     camera_id: &str,
     width: u32,
