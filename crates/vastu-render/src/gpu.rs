@@ -1,6 +1,7 @@
 //! Offscreen render passes and synchronous, row-aligned readback.
 
 use crate::prepare::{Batch, PreparedScene};
+use crate::prepare::{SHADOW_SIZE, material_uniform};
 use crate::{RenderError, RenderReport, gpu_error};
 use image::RgbaImage;
 use std::collections::BTreeMap;
@@ -30,7 +31,6 @@ use wgpu_types::{
 };
 
 use crate::PREVIEW_WGSL as SHADER;
-const SHADOW_SIZE: u32 = 2048;
 const SAMPLES: u32 = 4;
 const COLOR: TextureFormat = TextureFormat::Rgba8UnormSrgb;
 const DEPTH: TextureFormat = TextureFormat::Depth32Float;
@@ -243,17 +243,6 @@ struct MaterialResources {
     roughness: Arc<TextureView>,
 }
 
-// The viewer writes 0 or 1 to this float. Keep bit zero for sidedness and
-// tag stock surfaces by name, independently of texture or factor overrides.
-fn material_flags(key: &str, double_sided: bool) -> f32 {
-    let kind = match key {
-        "water" => 2,
-        "terrain_grass" | "terrain_dry" | "terrain_sand" => 4,
-        _ => 0,
-    };
-    f32::from(kind | u8::from(double_sided))
-}
-
 fn upload_material(
     queue: &Queue,
     key: &str,
@@ -261,16 +250,10 @@ fn upload_material(
     root: &Path,
     warnings: &mut Vec<String>,
 ) -> MaterialResources {
-    let properties = [
-        material.metallic,
-        material.roughness,
-        material.alpha_cutoff.unwrap_or(0.0),
-        material_flags(key, material.double_sided),
-    ];
     let params = upload(
         queue,
         BufferUsages::UNIFORM,
-        bytemuck::cast_slice(&[material.base_color, properties]),
+        bytemuck::cast_slice(&[material_uniform(key, material)]),
     );
     let mut load = |file: &Option<String>, format, neutral| {
         let path = file.as_ref().map(|file| root.join(file));

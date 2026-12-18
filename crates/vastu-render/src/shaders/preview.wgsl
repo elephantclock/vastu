@@ -132,13 +132,17 @@ fn vertex(index: Index) -> Surface {
     return transform_vertex(vertices[index.vertex], instances[index.instance], frame.view_projection);
 }
 
-@vertex
-fn light_vertex(index: Index) -> Surface {
-    var surface = transform_vertex(vertices[index.vertex], instances[index.instance], frame.light_projection);
+fn transform_caster(source: Vertex, model: mat4x4f) -> Surface {
+    var surface = transform_vertex(source, model, frame.light_projection);
     if frame.focus.w > 0.0 {
         surface.clip = vec4f((surface.clip.xy - frame.focus.xy) * frame.focus.z, surface.clip.zw);
     }
     return surface;
+}
+
+@vertex
+fn light_vertex(index: Index) -> Surface {
+    return transform_caster(vertices[index.vertex], instances[index.instance]);
 }
 
 // Apply the same cutout and winding rules in both passes. Opaque casters
