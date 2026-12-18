@@ -230,9 +230,9 @@
 
 ### E-GPU-001 — GPU adapter unavailable
 
-- Cause: No usable native rendering adapter was found.
-- Fix: Enable Metal, Vulkan or DX12, or use a host with a supported adapter.
-- Example: `vastu preview --camera front`
+- Cause: The headless renderer could not find a GPU adapter.
+- Fix: Use vastu preview --backend cpu, or enable Metal, Vulkan or DX12 on the rendering host.
+- Example: `vastu preview --backend gpu`
 
 ### E-GPU-002 — GPU rendering failed
 
@@ -637,6 +637,14 @@
 - Cause: A material texture is missing and the factor fallback is used.
 - Fix: Install the map under the library root to enable it.
 - Example: `white_marble/basecolor.png missing`
+
+## W-RENDER
+
+### W-RENDER-CPU — CPU preview fallback
+
+- Cause: Automatic backend selection uses the CPU when a GPU adapter is unavailable.
+- Fix: Use --backend cpu to select software rendering explicitly. If rendering is slow, try --size 800x450.
+- Example: `vastu preview --backend auto`
 
 ## W-REPLAY
 

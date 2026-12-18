@@ -224,6 +224,8 @@ codes! {
     FLOAT: "W-FLOAT-001", "Floating node", "The base misses the terrain.", "Gap below a tower", "Align the base with ground level.";
     BUDGET: "E-BUDGET-001", "Budget exceeded", "A resource limit was exceeded.", "Too many triangles", "Reduce scene complexity.";
     IMAGE: "E-IMAGE-001", "Image mismatch", "Difference exceeds the allowed limit.", "Front view changed", "Inspect the camera and scene changes.";
+    GPU_UNAVAILABLE: "E-GPU-001", "GPU adapter unavailable", "The headless renderer could not find a GPU adapter.", "vastu preview --backend gpu", "Use vastu preview --backend cpu, or enable Metal, Vulkan or DX12 on the rendering host.";
+    CPU_FALLBACK: "W-RENDER-CPU", "CPU preview fallback", "Automatic backend selection uses the CPU when a GPU adapter is unavailable.", "vastu preview --backend auto", "Use --backend cpu to select software rendering explicitly. If rendering is slow, try --size 800x450.";
     IO: "E-ENV-001", "Cannot read world", "The input file is inaccessible.", "Missing world.toml", "Check --world and file permissions.";
     INTERNAL: "E-INTERNAL-001", "Internal error", "A compiler invariant failed.", "Invalid node index", "Report the input and compiler version.";
     BUILD_ARCH: "E-BUILD-001", "Unsupported structure", "The selected backend cannot construct this kind.", "kind = 'group'", "Choose a supported structure kind or expand the group into individual structures.";
@@ -257,7 +259,6 @@ codes! {
     GEOM_ARCH: "E-GEOM-101", "Invalid architecture", "The parameters cannot describe the requested solid.", "columns = 2", "Check the named dimensions, face selection and placement.";
     GEOM_VEG: "E-GEOM-VEG", "Invalid vegetation geometry", "Vegetation input cannot be converted into finite geometry.", "tree position = [nan, 0]", "Use finite positions and supported vegetation parameters.";
     GEOM_HEIGHT: "E-GEOM-HEIGHT", "Missing vegetation height", "Terrain coverage does not provide a height at the requested position.", "tree at [1000, 1000]", "Extend terrain coverage or move the vegetation inside it.";
-    GPU_MISSING: "E-GPU-001", "GPU adapter unavailable", "No usable native rendering adapter was found.", "vastu preview --camera front", "Enable Metal, Vulkan or DX12, or use a host with a supported adapter.";
     GPU_ERROR: "E-GPU-002", "GPU rendering failed", "The adapter rejected a pipeline, limit or readback operation.", "preview exceeds adapter limits", "Check the driver and adapter limits or use a smaller preview.";
     IMAGE_DIMENSIONS: "E-IMAGE-002", "Image dimensions differ", "The reference and rendered images have different dimensions.", "reference 800x600, render 1280x720", "Render at the reference dimensions.";
     IMAGE_INVALID: "E-IMAGE-003", "Invalid reference image", "The image comparison could not use the supplied reference or render.", "reference.png is empty", "Supply valid, nonzero PNG references and render outputs.";
