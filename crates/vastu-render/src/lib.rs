@@ -26,6 +26,8 @@ use wgpu_core::{
 use wgpu_types::{Backends, InstanceDescriptor, Limits, error::ErrorFilter};
 
 #[cfg(not(target_arch = "wasm32"))]
+pub mod cpu;
+#[cfg(not(target_arch = "wasm32"))]
 mod gpu;
 pub mod prepare;
 pub mod reveal;
@@ -51,9 +53,9 @@ pub struct RenderReport {
     pub triangles_drawn: usize,
     /// Indexed draws after grouping by mesh and material.
     pub draw_calls: usize,
-    /// Name reported by wgpu.
+    /// Name reported by wgpu, or an empty string for a CPU render.
     pub gpu_adapter: String,
-    /// Monotonic elapsed time through readback, in milliseconds. Excludes PNG encoding.
+    /// Monotonic elapsed time through pixel generation, in milliseconds. Excludes PNG encoding.
     pub millis: u128,
     /// Recoverable asset diagnostics in deterministic material order.
     pub warnings: Vec<String>,
@@ -63,7 +65,9 @@ pub struct RenderReport {
 #[derive(Debug, thiserror::Error)]
 pub enum RenderError {
     /// No usable headless adapter.
-    #[error("E-GPU-001 at adapter discovery: no adapter available. Enable Metal, Vulkan or DX12.")]
+    #[error(
+        "E-GPU-001 at adapter discovery: no adapter available. For preview, use --backend cpu or enable Metal, Vulkan or DX12."
+    )]
     NoAdapter,
     /// Malformed preview input.
     #[error("E-RENDER-001 at {0}. Correct the scene or preview parameters.")]
@@ -114,6 +118,21 @@ pub fn render_to_png(
 #[cfg(not(target_arch = "wasm32"))]
 fn gpu_error(error: impl std::fmt::Display) -> RenderError {
     RenderError::Gpu(error.to_string())
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+fn load_map(root: &Path, file: Option<&str>, warnings: &mut Vec<String>) -> Option<RgbaImage> {
+    let path = root.join(file?);
+    match image::open(&path) {
+        Ok(image) => Some(image.into_rgba8()),
+        Err(error) => {
+            warnings.push(format!(
+                "W-TEXTURE at {}: {error}. Using factor only. Check file and encoding.",
+                path.display()
+            ));
+            None
+        }
+    }
 }
 
 /// Render pixels and statistics together, so callers can validate the readback

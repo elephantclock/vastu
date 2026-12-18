@@ -1,6 +1,6 @@
 [package]
 name = "vastu-render"
-description = "Headless wgpu previews of Vastu scenes"
+description = "Headless GPU and CPU previews of Vastu scenes"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -16,6 +16,10 @@ thiserror = "2"
 
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
 image = { version = "0.25.10", default-features = false, features = ["jpeg", "png"] }
+rayon = { package = "rustc-rayon", version = "0.5.1" }
 wgpu-types = { version = "31.0.1", default-features = false }
 wgpu-core = { version = "31.0.1", features = ["wgsl", "metal", "vulkan", "dx12"] }
+
+[dev-dependencies]
+vastu-verify = { path = "../vastu-verify" }
 

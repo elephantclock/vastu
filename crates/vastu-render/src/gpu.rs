@@ -335,20 +335,8 @@ fn upload_material(
         bytemuck::cast_slice(&[material_uniform(key, material)]),
     );
     let mut load = |file: &Option<String>, format, neutral| {
-        let path = file.as_ref().map(|file| root.join(file));
-        let pixels = match path {
-            Some(path) => match image::open(&path) {
-                Ok(image) => image.into_rgba8(),
-                Err(error) => {
-                    warnings.push(format!(
-                        "W-TEXTURE at {}: {error}. Using factor only. Check file and encoding.",
-                        path.display()
-                    ));
-                    RgbaImage::from_pixel(1, 1, image::Rgba(neutral))
-                }
-            },
-            None => RgbaImage::from_pixel(1, 1, image::Rgba(neutral)),
-        };
+        let pixels = crate::load_map(root, file.as_deref(), warnings)
+            .unwrap_or_else(|| RgbaImage::from_pixel(1, 1, image::Rgba(neutral)));
         upload_map(queue, &pixels, format)
     };
     MaterialResources {

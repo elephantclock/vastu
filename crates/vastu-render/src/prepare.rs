@@ -18,30 +18,30 @@ type Matrix = [[f32; 4]; 4];
 pub struct Frame {
     /// Reverse-Z camera clip transform for instance culling.
     pub view_projection: Matrix,
-    inverse_view_projection: Matrix,
-    light_projection: Matrix,
-    eye: [f32; 3],
-    fog_density: f32,
-    sun: [f32; 3],
-    exposure: f32,
-    radiance: [f32; 3],
-    horizon_airlight: f32,
-    sky_color: [f32; 3],
-    ground_z: f32,
+    pub(crate) inverse_view_projection: Matrix,
+    pub(crate) light_projection: Matrix,
+    pub(crate) eye: [f32; 3],
+    pub(crate) fog_density: f32,
+    pub(crate) sun: [f32; 3],
+    pub(crate) exposure: f32,
+    pub(crate) radiance: [f32; 3],
+    pub(crate) horizon_airlight: f32,
+    pub(crate) sky_color: [f32; 3],
+    pub(crate) ground_z: f32,
     // Centre in light clip space, magnification, and caster pass index.
-    focus: [f32; 4],
+    pub(crate) focus: [f32; 4],
     // Terrain centre and reciprocal half extents. Zero disables the horizon plane.
-    terrain: [f32; 4],
+    pub(crate) terrain: [f32; 4],
 }
 
 /// Two vec4s per vertex, with one texture coordinate in each unused fourth lane.
 #[repr(C)]
 #[derive(Clone, Copy, Pod, Zeroable)]
 pub struct Vertex {
-    position: [f32; 3],
-    u: f32,
-    normal: [f32; 3],
-    v: f32,
+    pub(crate) position: [f32; 3],
+    pub(crate) u: f32,
+    pub(crate) normal: [f32; 3],
+    pub(crate) v: f32,
 }
 
 #[cfg(not(target_arch = "wasm32"))]

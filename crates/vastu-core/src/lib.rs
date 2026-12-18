@@ -224,6 +224,8 @@ codes! {
     FLOAT: "W-FLOAT-001", "Floating node", "The base misses the terrain.", "Gap below a tower", "Align the base with ground level.";
     BUDGET: "E-BUDGET-001", "Budget exceeded", "A resource limit was exceeded.", "Too many triangles", "Reduce scene complexity.";
     IMAGE: "E-IMAGE-001", "Image mismatch", "Difference exceeds the allowed limit.", "Front view changed", "Inspect the camera and scene changes.";
+    GPU_UNAVAILABLE: "E-GPU-001", "GPU adapter unavailable", "The headless renderer could not find a GPU adapter.", "vastu preview --backend gpu", "Use vastu preview --backend cpu, or enable Metal, Vulkan or DX12 on the rendering host.";
+    CPU_FALLBACK: "W-RENDER-CPU", "CPU preview fallback", "Automatic backend selection uses the CPU when a GPU adapter is unavailable.", "vastu preview --backend auto", "Use --backend cpu to select software rendering explicitly. If rendering is slow, try --size 800x450.";
     IO: "E-ENV-001", "Cannot read world", "The input file is inaccessible.", "Missing world.toml", "Check --world and file permissions.";
     INTERNAL: "E-INTERNAL-001", "Internal error", "A compiler invariant failed.", "Invalid node index", "Report the input and compiler version.";
 }
