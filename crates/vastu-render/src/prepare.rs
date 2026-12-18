@@ -24,7 +24,8 @@ pub struct Frame {
     fog_density: f32,
     sun: [f32; 3],
     exposure: f32,
-    radiance: [f32; 4],
+    radiance: [f32; 3],
+    horizon_airlight: f32,
     sky_color: [f32; 3],
     ground_z: f32,
     // Centre in light clip space, magnification, and caster pass index.
@@ -45,16 +46,22 @@ pub struct Vertex {
 
 #[cfg(not(target_arch = "wasm32"))]
 pub(super) struct Batch<'a> {
+    pub name: &'a str,
     pub vertices: Vec<Vertex>,
     pub instances: Vec<Matrix>,
     pub indices: BTreeMap<&'a str, Vec<u32>>,
 }
 
 #[cfg(not(target_arch = "wasm32"))]
-pub(super) struct PreparedScene<'a> {
-    pub frame: Frame,
+pub(super) struct Geometry<'a> {
     pub batches: Vec<Batch<'a>>,
     pub materials: BTreeMap<&'a str, Material>,
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+pub(super) struct PreparedScene<'a> {
+    pub frame: Frame,
+    pub geometry: Geometry<'a>,
 }
 
 #[cfg(not(target_arch = "wasm32"))]
@@ -68,6 +75,16 @@ pub(super) fn prepare<'a>(
         .iter()
         .find(|camera| camera.id == camera_id)
         .ok_or_else(|| Invalid(format!("camera '{camera_id}' missing")))?;
+    let geometry = geometry(scene)?;
+    let bounds = scene.bounds();
+    let mut frame = frame(&scene.look, bounds, camera, aspect)?;
+    frame.set_shadow_focus(frame.shadow_focus(bounds, camera));
+    frame.set_horizon(Horizon::from_scene(scene)?);
+    Ok(PreparedScene { frame, geometry })
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+pub(super) fn geometry(scene: &Scene) -> Result<Geometry<'_>, RenderError> {
     let mut placements = BTreeMap::<&str, Vec<Matrix>>::new();
     for node in &scene.nodes {
         if node.instances.is_empty() || !scene.meshes.contains_key(&node.mesh) {
@@ -97,20 +114,13 @@ pub(super) fn prepare<'a>(
             }
         }
         batches.push(Batch {
+            name,
             vertices,
             instances,
             indices,
         });
     }
-    let bounds = scene.bounds();
-    let mut frame = frame(&scene.look, bounds, camera, aspect)?;
-    frame.set_shadow_focus(frame.shadow_focus(bounds, camera));
-    frame.set_horizon(Horizon::from_scene(scene)?);
-    Ok(PreparedScene {
-        frame,
-        batches,
-        materials,
-    })
+    Ok(Geometry { batches, materials })
 }
 
 /// Check and narrow an affine instance transform to GPU precision.
@@ -331,7 +341,8 @@ pub fn frame(
         fog_density: look.fog_density,
         sun: sun.as_vec3().to_array(),
         exposure: look.exposure,
-        radiance: radiance.extend(0.0).to_array(),
+        radiance: radiance.to_array(),
+        horizon_airlight: 0.0,
         sky_color: look.sky_color,
         ground_z: 0.0,
         focus: [0.0; 4],

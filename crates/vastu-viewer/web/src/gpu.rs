@@ -7,8 +7,11 @@ use std::{
 };
 
 use glam::Vec3;
-use vastu_mesh::{Aabb, Camera, Material};
-use vastu_render::prepare::{self, Horizon, SHADOW_SIZE};
+use vastu_mesh::{Aabb, Camera, Look, Material};
+use vastu_render::{
+    prepare::{self, Horizon, SHADOW_SIZE},
+    reveal::{Placement, Presentation},
+};
 use vastu_viewer::{Changes, Frustum, ViewerScene, placed_bounds};
 use web_sys::HtmlCanvasElement;
 use wgpu::{util::DeviceExt, *};
@@ -23,8 +26,7 @@ type Matrix = [[f32; 4]; 4];
 type Result<T> = std::result::Result<T, String>;
 
 const VERTEX: [VertexAttribute; 2] = vertex_attr_array![0 => Float32x4, 1 => Float32x4];
-const INSTANCE: [VertexAttribute; 4] =
-    vertex_attr_array![2 => Float32x4, 3 => Float32x4, 4 => Float32x4, 5 => Float32x4];
+const INSTANCE: [VertexAttribute; 5] = vertex_attr_array![2 => Float32x4, 3 => Float32x4, 4 => Float32x4, 5 => Float32x4, 6 => Float32x4];
 const INPUT: [Option<VertexBufferLayout<'static>>; 2] = [
     Some(VertexBufferLayout {
         array_stride: 32,
@@ -32,7 +34,7 @@ const INPUT: [Option<VertexBufferLayout<'static>>; 2] = [
         attributes: &VERTEX,
     }),
     Some(VertexBufferLayout {
-        array_stride: 64,
+        array_stride: size_of::<Placement>() as u64,
         step_mode: VertexStepMode::Instance,
         attributes: &INSTANCE,
     }),
@@ -108,11 +110,11 @@ struct Placements {
     all: Option<Buffer>,
     visible: Buffer,
     instances: Vec<InstanceBounds>,
-    scratch: Vec<Matrix>,
+    scratch: Vec<Placement>,
 }
 
 struct InstanceBounds {
-    model: Matrix,
+    placement: Placement,
     mid: Vec3,
     radius: Vec3,
 }
@@ -295,12 +297,14 @@ impl Gpu {
             .retain(|key, _| world.scene.meshes.contains_key(key));
         let placement_changed = patch.is_none_or(|p| !p.meshes.is_empty() || !p.nodes.is_empty());
         if placement_changed {
-            let mut instances: BTreeMap<&str, Vec<Matrix>> = BTreeMap::new();
+            let mut instances: BTreeMap<&str, Vec<Placement>> = BTreeMap::new();
             for node in &world.scene.nodes {
                 let group = instances.entry(&node.mesh).or_default();
                 for transform in &node.instances {
                     group.push(
-                        prepare::instance_matrix(&node.id, transform).map_err(|e| e.to_string())?,
+                        prepare::instance_matrix(&node.id, transform)
+                            .map_err(|e| e.to_string())?
+                            .into(),
                     );
                 }
             }
@@ -464,15 +468,57 @@ impl Gpu {
         )
     }
 
+    pub(crate) fn replay_placements(&mut self, groups: &BTreeMap<&str, Vec<Placement>>) {
+        for (key, mesh) in &mut self.meshes {
+            let models = groups
+                .get(key.as_str())
+                .map(Vec::as_slice)
+                .unwrap_or_default();
+            mesh.placements
+                .as_mut()
+                .unwrap()
+                .replace(&self.queue, mesh.local, models);
+        }
+        self.last_view = None;
+        if let Some(shadows) = &mut self.shadows {
+            shadows.cache.dirty = true;
+        }
+    }
+
     pub(crate) fn draw(&mut self, scene: &ViewerScene, camera: &Camera) -> Result<()> {
+        self.draw_view(
+            &scene.scene.look,
+            camera,
+            scene.scene.cameras.contains(camera),
+            None,
+        )
+    }
+
+    pub(crate) fn draw_replay(&mut self, frame: &Presentation) -> Result<()> {
+        self.draw_view(&frame.look, &frame.camera, true, Some(frame))
+    }
+
+    fn draw_view(
+        &mut self,
+        look: &Look,
+        camera: &Camera,
+        exact: bool,
+        replay: Option<&Presentation>,
+    ) -> Result<()> {
         if self.device_lost.load(Ordering::Relaxed) {
             return Err(fail("graphics device was lost"));
         }
         self.resize(false);
         let aspect = f64::from(self.config.width) / f64::from(self.config.height);
-        let mut frame = prepare::frame(&scene.scene.look, self.bounds, camera, aspect)
-            .map_err(|e| e.to_string())?;
-        frame.set_horizon(self.horizon);
+        let bounds = replay
+            .and_then(|frame| frame.scene_bounds)
+            .unwrap_or(self.bounds);
+        let mut frame = prepare::frame(look, bounds, camera, aspect).map_err(|e| e.to_string())?;
+        if let Some(replay) = replay {
+            frame.set_replay_horizon(self.horizon, replay);
+        } else {
+            frame.set_horizon(self.horizon);
+        }
         if self.last_view != Some(frame.view_projection) {
             let frustum = Frustum::from_view_projection(frame.view_projection);
             for mesh in self.meshes.values_mut() {
@@ -498,9 +544,9 @@ impl Gpu {
             .device
             .create_command_encoder(&CommandEncoderDescriptor::default());
         if let Some(shadows) = &mut self.shadows {
-            let ideal = frame.shadow_focus(self.bounds, camera);
+            let ideal = frame.shadow_focus(bounds, camera);
             // A camera jump ends at the exact crop used by `vastu preview`.
-            let exact = ideal != shadows.cache.focus && scene.scene.cameras.contains(camera);
+            let exact = ideal != shadows.cache.focus && exact;
             let update = shadows.cache.update(ideal, exact);
             frame.set_shadow_focus(shadows.cache.focus);
             if update != ShadowUpdate::Reuse {
@@ -662,9 +708,9 @@ fn frame_buffer(device: &Device, label: &str) -> Buffer {
 }
 
 impl Placements {
-    fn new(device: &Device, shadows: bool, local: Aabb, models: Vec<Matrix>) -> Result<Self> {
+    fn new(device: &Device, shadows: bool, local: Aabb, models: Vec<Placement>) -> Result<Self> {
         let len = models.len();
-        let size = (len as u64) * size_of::<Matrix>() as u64;
+        let size = (len as u64) * size_of::<Placement>() as u64;
         if size > device.limits().max_buffer_size || len > u32::MAX as usize {
             return Err(fail("instance buffer exceeds adapter limits"));
         }
@@ -675,16 +721,17 @@ impl Placements {
             mapped_at_creation: false,
         });
         let all = if shadows {
-            Some(upload(device, BufferUsages::VERTEX, &models)?)
+            Some(upload(
+                device,
+                BufferUsages::VERTEX | BufferUsages::COPY_DST,
+                &models,
+            )?)
         } else {
             None
         };
         let instances = models
             .into_iter()
-            .map(|model| {
-                let (mid, radius) = placed_bounds(local, model);
-                InstanceBounds { model, mid, radius }
-            })
+            .map(|placement| instance_bounds(local, placement))
             .collect();
         Ok(Self {
             all,
@@ -694,16 +741,39 @@ impl Placements {
         })
     }
 
+    fn replace(&mut self, queue: &Queue, local: Aabb, models: &[Placement]) {
+        self.instances.clear();
+        self.instances.extend(
+            models
+                .iter()
+                .map(|&placement| instance_bounds(local, placement)),
+        );
+        if !models.is_empty()
+            && let Some(buffer) = &self.all
+        {
+            queue.write_buffer(buffer, 0, bytemuck::cast_slice(models));
+        }
+    }
+
     fn cull(&mut self, queue: &Queue, frustum: &Frustum) {
         self.scratch.clear();
         for instance in &self.instances {
             if frustum.intersects(instance.mid, instance.radius) {
-                self.scratch.push(instance.model);
+                self.scratch.push(instance.placement);
             }
         }
         if !self.scratch.is_empty() {
             queue.write_buffer(&self.visible, 0, bytemuck::cast_slice(&self.scratch));
         }
+    }
+}
+
+fn instance_bounds(local: Aabb, placement: Placement) -> InstanceBounds {
+    let (mid, radius) = placed_bounds(local, placement.model);
+    InstanceBounds {
+        placement,
+        mid,
+        radius,
     }
 }
 

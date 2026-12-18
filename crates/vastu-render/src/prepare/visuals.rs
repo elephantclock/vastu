@@ -1,7 +1,10 @@
 //! Host-independent inputs to the preview's lighting and atmosphere.
 
 use super::{Frame, shadow_radius};
-use crate::RenderError::{self, Invalid};
+use crate::{
+    RenderError::{self, Invalid},
+    reveal::{Presentation, Reveal},
+};
 use glam::{DVec3, Mat4};
 use vastu_mesh::{Aabb, Camera, Material, Scene};
 
@@ -12,6 +15,7 @@ pub const SHADOW_SIZE: u32 = 2048;
 #[derive(Clone, Copy, Default)]
 pub struct Horizon {
     ground_z: f32,
+    base_z: f32,
     terrain: [f32; 4],
 }
 
@@ -47,7 +51,15 @@ impl Horizon {
                 "terrain needs a finite, nonempty XY footprint".into(),
             ));
         }
-        Ok(Self { ground_z, terrain })
+        let base_z = extent.min[2] as f32;
+        if !base_z.is_finite() {
+            return Err(Invalid("terrain base exceeds numeric range".into()));
+        }
+        Ok(Self {
+            ground_z,
+            base_z,
+            terrain,
+        })
     }
 }
 
@@ -65,6 +77,15 @@ impl Frame {
     pub fn set_horizon(&mut self, horizon: Horizon) {
         self.ground_z = horizon.ground_z;
         self.terrain = horizon.terrain;
+    }
+
+    /// Keep the analytic skirt attached to the rising heightfield and blend its dawn airlight.
+    pub fn set_replay_horizon(&mut self, mut horizon: Horizon, presentation: &Presentation) {
+        if let Some(Reveal::Vertical(scale)) = presentation.reveals.get("terrain") {
+            horizon.ground_z = horizon.base_z + (horizon.ground_z - horizon.base_z) * *scale as f32;
+        }
+        self.set_horizon(horizon);
+        self.horizon_airlight = presentation.horizon_airlight;
     }
 
     /// Fit a detail tile around the camera target when it improves sun shadow resolution.
@@ -105,6 +126,7 @@ impl Frame {
 /// Pack material factors and classify stock water and terrain for the shared shader.
 pub fn material_uniform(key: &str, material: &Material) -> [[f32; 4]; 2] {
     let kind = match key {
+        "__replay_highlight" => 8,
         "water" => 2,
         "terrain_grass" | "terrain_dry" | "terrain_sand" => 4,
         _ => 0,

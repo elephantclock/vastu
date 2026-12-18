@@ -16,7 +16,9 @@ pub use scene::{
     load_textures,
 };
 #[cfg(not(target_arch = "wasm32"))]
-pub use share::{Quality, ShareOptions, SharePart, ShareReport, WebAssets, share_html};
+pub use share::{
+    Quality, ShareOptions, SharePart, ShareReport, WebAssets, share_html, share_replay_html,
+};
 
 /// Failures that prevent rendering, patching or packaging a scene.
 #[derive(Debug, thiserror::Error)]

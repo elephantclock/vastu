@@ -11,17 +11,24 @@ use image::RgbaImage;
 use std::path::Path;
 use std::path::PathBuf;
 #[cfg(not(target_arch = "wasm32"))]
+use std::sync::Arc;
+#[cfg(not(target_arch = "wasm32"))]
 use std::time::Instant;
 #[cfg(not(target_arch = "wasm32"))]
 use vastu_mesh::Scene;
 #[cfg(not(target_arch = "wasm32"))]
-use wgpu_core::instance::Instance;
+use wgpu_core::{
+    device::{Device, queue::Queue},
+    instance::Instance,
+    resource::ParentDevice,
+};
 #[cfg(not(target_arch = "wasm32"))]
 use wgpu_types::{Backends, InstanceDescriptor, Limits, error::ErrorFilter};
 
 #[cfg(not(target_arch = "wasm32"))]
 mod gpu;
 pub mod prepare;
+pub mod reveal;
 
 /// Preview shading shared by the native and browser hosts.
 pub const PREVIEW_WGSL: &str = include_str!("shaders/preview.wgsl");
@@ -120,15 +127,119 @@ pub fn render(
     opts: &RenderOptions,
 ) -> Result<(RgbaImage, RenderReport), RenderError> {
     let start = Instant::now();
+    validate_resolution(width, height)?;
+    let aspect = f64::from(width) / f64::from(height);
+    let prepare::PreparedScene { frame, geometry } = prepare::prepare(scene, camera_id, aspect)?;
+    let (queue, mut report) = headless(width, height)?;
+    let result = scoped(queue.device(), || {
+        let tiles = 1 + u32::from(frame.focused_caster().is_some());
+        gpu::DrawScene::new(&queue, geometry, &opts.asset_root, tiles, &mut report).draw(
+            &queue,
+            frame,
+            None,
+            &mut report,
+        )
+    })?;
+    report.millis = start.elapsed().as_millis();
+    Ok((result, report))
+}
+
+/// A headless session that reuses the adapter, pipelines, textures and mesh buffers
+/// across frames. Every frame is a pure rendering of its supplied presentation.
+#[cfg(not(target_arch = "wasm32"))]
+pub struct SequenceRenderer<'a> {
+    scene: &'a Scene,
+    bounds: vastu_mesh::Aabb,
+    horizon: prepare::Horizon,
+    reveals: reveal::RevealGeometry,
+    queue: Arc<Queue>,
+    draws: gpu::DrawScene<'a>,
+    report: RenderReport,
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+impl<'a> SequenceRenderer<'a> {
+    /// Prepare a scene once for deterministic rendering at a fixed resolution.
+    pub fn new(
+        scene: &'a Scene,
+        width: u32,
+        height: u32,
+        opts: &RenderOptions,
+    ) -> Result<Self, RenderError> {
+        validate_resolution(width, height)?;
+        let geometry = prepare::geometry(scene)?;
+        let horizon = prepare::Horizon::from_scene(scene)?;
+        let (queue, mut report) = headless(width, height)?;
+        let draws = scoped(queue.device(), || {
+            Ok(gpu::DrawScene::new(
+                &queue,
+                geometry,
+                &opts.asset_root,
+                2,
+                &mut report,
+            ))
+        })?;
+        Ok(Self {
+            scene,
+            bounds: scene.bounds(),
+            horizon,
+            reveals: reveal::RevealGeometry::new(scene),
+            queue,
+            draws,
+            report,
+        })
+    }
+
+    /// Adapter, dimensions and texture warnings, with statistics from the latest frame.
+    pub fn report(&self) -> &RenderReport {
+        &self.report
+    }
+
+    /// Render the given camera, light and reveal state to sRGB pixels.
+    pub fn render(
+        &mut self,
+        presentation: &reveal::Presentation,
+    ) -> Result<RgbaImage, RenderError> {
+        let start = Instant::now();
+        let aspect = f64::from(self.report.width) / f64::from(self.report.height);
+        let bounds = presentation.scene_bounds.unwrap_or(self.bounds);
+        let mut frame = prepare::frame(&presentation.look, bounds, &presentation.camera, aspect)?;
+        frame.set_shadow_focus(frame.shadow_focus(bounds, &presentation.camera));
+        frame.set_replay_horizon(self.horizon, presentation);
+        let placements = self.reveals.placements(self.scene, presentation)?;
+        let image = scoped(self.queue.device(), || {
+            self.draws
+                .draw(&self.queue, frame, Some(&placements), &mut self.report)
+        })?;
+        self.report.millis = start.elapsed().as_millis();
+        Ok(image)
+    }
+
+    /// Render and encode one frame at the supplied PNG path.
+    pub fn render_to_png(
+        &mut self,
+        presentation: &reveal::Presentation,
+        out: &Path,
+    ) -> Result<(), RenderError> {
+        self.render(presentation)?
+            .save_with_format(out, image::ImageFormat::Png)
+            .map_err(|error| RenderError::Png(out.into(), error))
+    }
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+fn validate_resolution(width: u32, height: u32) -> Result<(), RenderError> {
     let max_dimension = Limits::default().max_texture_dimension_2d;
     if width.min(height) == 0 || width.max(height) > max_dimension {
         return Err(RenderError::Invalid(format!(
             "resolution {width}x{height} outside 1..={max_dimension} pixels per axis"
         )));
     }
+    Ok(())
+}
 
-    let aspect = f64::from(width) / f64::from(height);
-    let prepared = prepare::prepare(scene, camera_id, aspect)?;
+#[cfg(not(target_arch = "wasm32"))]
+fn headless(width: u32, height: u32) -> Result<(Arc<Queue>, RenderReport), RenderError> {
     let instance = Instance::new(
         "vastu",
         InstanceDescriptor::new_without_display_handle(),
@@ -137,17 +248,23 @@ pub fn render(
     let adapter = instance
         .request_adapter(&Default::default(), Backends::PRIMARY)
         .map_err(|_| RenderError::NoAdapter)?;
-    let (device, queue) = adapter
+    let (_, queue) = adapter
         .request_device(&Default::default())
         .map_err(gpu_error)?;
-    let mut report = RenderReport {
+    let report = RenderReport {
         width,
         height,
         gpu_adapter: adapter.get_info().name,
-        triangles_drawn: scene.triangle_count(),
         ..Default::default()
     };
+    Ok((queue, report))
+}
 
+#[cfg(not(target_arch = "wasm32"))]
+fn scoped<T>(
+    device: &Device,
+    draw: impl FnOnce() -> Result<T, RenderError>,
+) -> Result<T, RenderError> {
     // Native wgpu reports most resource and encoder failures through nested error scopes.
     let filters = [
         ErrorFilter::Internal,
@@ -155,15 +272,13 @@ pub fn render(
         ErrorFilter::Validation,
     ];
     let mut scopes = filters.map(|filter| device.push_error_scope_with_index(filter));
-    let result = gpu::draw(&queue, prepared, &opts.asset_root, &mut report);
+    let result = draw();
     scopes.reverse();
     let errors = scopes.map(|index| device.pop_error_scope_checked(index));
     if let Some(error) = errors.into_iter().flatten().next() {
         return Err(gpu_error(error));
     }
-
-    report.millis = start.elapsed().as_millis();
-    Ok((result?, report))
+    result
 }
 
 #[cfg(all(test, not(target_arch = "wasm32")))]
