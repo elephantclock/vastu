@@ -1,0 +1,15 @@
+[package]
+name = "vastu-arch"
+description = "Architectural solids and named opening cutters for Vastu"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+vastu-mesh = { path = "../vastu-mesh" }
+vastu-geom = { path = "../vastu-geom" }
+glam = "0.30"
+thiserror = "2"
+geo = { version = "0.31", default-features = false }
