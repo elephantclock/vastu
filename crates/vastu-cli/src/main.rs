@@ -2,6 +2,8 @@
 
 mod inspect;
 mod preview;
+mod viewer;
+mod watch;
 
 use clap::{Parser, Subcommand};
 use serde_json::json;
@@ -96,8 +98,12 @@ enum Command {
         world: String,
         #[arg(long)]
         out: PathBuf,
-        #[arg(long)]
-        max_mb: Option<u64>,
+        /// Maximum file size in decimal megabytes.
+        #[arg(long, default_value_t = 50, value_parser = clap::value_parser!(u64).range(1..))]
+        max_mb: u64,
+        /// Maximum resolution of embedded textures.
+        #[arg(long, value_enum, default_value = "medium")]
+        quality: viewer::Quality,
     },
     /// Look up a diagnostic and how to fix it.
     Explain { code: String },
@@ -111,27 +117,6 @@ struct ViewOptions {
     open: bool,
     #[arg(long)]
     port: Option<u16>,
-}
-
-const VIEWER: core::Code = core::Code {
-    code: "E-CLI-020",
-    title: "Viewer unavailable",
-    explanation: "This build does not include the viewer and server.",
-    example: "vastu view",
-    fix_hint: "Use a build with vastu-viewer and vastu-serve, or export a GLB.",
-};
-
-fn unavailable(command: &str) -> Report {
-    Report::new(
-        command,
-        json!({}),
-        vec![VIEWER.diagnostic(
-            "<argv>",
-            "",
-            None,
-            "viewer not available in this build".into(),
-        )],
-    )
 }
 
 fn doctor() -> serde_json::Value {
@@ -155,7 +140,7 @@ fn run(command: Command) -> Report {
         Command::Explain { code } => match core::CODES
             .iter()
             .chain(vastu_build::CODES)
-            .chain([&VIEWER])
+            .chain(viewer::CODES)
             .find(|c| c.code == code)
         {
             Some(entry) => Report::new("explain", json!(entry), vec![]),
@@ -170,9 +155,14 @@ fn run(command: Command) -> Report {
         Command::Preview { world, options } => {
             with_scene("preview", &world, |scene| preview::render(scene, options))
         }
-        Command::View(_) => unavailable("view"),
-        Command::Watch(_) => unavailable("watch"),
-        Command::Share { .. } => unavailable("share"),
+        Command::View(options) => viewer::live("view", options),
+        Command::Watch(options) => viewer::live("watch", options),
+        Command::Share {
+            world,
+            out,
+            max_mb,
+            quality,
+        } => viewer::share(&world, &out, max_mb, quality),
         Command::Validate { world } => match read_model(&world) {
             Ok(s) => Report::new("validate", json!({"world":s.world.name}), vec![]),
             Err(ds) => Report::new("validate", json!({}), ds),
@@ -368,14 +358,7 @@ fn main() -> std::process::ExitCode {
             )
         }
     };
-    if json || !std::io::stdout().is_terminal() {
-        println!(
-            "{}",
-            serde_json::to_string(&doc).expect("report contains only JSON values")
-        );
-    } else {
-        human(&doc);
-    }
+    print_report(&doc, json);
     let status = match doc
         .diagnostics
         .iter()
@@ -393,7 +376,10 @@ fn main() -> std::process::ExitCode {
         Some(d)
             if d.code.starts_with("E-ENV-")
                 || d.code.starts_with("E-GPU-")
-                || matches!(d.code, "E-PNG" | "E-CLI-020") =>
+                || matches!(
+                    d.code,
+                    "E-PNG" | "E-SERVE-IO" | "E-SERVE-THREAD" | "E-WATCH-IO" | "E-VIEW-WEB"
+                ) =>
         {
             ExitCode::Environment
         }
@@ -402,6 +388,20 @@ fn main() -> std::process::ExitCode {
         _ => ExitCode::InvalidInput,
     };
     (status as u8).into()
+}
+
+fn print_report(doc: &Report, json: bool) {
+    if json
+        || matches!(doc.command.as_str(), "view" | "watch" | "share")
+        || !std::io::stdout().is_terminal()
+    {
+        println!(
+            "{}",
+            serde_json::to_string(doc).expect("report contains only JSON values")
+        );
+    } else {
+        human(doc);
+    }
 }
 
 #[cfg(test)]

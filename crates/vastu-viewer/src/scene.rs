@@ -102,8 +102,16 @@ fn unpack<T: DeserializeOwned>(magic: &[u8; 4], bytes: &[u8]) -> Result<T, Error
 ///
 /// In a browser, use [`encode_with_textures`] to supply textures in memory.
 pub fn encode_scene(scene: &Scene, asset_root: impl AsRef<Path>) -> Result<Vec<u8>, Error> {
-    let textures = read_textures(scene, asset_root.as_ref(), None)?;
+    let textures = load_textures(scene, asset_root)?;
     encode_with_textures(scene, &textures)
+}
+
+/// Load the scene's texture references from the asset root as PNG bytes.
+pub fn load_textures(
+    scene: &Scene,
+    asset_root: impl AsRef<Path>,
+) -> Result<BTreeMap<String, Vec<u8>>, Error> {
+    read_textures(scene, asset_root.as_ref(), None)
 }
 
 /// Encode a deterministic full scene from its in-memory PNG assets.

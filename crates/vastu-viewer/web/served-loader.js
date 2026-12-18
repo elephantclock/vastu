@@ -1,4 +1,8 @@
 const failure = document.getElementById("failure");
+const diagnostics = document.createElement("div");
+diagnostics.id = "build-diagnostics";
+diagnostics.setAttribute("role", "alert");
+document.body.appendChild(diagnostics);
 const socket = new WebSocket("ws://" + location.host + "/ws?sync=1");
 socket.binaryType = "arraybuffer";
 const pending = [];
@@ -13,7 +17,10 @@ function patch(update, bytes) {
     } catch (error) { report(error); }
 }
 socket.onmessage = event => {
-    if (typeof event.data === "string") incoming = BigInt(event.data);
+    if (event.data === "reload") location.reload();
+    else if (typeof event.data === "string" && event.data.startsWith("diagnostics:"))
+        diagnostics.textContent = event.data.slice("diagnostics:".length);
+    else if (typeof event.data === "string") incoming = BigInt(event.data);
     else if (revision === null) pending.push([incoming, event.data]);
     else patch(incoming, event.data);
 };

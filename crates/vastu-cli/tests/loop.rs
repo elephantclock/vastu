@@ -162,21 +162,6 @@ fn preview_or_explicit_no_adapter() {
 }
 
 #[test]
-fn viewer_commands_are_explicitly_unavailable() {
-    let w = World::new("viewer", SMALL);
-    for args in [
-        &["view", "--open"][..],
-        &["watch"],
-        &["share", "--out", "demo.html", "--max-mb", "60"],
-    ] {
-        let doc = w.run(args, 4);
-        assert_eq!(doc["diagnostics"][0]["code"], "E-CLI-020");
-        assert!(doc["diagnostics"][0]["fix"].is_object());
-    }
-    assert!(!w.0.join("demo.html").exists());
-}
-
-#[test]
 #[cfg_attr(
     debug_assertions,
     ignore = "Two independent full-detail CSG builds take over 20 seconds in debug"

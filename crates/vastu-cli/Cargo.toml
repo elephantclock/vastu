@@ -21,4 +21,10 @@ vastu-mesh = { path = "../vastu-mesh" }
 vastu-verify = { path = "../vastu-verify" }
 vastu-render = { path = "../vastu-render" }
 vastu-material = { path = "../vastu-material" }
+vastu-serve = { path = "../vastu-serve" }
+vastu-viewer = { path = "../vastu-viewer" }
 image = { version = "0.25.10", default-features = false, features = ["png"] }
+toml = { version = "1.2", default-features = false, features = ["std", "parse", "serde"] }
+
+[dev-dependencies]
+tungstenite = "0.28"
