@@ -1733,8 +1733,10 @@ dependencies = [
  "bytemuck",
  "glam",
  "image",
+ "rustc-rayon",
  "thiserror",
  "vastu-mesh",
+ "vastu-verify",
  "wgpu-core",
  "wgpu-types",
 ]

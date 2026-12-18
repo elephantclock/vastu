@@ -259,7 +259,6 @@ codes! {
     GEOM_ARCH: "E-GEOM-101", "Invalid architecture", "The parameters cannot describe the requested solid.", "columns = 2", "Check the named dimensions, face selection and placement.";
     GEOM_VEG: "E-GEOM-VEG", "Invalid vegetation geometry", "Vegetation input cannot be converted into finite geometry.", "tree position = [nan, 0]", "Use finite positions and supported vegetation parameters.";
     GEOM_HEIGHT: "E-GEOM-HEIGHT", "Missing vegetation height", "Terrain coverage does not provide a height at the requested position.", "tree at [1000, 1000]", "Extend terrain coverage or move the vegetation inside it.";
-    GPU_MISSING: "E-GPU-001", "GPU adapter unavailable", "No usable native rendering adapter was found.", "vastu preview --camera front", "Enable Metal, Vulkan or DX12, or use a host with a supported adapter.";
     GPU_ERROR: "E-GPU-002", "GPU rendering failed", "The adapter rejected a pipeline, limit or readback operation.", "preview exceeds adapter limits", "Check the driver and adapter limits or use a smaller preview.";
     IMAGE_DIMENSIONS: "E-IMAGE-002", "Image dimensions differ", "The reference and rendered images have different dimensions.", "reference 800x600, render 1280x720", "Render at the reference dimensions.";
     IMAGE_INVALID: "E-IMAGE-003", "Invalid reference image", "The image comparison could not use the supplied reference or render.", "reference.png is empty", "Supply valid, nonzero PNG references and render outputs.";
