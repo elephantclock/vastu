@@ -127,7 +127,7 @@ fn floral() -> RgbaImage {
     RgbaImage::from_raw(2048, 2048, canvas.take()).unwrap()
 }
 
-fn normal(x: f32, y: f32) -> Rgb<u8> {
+pub(super) fn normal(x: f32, y: f32) -> Rgb<u8> {
     let scale = 127.5 / (x * x + y * y + 1.).sqrt();
     Rgb([x, y, 1.].map(|v| (127.5 + v * scale).round() as u8))
 }
