@@ -13,6 +13,7 @@ pub use frustum::{Frustum, placed_bounds};
 pub use picking::{Hit, pick};
 pub use scene::{
     Changes, Patch, ViewerScene, decode_scene, encode_patch, encode_scene, encode_with_textures,
+    load_textures,
 };
 #[cfg(not(target_arch = "wasm32"))]
 pub use share::{Quality, ShareOptions, SharePart, ShareReport, WebAssets, share_html};

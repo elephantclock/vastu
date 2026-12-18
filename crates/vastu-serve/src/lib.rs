@@ -52,17 +52,27 @@ pub enum Error {
     NoPaths,
 }
 
-struct Update {
-    revision: u64,
-    bytes: Vec<u8>,
+enum Update {
+    Patch { revision: u64, bytes: Vec<u8> },
+    Diagnostics(Option<String>),
+    Reload,
 }
 
 struct State {
     scene: ViewerScene,
     snapshot: Option<Arc<Vec<u8>>>,
     revision: u64,
+    diagnostics: Option<String>,
     clients: Vec<(u64, SyncSender<Arc<Update>>)>,
     next_client: u64,
+}
+
+impl State {
+    fn broadcast(&mut self, update: Update) {
+        let update = Arc::new(update);
+        self.clients
+            .retain(|(_, client)| client.try_send(update.clone()).is_ok());
+    }
 }
 
 struct Shared {
@@ -99,13 +109,40 @@ impl ServerHandle {
         state.scene.apply_patch(&bytes)?;
         state.snapshot = None;
         state.revision += 1;
-        let update = Arc::new(Update {
-            revision: state.revision,
-            bytes,
-        });
-        state
-            .clients
-            .retain(|(_, client)| client.try_send(update.clone()).is_ok());
+        let revision = state.revision;
+        state.broadcast(Update::Patch { revision, bytes });
+        Ok(())
+    }
+
+    /// Publish a plain-text build error overlay. Pass `None` to clear it.
+    /// Newly connected clients also receive an active overlay.
+    pub fn push_diagnostics(&self, message: Option<String>) -> Result<(), Error> {
+        let mut state = self
+            .shared
+            .state
+            .lock()
+            .map_err(|_| Error::Worker("scene state"))?;
+        if message != state.diagnostics {
+            state.diagnostics = message.clone();
+            state.broadcast(Update::Diagnostics(message));
+        }
+        Ok(())
+    }
+
+    /// Replace the snapshot and tell clients to reload it.
+    ///
+    /// Use this for world metadata that cannot be represented in VSPT.
+    pub fn replace_scene(&self, bytes: Vec<u8>) -> Result<(), Error> {
+        let scene = decode_scene(&bytes)?;
+        let mut state = self
+            .shared
+            .state
+            .lock()
+            .map_err(|_| Error::Worker("scene state"))?;
+        state.scene = scene;
+        state.snapshot = Some(Arc::new(bytes));
+        state.revision += 1;
+        state.broadcast(Update::Reload);
         Ok(())
     }
 
@@ -151,6 +188,7 @@ pub fn serve(scene_bytes: impl Into<Vec<u8>>, opts: ServeOptions) -> Result<Serv
             scene,
             snapshot: Some(Arc::new(scene_bytes)),
             revision: 0,
+            diagnostics: None,
             clients: Vec::new(),
             next_client: 0,
         }),
@@ -215,6 +253,9 @@ fn accept_loop(listener: TcpListener, shared: &Arc<Shared>) {
 type ConnectionResult = Result<(), Box<dyn std::error::Error>>;
 
 fn connection(mut stream: TcpStream, shared: &Shared) -> ConnectionResult {
+    // On macOS and the BSDs an accepted socket inherits O_NONBLOCK from the
+    // listener; large responses would then fail with WouldBlock part-way.
+    stream.set_nonblocking(false)?;
     stream.set_read_timeout(Some(WAIT))?;
     stream.set_write_timeout(Some(WRITE_TIMEOUT))?;
     stream.set_nodelay(true)?;
@@ -395,7 +436,7 @@ fn websocket(stream: TcpStream, prefix: Vec<u8>, shared: &Shared, sync: bool) ->
         .max_frame_size(Some(1024));
     let (sender, receiver) = mpsc::sync_channel(MAX_PENDING);
     // Register before the client can receive the upgrade and request its snapshot.
-    let id = {
+    let (id, diagnostics) = {
         let mut state = shared
             .state
             .lock()
@@ -403,7 +444,7 @@ fn websocket(stream: TcpStream, prefix: Vec<u8>, shared: &Shared, sync: bool) ->
         let id = state.next_client;
         state.next_client += 1;
         state.clients.push((id, sender));
-        id
+        (id, state.diagnostics.clone())
     };
     let guard = Subscription { shared, id };
     let mut socket = tungstenite::accept_with_config(
@@ -413,23 +454,34 @@ fn websocket(stream: TcpStream, prefix: Vec<u8>, shared: &Shared, sync: bool) ->
         },
         Some(config),
     )?;
+    if let Some(message) = diagnostics {
+        socket.send(diagnostics_message(Some(&message)))?;
+    }
     while !shared.stopping.load(Ordering::Acquire) {
         loop {
             match receiver.try_recv() {
-                Ok(update) => {
-                    if sync {
-                        socket.send(Message::Text(update.revision.to_string().into()))?;
+                Ok(update) => match update.as_ref() {
+                    Update::Patch { revision, bytes } => {
+                        if sync {
+                            socket.send(Message::Text(revision.to_string().into()))?;
+                        }
+                        socket.send(Message::Binary(bytes.clone().into()))?;
                     }
-                    socket.send(Message::Binary(update.bytes.clone().into()))?;
-                }
+                    Update::Diagnostics(message) => {
+                        socket.send(diagnostics_message(message.as_deref()))?;
+                    }
+                    Update::Reload => socket.send(Message::Text("reload".into()))?,
+                },
                 Err(TryRecvError::Empty) => break,
                 Err(TryRecvError::Disconnected) => return Ok(()),
             }
         }
         match socket.read() {
             Ok(Message::Close(_)) => {
-                socket.flush()?;
-                return Ok(());
+                return match socket.flush() {
+                    Ok(()) | Err(tungstenite::Error::ConnectionClosed) => Ok(()),
+                    Err(error) => Err(error.into()),
+                };
             }
             Ok(Message::Ping(_)) => socket.flush()?,
             Ok(_) => {}
@@ -443,6 +495,10 @@ fn websocket(stream: TcpStream, prefix: Vec<u8>, shared: &Shared, sync: bool) ->
     socket.close(None)?;
     drop(guard);
     Ok(())
+}
+
+fn diagnostics_message(message: Option<&str>) -> Message {
+    Message::Text(format!("diagnostics:{}", message.unwrap_or_default()).into())
 }
 
 struct Subscription<'a> {

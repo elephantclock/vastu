@@ -51,6 +51,20 @@ canvas {
     overflow-wrap: anywhere;
 }
 #failure:empty { display: none; }
+#build-diagnostics {
+    position: fixed;
+    top: 16px;
+    right: 16px;
+    max-width: min(40rem, calc(100vw - 64px));
+    max-height: 50dvh;
+    overflow: auto;
+    padding: 8px 12px;
+    background: #511f24;
+    border-radius: 6px;
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+}
+#build-diagnostics:empty { display: none; }
 #joystick {
     display: none;
     position: fixed;

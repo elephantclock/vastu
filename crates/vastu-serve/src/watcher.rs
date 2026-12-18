@@ -21,8 +21,15 @@ struct Stamp {
 ///
 /// Missing files are valid watch targets. A creation or removal is a change.
 pub struct Watcher {
-    stop: Sender<()>,
+    control: Sender<Control>,
     worker: Option<JoinHandle<()>>,
+}
+
+type Stamps = BTreeMap<PathBuf, Option<Stamp>>;
+
+enum Control {
+    Replace(Stamps),
+    Stop,
 }
 
 impl Watcher {
@@ -34,15 +41,8 @@ impl Watcher {
         paths: impl IntoIterator<Item = PathBuf>,
         mut rebuild: impl FnMut(Result<Vec<PathBuf>, Error>) + Send + 'static,
     ) -> Result<Self, Error> {
-        let mut stamps = BTreeMap::new();
-        for path in paths {
-            let observed = stamp(&path)?;
-            stamps.insert(path, observed);
-        }
-        if stamps.is_empty() {
-            return Err(Error::NoPaths);
-        }
-        let (stop, receiver) = mpsc::channel();
+        let mut stamps = stamps_for(paths)?;
+        let (control, receiver) = mpsc::channel();
         let worker = thread::Builder::new()
             .name("vastu-watch".into())
             .spawn(move || {
@@ -52,14 +52,28 @@ impl Watcher {
                 loop {
                     let wait = deadline
                         .map_or(POLL, |time| time.saturating_duration_since(Instant::now()));
-                    if receiver.recv_timeout(wait) != Err(mpsc::RecvTimeoutError::Timeout) {
-                        break;
+                    match receiver.recv_timeout(wait) {
+                        Ok(Control::Stop) | Err(mpsc::RecvTimeoutError::Disconnected) => break,
+                        Ok(Control::Replace(mut next)) => {
+                            for (path, observed) in &mut next {
+                                if let Some(previous) = stamps.remove(path) {
+                                    *observed = previous;
+                                }
+                            }
+                            stamps = next;
+                            pending.retain(|path| stamps.contains_key(path));
+                            failures.retain(|path| stamps.contains_key(path));
+                            if pending.is_empty() {
+                                deadline = None;
+                            }
+                            continue;
+                        }
+                        Err(mpsc::RecvTimeoutError::Timeout) => {}
                     }
                     for (path, previous) in &mut stamps {
                         match stamp(path) {
                             Ok(observed) => {
-                                failures.remove(path);
-                                if *previous != observed {
+                                if failures.remove(path) || *previous != observed {
                                     *previous = observed;
                                     pending.insert(path.clone());
                                     deadline = Some(Instant::now() + DEBOUNCE);
@@ -77,9 +91,18 @@ impl Watcher {
             })
             .map_err(|e| Error::Io("watcher thread", e))?;
         Ok(Self {
-            stop,
+            control,
             worker: Some(worker),
         })
+    }
+
+    /// Change the watch list while preserving pending changes on retained paths.
+    ///
+    /// New paths are sampled before queuing the update, including missing files.
+    pub fn replace_paths(&self, paths: impl IntoIterator<Item = PathBuf>) -> Result<(), Error> {
+        self.control
+            .send(Control::Replace(stamps_for(paths)?))
+            .map_err(|_| Error::Worker("watcher"))
     }
 
     /// Stop polling and wait for an active rebuild callback to finish.
@@ -89,11 +112,23 @@ impl Watcher {
 
     fn join(&mut self) -> Result<(), Error> {
         if let Some(worker) = self.worker.take() {
-            let _ = self.stop.send(());
+            let _ = self.control.send(Control::Stop);
             worker.join().map_err(|_| Error::Worker("watcher"))?;
         }
         Ok(())
     }
+}
+
+fn stamps_for(paths: impl IntoIterator<Item = PathBuf>) -> Result<Stamps, Error> {
+    let mut stamps = BTreeMap::new();
+    for path in paths {
+        let observed = stamp(&path)?;
+        stamps.insert(path, observed);
+    }
+    if stamps.is_empty() {
+        return Err(Error::NoPaths);
+    }
+    Ok(stamps)
 }
 
 impl Drop for Watcher {
