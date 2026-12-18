@@ -1,6 +1,7 @@
 //! Vastu CLI. Piped stdout carries a single JSON report.
 
 mod inspect;
+mod new;
 mod preview;
 mod viewer;
 mod watch;
@@ -33,6 +34,20 @@ struct Cli {
 
 #[derive(Subcommand)]
 enum Command {
+    /// Scaffold a starter world from an embedded template.
+    New {
+        /// Template name, or omit it with --list.
+        template: Option<String>,
+        /// Destination directory. Defaults to ./<template>.
+        #[arg(long)]
+        dir: Option<PathBuf>,
+        /// World name written to [world].name. Defaults to the template name.
+        #[arg(long)]
+        name: Option<String>,
+        /// List the available starter worlds.
+        #[arg(long)]
+        list: bool,
+    },
     /// Report the environment: version, OS, CPU threads.
     Doctor,
     /// Print the JSON Schema for world.toml.
@@ -135,11 +150,18 @@ fn doctor() -> serde_json::Value {
 
 fn run(command: Command) -> Report {
     match command {
+        Command::New {
+            template,
+            dir,
+            name,
+            list,
+        } => new::run(template.as_deref(), dir.as_deref(), name.as_deref(), list),
         Command::Doctor => Report::new("doctor", doctor(), vec![]),
         Command::Schema => Report::new("schema", json!({"schema":vastu_schema::schema()}), vec![]),
         Command::Explain { code } => match core::CODES
             .iter()
             .chain(vastu_build::CODES)
+            .chain(new::CODES)
             .chain(viewer::CODES)
             .find(|c| c.code == code)
         {

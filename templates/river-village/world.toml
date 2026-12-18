@@ -1,0 +1,245 @@
+[world]
+name = "river-village"
+seed = 73
+look = "golden_hour"
+
+[terrain]
+size = [1200, 1200]
+resolution = 6
+noise = { amplitude = 5, wavelength = 120, octaves = 3 }
+pads = [{ id = "bank", polygon = [[-36,0], [36,0], [36,36], [-36,36]], falloff = 48 }]
+river = { path = "river", width = 16, depth = 2.5, bank = 6, water_level = -1.2 }
+
+[[path]]
+id = "river"
+points = [[-600,50], [-280,-60], [-120,-4], [-40,-22], [0,-18], [45,-21], [160,-65], [330,15], [600,-20]]
+
+[[material]]
+id = "shutters"
+base_color = "#275859"
+roughness = 0.78
+
+# Local +Z is up on the gable section when the prism runs towards -Y.
+# Rotate each whole instance so its door, eaves and step stay together.
+[[prefab]]
+id = "cottage"
+params = ["w", "d", "h", "pitch"]
+structures = [
+  { id = "body", kind = "box", size = ["w", "d", "h"], material = "plaster",
+    openings = [
+      { kind = "rect", face = "south", width = 1.1, z0 = 0.1, spring = 2.4, depth = [-0.2, 0.45] },
+      { kind = "rect", face = "south", offsets = ["-w/3.5", "w/3.5"], width = 1.2, z0 = 1.1, spring = 2.2, depth = [-0.2, 0.35] },
+      { kind = "rect", face = "west", width = 1.4, z0 = 1.1, spring = 2.2, depth = [-0.2, 0.35] },
+    ] },
+  { id = "door", kind = "box", size = [1.1, 0.1, 2.2], position = [0, "0.4-d/2", 0.2], material = "wood" },
+  { id = "left", kind = "box", size = [1.2, 0.1, 1.1], position = ["-w/3.5", "0.3-d/2", 1.1], material = "shutters" },
+  { id = "right", kind = "box", size = [1.2, 0.1, 1.1], position = ["w/3.5", "0.3-d/2", 1.1], material = "shutters" },
+  { id = "side", kind = "box", size = [0.1, 1.4, 1.1], position = ["0.3-w/2", 0, 1.1], material = "shutters" },
+  { id = "step", kind = "box", size = [2.2, 1.3, 0.2], position = [0, "-d/2-0.6", 0], material = "path_tiles" },
+  { id = "roof", kind = "prism", direction = [0, -1, 0], depth = "d+0.9",
+    outline = [["-w/2-0.45",0], ["w/2+0.45",0], [0,"w*pitch"]],
+    position = [0, "d/2+0.45", "h"], material = "red_sandstone" },
+  { id = "ridge", kind = "box", size = [0.24, "d+1", 0.18], position = [0, 0, "h+w*pitch-0.09"], material = "paving_red" },
+]
+
+[[structure]]
+id = "house_01"
+use = "cottage"
+params = { w = 7, d = 6, h = 3.2, pitch = 0.25 }
+position = [-18, 5, 0]
+rotation = 9
+
+[[structure]]
+id = "house_02"
+use = "cottage"
+params = { w = 6, d = 5, h = 2.8, pitch = 0.32 }
+position = [-6, 4.5, 0]
+rotation = -6
+
+[[structure]]
+id = "house_03"
+use = "cottage"
+params = { w = 8, d = 6, h = 3.6, pitch = 0.28 }
+position = [6, 5.5, 0]
+rotation = 7
+
+[[structure]]
+id = "house_04"
+use = "cottage"
+params = { w = 6, d = 5, h = 2.8, pitch = 0.25 }
+position = [18, 4.5, 0]
+rotation = -12
+
+[[structure]]
+id = "house_05"
+use = "cottage"
+params = { w = 7, d = 6, h = 3.2, pitch = 0.34 }
+position = [-19, 18.5, 0]
+rotation = -5
+
+[[structure]]
+id = "house_06"
+use = "cottage"
+params = { w = 6, d = 5, h = 3.8, pitch = 0.29 }
+position = [-7, 17.5, 0]
+rotation = 12
+
+[[structure]]
+id = "house_07"
+use = "cottage"
+params = { w = 8, d = 6, h = 3.6, pitch = 0.25 }
+position = [6, 18, 0]
+rotation = -9
+
+[[structure]]
+id = "house_08"
+use = "cottage"
+params = { w = 6, d = 5, h = 3, pitch = 0.3 }
+position = [17, 17.5, 0]
+rotation = 6
+
+[[structure]]
+id = "bank_lane"
+kind = "box"
+size = [40, 2.2, 0.1]
+position = [0, 0.85, -0.04]
+material = "path_tiles"
+
+[[structure]]
+id = "upper_lane"
+kind = "box"
+size = [42, 2.2, 0.1]
+position = [0, 14, -0.04]
+material = "path_tiles"
+
+[[structure]]
+id = "jetty_lane"
+kind = "box"
+size = [3, 18, 0.8]
+position = [0, 6, -0.72]
+material = "path_tiles"
+
+[[structure]]
+id = "jetty"
+kind = "box"
+size = [3, 14, 0.25]
+position = [0, -10, -0.17]
+material = "wood"
+
+[[structure]]
+id = "landing"
+kind = "box"
+size = [7, 3, 0.25]
+position = [0, -18.5, -0.17]
+material = "wood"
+
+[[structure]]
+id = "piles"
+kind = "lathe"
+profile = [[0.16, 0], [0.16, 4.6]]
+base = [1.35, -15, -4]
+segments = 16
+mirror = ["x"]
+material = "wood"
+
+[[structure]]
+id = "bank_piles"
+kind = "lathe"
+profile = [[0.16, 0], [0.16, 4.6]]
+base = [1.35, -7, -4]
+segments = 16
+mirror = ["x"]
+material = "wood"
+
+[[structure]]
+id = "bollards"
+kind = "lathe"
+profile = [[0.2, 0], [0.2, 4.7]]
+base = [3.1, -19.5, -4]
+segments = 16
+mirror = ["x"]
+material = "wood"
+
+# Keep the centre of the lane open. Palms gather in pairs along the banks.
+[[path]]
+id = "orchard"
+points = [[-25,10], [25,10]]
+
+[[path]]
+id = "rear_trees"
+points = [[-12.5,24], [12.5,24]]
+
+[[scatter]]
+id = "village_trees"
+species = "broadleaf"
+along = ["orchard"]
+spacing = 50
+height = [7, 8]
+
+[[scatter]]
+id = "rear_grove"
+species = "broadleaf"
+along = ["rear_trees"]
+spacing = 25
+height = [6, 8]
+
+[[path]]
+id = "west_bank"
+points = [[-15,-2], [-11,-2]]
+
+[[path]]
+id = "east_bank"
+points = [[10,-2], [14,-2]]
+
+[[path]]
+id = "lane_grove"
+points = [[-14,10], [-10,10]]
+
+[[scatter]]
+id = "palms"
+species = "palm"
+along = ["west_bank", "east_bank", "lane_grove"]
+spacing = 4
+height = [5, 8]
+
+[[path]]
+id = "hedge"
+points = [[4,11], [12,11]]
+
+[[scatter]]
+id = "shrubs"
+species = "shrub"
+along = ["hedge"]
+spacing = 2
+height = [0.9, 1.4]
+
+[[camera]]
+id = "village"
+position = [-28, -51, 35]
+target = [-3, 3, 0]
+fov = 39
+
+[[camera]]
+id = "landing_view"
+position = [0, -18.5, 1.78]
+target = [0, 6, 2.3]
+fov = 53
+
+[[assert]]
+expr = "top(house_01_roof) == 4.95"
+tolerance = 0.001
+
+[[assert]]
+expr = "top(house_08_step) == 0.2"
+tolerance = 0.001
+
+[[assert]]
+expr = "top(water) == -1.2"
+tolerance = 0.001
+
+[[assert]]
+expr = "top(landing) == 0.08"
+tolerance = 0.001
+
+[[assert]]
+expr = "triangles() <= 300000"

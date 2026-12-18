@@ -1,0 +1,110 @@
+[world]
+name = "minaret"
+seed = 101
+look = "golden_hour"
+
+[terrain]
+size = [1680, 1680]
+resolution = 12
+noise = { amplitude = 9, wavelength = 135, octaves = 3 }
+pads = [{ id = "terrace", polygon = [[-24,-48], [24,-48], [24,24], [-24,24]], falloff = 48 }]
+
+[[structure]]
+id = "platform"
+kind = "box"
+size = [13, 13, 0.85]
+material = "red_sandstone"
+
+[[structure]]
+id = "pavement"
+kind = "box"
+size = [13.4, 13.4, 0.15]
+position = [0, 0, 0.85]
+material = "white_marble"
+
+[[structure]]
+id = "steps"
+kind = "stairs"
+width = 4
+rise = 0.125
+run = 0.375
+count = 8
+position = [0, -9.7, 0]
+material = "white_marble"
+
+[[prefab]]
+id = "cap"
+params = ["s"]
+structures = [
+  { kind = "kiosk", columns = 8, radius = "2.4*s", height = "3.2*s", dome = "onion", dome_height = "3.6*s", finial = "gold", material = "white_marble" },
+]
+
+[[structure]]
+id = "minaret"
+kind = "tower"
+position = [0, 0, 1]
+base_radius = 2.8
+top_radius = 2.1
+height = 20
+# Balcony tops are absolute elevations.
+balconies = [8, 15]
+cap = { use = "cap", s = 1 }
+material = "white_marble"
+
+# The two stone collars tuck under the balcony slabs.
+[[structure]]
+id = "lower_collar"
+kind = "lathe"
+base = [0, 0, 6.25]
+profile = [[2.66, 0], [2.66, 0.15], [3.32, 0.54], [3.32, 0.65]]
+material = "red_sandstone"
+
+[[structure]]
+id = "upper_collar"
+kind = "lathe"
+base = [0, 0, 13.25]
+profile = [[2.42, 0], [2.42, 0.15], [3.08, 0.54], [3.08, 0.65]]
+material = "red_sandstone"
+
+[[structure]]
+id = "portal"
+kind = "box"
+size = [3.5, 1.8, 4.2]
+position = [0, -2.9, 1]
+material = "red_sandstone"
+openings = [
+  { id = "entry", kind = "pointed_arch", face = "south", width = 1.8, z0 = 0.9, spring = 3, depth = [-0.2, 1.1], frame_steps = [{ width = 2.2, depth = 0.2 }] },
+]
+
+[[structure]]
+id = "door"
+kind = "box"
+size = [1.84, 0.1, 2.1]
+position = [0, -2.98, 1]
+material = "wood"
+
+[[camera]]
+id = "tower"
+position = [-23, -36, 23]
+target = [0, 0, 13]
+fov = 59
+
+[[camera]]
+id = "walk"
+position = [3, -31, 1.7]
+target = [0, 0, 12]
+fov = 56
+
+[[assert]]
+expr = "top(steps) == 1"
+
+[[assert]]
+expr = "top(door) == 3.1"
+tolerance = 0.001
+
+[[assert]]
+expr = "top(minaret) == 28.52"
+tolerance = 0.001
+
+[[assert]]
+expr = "triangles() <= 300000"

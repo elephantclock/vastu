@@ -1,0 +1,257 @@
+[world]
+name = "pavilion-garden"
+seed = 41
+look = "golden_hour"
+
+[terrain]
+size = [1440, 1440]
+resolution = 16
+noise = { amplitude = 10, wavelength = 150, octaves = 3 }
+pads = [{ id = "garden_pad", polygon = [[-48,-80], [48,-80], [48,32], [-48,32]], falloff = 64 }]
+
+# Marble against red stone, with a stepped reveal on each cardinal face.
+[[structure]]
+id = "plinth"
+kind = "box"
+size = [25, 25, 1.25]
+material = "red_sandstone"
+
+[[structure]]
+id = "terrace"
+kind = "box"
+size = [25.6, 25.6, 0.25]
+position = [0, 0, 1.25]
+material = "white_marble"
+
+[[structure]]
+id = "stairs"
+kind = "stairs"
+width = 8
+rise = 0.1875
+run = 0.375
+count = 8
+position = [0, -15.8, 0]
+material = "white_marble"
+
+[[structure]]
+id = "pavilion"
+kind = "octagon_hall"
+half_width = 9
+chamfer = 3.8
+z0 = 1.5
+height = 8
+pishtaq = { faces = "cardinal", width = 7.2, height = 9.5, projection = 0.65 }
+openings = [
+  { id = "iwan", kind = "pointed_arch", face = "cardinal", width = 5, z0 = 1.4, spring = 5, depth = [-1, 3.2], frame_steps = [{ width = 5.8, depth = 0.3 }] },
+  { id = "ne", kind = "pointed_arch", face = "angle(45)", width = 2.6, z0 = 2, spring = 5.5, depth = [-0.5, 1.4] },
+  { id = "nw", kind = "pointed_arch", face = "angle(135)", width = 2.6, z0 = 2, spring = 5.5, depth = [-0.5, 1.4] },
+  { id = "sw", kind = "pointed_arch", face = "angle(225)", width = 2.6, z0 = 2, spring = 5.5, depth = [-0.5, 1.4] },
+  { id = "se", kind = "pointed_arch", face = "angle(315)", width = 2.6, z0 = 2, spring = 5.5, depth = [-0.5, 1.4] },
+]
+material = "white_marble"
+
+[[structure]]
+id = "drum"
+kind = "lathe"
+base = [0, 0, 9.5]
+profile = [[3.95,0], [3.95,0.3], [3.72,0.45], [3.72,2], [4,2.18], [4,2.35], [3.75,2.5]]
+material = "white_marble"
+
+[[structure]]
+id = "dome"
+kind = "lathe"
+base = [0, 0, 12]
+profile = "onion"
+height = 8.5
+max_radius = 5.2
+segments = 80
+material = "marble_dome"
+
+[[structure]]
+id = "finial"
+kind = "lathe"
+base = [0, 0, 20.5]
+profile = [[0.32,0], [0.12,0.35], [0.34,0.65], [0.1,0.95], [0.23,1.2], [0.09,1.5], [0,2.5]]
+segments = 32
+material = "gold"
+
+[[structure]]
+id = "chhatri"
+kind = "kiosk"
+columns = 8
+radius = 1.3
+height = 1.9
+dome = "onion"
+dome_height = 2.3
+finial = "gold"
+position = [5.6, 5.6, 9.5]
+mirror = ["x", "y"]
+material = "white_marble"
+
+# Four lawns in a continuous tiled border. The long walk ends
+# just before the first riser. The cross walk meets it at y = -34.
+[[structure]]
+id = "border"
+kind = "box"
+size = [42, 42, 0.08]
+position = [0, -34, 0]
+material = "paving_red"
+
+[[structure]]
+id = "north_lawn"
+kind = "box"
+size = [16, 16, 0.05]
+position = [12, -22, 0.08]
+mirror = ["x"]
+material = "lawn"
+
+[[structure]]
+id = "south_lawn"
+kind = "box"
+size = [16, 16, 0.05]
+position = [12, -46, 0.08]
+mirror = ["x"]
+material = "lawn"
+
+# Clipped hedges trace a diamond in each quarter.
+[[material]]
+id = "boxwood"
+base_color = "#285530"
+roughness = 0.9
+
+[[structure]]
+id = "north_hedge"
+kind = "wall"
+points = [[6,-22], [12,-28], [18,-22], [12,-16], [6,-22]]
+height = 0.55
+thickness = 0.6
+position = [0, 0, 0.13]
+mirror = ["x"]
+material = "boxwood"
+
+[[structure]]
+id = "south_hedge"
+kind = "wall"
+points = [[6,-46], [12,-52], [18,-46], [12,-40], [6,-46]]
+height = 0.55
+thickness = 0.6
+position = [0, 0, 0.13]
+mirror = ["x"]
+material = "boxwood"
+
+[[structure]]
+id = "topiary"
+kind = "lathe"
+base = [12, -46, 0.13]
+profile = [[0.5,0], [1.3,0.4], [1.55,1], [1.45,1.6], [1,2.1], [0.5,2.3], [0,2.36]]
+segments = 32
+mirror = ["x"]
+material = "boxwood"
+
+[[structure]]
+id = "promenade"
+kind = "box"
+size = [8, 38, 0.08]
+position = [0, -35, 0.08]
+material = "path_tiles"
+
+[[structure]]
+id = "crosswalk"
+kind = "box"
+size = [40, 8, 0.07]
+position = [0, -34, 0.08]
+material = "path_tiles"
+
+[[structure]]
+id = "canal_bed"
+kind = "box"
+size = [2.5, 34, 0.08]
+position = [0, -35, 0.16]
+material = "white_marble"
+
+[[structure]]
+id = "water_channel"
+kind = "box"
+size = [2, 33.5, 0.04]
+position = [0, -35, 0.24]
+material = "water"
+
+[[structure]]
+id = "cross_bed"
+kind = "box"
+size = [36, 2.5, 0.08]
+position = [0, -34, 0.15]
+material = "white_marble"
+
+[[structure]]
+id = "cross_channel"
+kind = "box"
+size = [35.5, 2, 0.04]
+position = [0, -34, 0.23]
+material = "water"
+
+[[structure]]
+id = "basin"
+kind = "box"
+size = [6, 6, 0.18]
+position = [0, -34, 0.16]
+material = "white_marble"
+
+[[structure]]
+id = "reflecting_pool"
+kind = "box"
+size = [5.5, 5.5, 0.05]
+position = [0, -34, 0.34]
+material = "water"
+
+[[path]]
+id = "axis"
+points = [[0,-24], [0,-44]]
+
+[[scatter]]
+id = "cypress_rows"
+species = "cypress"
+along = ["axis"]
+offset = 5.5
+both_sides = true
+spacing = 20
+height = [6.5, 7]
+
+[[path]]
+id = "orchard"
+points = [[-12,-22], [12,-22]]
+
+[[scatter]]
+id = "shade"
+species = "broadleaf"
+along = ["orchard"]
+spacing = 24
+height = [6, 7]
+
+[[camera]]
+id = "garden"
+position = [34, -98, 42]
+target = [-4, -30, 3]
+fov = 48
+
+[[camera]]
+id = "promenade_view"
+position = [2.6, -47, 1.86]
+target = [0, 0, 9.5]
+fov = 42
+
+[[assert]]
+expr = "top(stairs) == 1.5"
+
+[[assert]]
+expr = "top(pavilion) == 11"
+message = "The four pishtaqs should stand above the hall roof."
+
+[[assert]]
+expr = "top(finial) == 23"
+
+[[assert]]
+expr = "distance(basin, dome) == 34"
+
+[[assert]]
+expr = "triangles() <= 300000"
