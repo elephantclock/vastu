@@ -226,6 +226,84 @@ codes! {
     IMAGE: "E-IMAGE-001", "Image mismatch", "Difference exceeds the allowed limit.", "Front view changed", "Inspect the camera and scene changes.";
     IO: "E-ENV-001", "Cannot read world", "The input file is inaccessible.", "Missing world.toml", "Check --world and file permissions.";
     INTERNAL: "E-INTERNAL-001", "Internal error", "A compiler invariant failed.", "Invalid node index", "Report the input and compiler version.";
+    BUILD_ARCH: "E-BUILD-001", "Unsupported structure", "The selected backend cannot construct this kind.", "kind = 'group'", "Choose a supported structure kind or expand the group into individual structures.";
+    BUILD_PREFAB: "E-BUILD-002", "Prefab expansion failed", "Prefab arguments or dimensions could not be evaluated.", "height = 'h/0'", "Check prefab declarations, numeric arguments and divisors.";
+    BOOL_INPUT: "E-BOOL-003", "Invalid boolean input", "Boolean mesh buffers or attributes are invalid.", "Missing triangle indices", "Check finite vertices, buffer lengths and triangle indices.";
+    BOOL_FACE: "E-BOOL-004", "Degenerate boolean face", "A boolean triangle collapsed to zero area.", "Coincident vertices", "Separate coincident edges or change the opening dimensions.";
+    BOOL_VOLUME: "E-BOOL-005", "Invalid boolean volume", "A boolean solid has no positive volume.", "Opening removes entire wall", "Reduce the opening size or depth and check winding.";
+    ARGS: "E-ARGS", "Invalid example arguments", "An example program received an invalid argument list.", "vastu-arch example with one path", "Supply the required input and distinct output paths.";
+    IO_GENERIC: "E-IO", "Example I/O error", "An example could not read or write a requested file.", "output.obj cannot be written", "Choose a writable path and check permissions.";
+    ASSERTION: "E-ASSERT-001", "Assertion failed", "A requested geometric assertion is outside its tolerance.", "top(dome) == 64", "Inspect the measured value and adjust the scene or assertion tolerance.";
+    ASSERTION_NODE: "E-ASSERT-002", "Unknown assertion node", "The assertion names no built node or matching glob.", "size_y(passage) == 7", "Choose a built node ID or a glob that matches one or more nodes.";
+    ASSERTION_PARSE: "E-ASSERT-003", "Invalid assertion", "The verifier could not parse the expression or assertion file.", "top(dome) ==", "Use a supported expression and provide one expression per line.";
+    BOUNDS: "E-BOUNDS-001", "Bounds check failed", "A measured bound differs from the requested target beyond its tolerance.", "top = 63.8, expected = 64", "Correct the geometry or increase the explicitly justified tolerance.";
+    BUDGET_MEMORY: "E-BUDGET-002", "Memory budget exceeded", "The generated scene uses more memory than its configured budget.", "memory_mb = 512", "Reduce scene complexity, texture sizes or the configured workload.";
+    BUDGET_BUILD: "E-BUDGET-003", "Build-time budget exceeded", "The build took longer than its configured budget.", "build_seconds = 10", "Reduce scene complexity or raise the budget deliberately.";
+    BUDGET_TEXTURES: "E-BUDGET-004", "Texture budget exceeded", "Embedded textures use more memory than their configured budget.", "textures_mb = 128", "Use smaller textures or fewer texture maps.";
+    BUDGET_SHARE: "E-BUDGET-005", "Share budget exceeded", "The generated share file exceeds its configured size budget.", "share_mb = 60", "Lower share quality, remove assets or raise the budget deliberately.";
+    CLI_DESTINATION: "E-CLI-001", "Destination is not empty", "Scaffolding only writes into a new or empty directory.", "vastu new minaret --dir existing-project", "Choose a new or empty --dir path, or move existing files before scaffolding.";
+    CLI_NAME: "E-CLI-002", "Invalid world name", "The world name is not a valid single-line TOML string.", "vastu new minaret --name ''", "Supply a non-empty --name without quotes or line breaks.";
+    CLI_HELP: "E-CLI-020", "Help target unavailable", "The requested help target is not a command or alias.", "vastu help build", "Use vastu --help or vastu help to list command names and aliases.";
+    ENV_OUTPUT: "E-ENV-002", "Output unavailable", "The build or preview could not write an output or create workers.", "Unwritable .vastu/out", "Check permissions, free space and the requested worker count.";
+    REPLAY_IO: "E-ENV-REPLAY-IO", "Cannot publish replay output", "Replay output could not be written to the requested path.", "vastu replay --out /read-only/replay.html", "Choose a writable path with free space.";
+    EXPORT_INVALID: "E-EXPORT-001", "Invalid export", "The scene cannot be encoded as the requested export.", "Coincident camera position and target", "Check mesh, dimensions and camera parameters.";
+    EXPORT_LIMIT: "E-EXPORT-002", "Export too large", "The GLB exceeds the format's representable size limit.", "A GLB larger than 4 GiB", "Split the scene into smaller exports.";
+    EXPORT_WRITE: "E-EXPORT-003", "Export write failed", "The exporter could not write its destination.", "Cannot create world.glb", "Choose a writable destination with enough free space.";
+    GEOM_INTERSECTION: "E-GEOM-002", "Intersecting outline", "Non-adjacent outline edges cross or touch.", "A bow-tie polygon", "Remove crossing or overlapping edges.";
+    GEOM_POINTS: "E-GEOM-003", "Too few geometry points", "The solid needs more distinct points.", "A sweep with one path point", "Add distinct points or increase subdivisions.";
+    GEOM_PARAMETER: "E-GEOM-004", "Invalid geometry parameter", "The constructor needs a finite value in its supported range.", "height = 0", "Check the named field and use a finite value in range.";
+    GEOM_MEASURE: "E-GEOM-010", "Invalid geometric measurement", "A requested measurement cannot be evaluated for the selected geometry.", "area(unknown) == 2", "Choose a measurable node and valid geometric expression.";
+    GEOM_WATERTIGHT: "E-GEOM-011", "Non-watertight geometry", "The selected mesh has an open, inconsistent or non-manifold boundary.", "watertight(*)", "Close the shell and correct winding or coincident edges.";
+    GEOM_ARCH: "E-GEOM-101", "Invalid architecture", "The parameters cannot describe the requested solid.", "columns = 2", "Check the named dimensions, face selection and placement.";
+    GEOM_VEG: "E-GEOM-VEG", "Invalid vegetation geometry", "Vegetation input cannot be converted into finite geometry.", "tree position = [nan, 0]", "Use finite positions and supported vegetation parameters.";
+    GEOM_HEIGHT: "E-GEOM-HEIGHT", "Missing vegetation height", "Terrain coverage does not provide a height at the requested position.", "tree at [1000, 1000]", "Extend terrain coverage or move the vegetation inside it.";
+    GPU_MISSING: "E-GPU-001", "GPU adapter unavailable", "No usable native rendering adapter was found.", "vastu preview --camera front", "Enable Metal, Vulkan or DX12, or use a host with a supported adapter.";
+    GPU_ERROR: "E-GPU-002", "GPU rendering failed", "The adapter rejected a pipeline, limit or readback operation.", "preview exceeds adapter limits", "Check the driver and adapter limits or use a smaller preview.";
+    IMAGE_DIMENSIONS: "E-IMAGE-002", "Image dimensions differ", "The reference and rendered images have different dimensions.", "reference 800x600, render 1280x720", "Render at the reference dimensions.";
+    IMAGE_INVALID: "E-IMAGE-003", "Invalid reference image", "The image comparison could not use the supplied reference or render.", "reference.png is empty", "Supply valid, nonzero PNG references and render outputs.";
+    IMAGE_READ: "E-IMAGE-004", "Image read failed", "An image could not be decoded for comparison.", "reference.png is not PNG", "Replace the reference with a readable PNG.";
+    MATERIAL_UNKNOWN: "E-MAT-001", "Unknown material", "No material matches the requested key.", "material = 'marbel'", "Use a library key or declare a material with this ID.";
+    MATERIAL_LOOK: "E-MAT-002", "Invalid lighting", "A preset, date or solar coordinate cannot be resolved.", "preset = 'noon'", "Use a supported look preset or valid solar coordinates.";
+    MATERIAL_SUN: "E-MAT-003", "Invalid sun setting", "A solar coordinate, date or time is invalid.", "sun.elevation = 100", "Use finite coordinates within the supported solar range.";
+    MATERIAL_IO: "E-MAT-004", "Material file error", "A material asset could not be read.", "missing material texture", "Check the asset path and permissions.";
+    MATERIAL_PNG: "E-MAT-005", "Material image error", "A material image could not be encoded or written.", "tile.png cannot be saved", "Check write access and free space.";
+    MATERIAL_SMALL: "E-MAT-006", "Material tile too small", "A seam check needs an image at least 2x2 pixels.", "tile = 1x1", "Supply a larger tile image.";
+    MATERIAL_PATH: "E-MAT-007", "Invalid material output path", "Material generation needs one nonempty output directory.", "vastu material --out ''", "Pass one nonempty output directory.";
+    MATERIAL_SIZE: "E-MAT-008", "Invalid material texture size", "Procedural textures require a supported side length.", "size = 8", "Choose a side length from 16 to 4096 pixels.";
+    PNG: "E-PNG", "Cannot write PNG", "PNG encoding or output failed.", "preview.png cannot be written", "Check the destination and available disk space.";
+    RENDER_INVALID: "E-RENDER-001", "Invalid render input", "The renderer rejected scene data or preview parameters.", "preview with zero width", "Correct the scene or preview parameters.";
+    REPLAY_INPUT: "E-REPLAY-001", "Invalid replay input", "Replay duration, camera or output arguments are invalid.", "vastu replay --seconds 2", "Use a 10 to 20 second duration, an existing camera and an output.";
+    REPLAY_OPENING: "E-REPLAY-002", "Replay opening geometry", "Opening declarations do not match the replay cut events.", "opening event has no cutter", "Rebuild the world and check opening declarations.";
+    REPLAY_LOG: "E-REPLAY-003", "Invalid event log", "The replay event log is missing or malformed.", "events.jsonl has invalid JSON", "Rebuild to regenerate events.jsonl.";
+    SERVE_IO: "E-SERVE-IO", "Local viewer I/O failure", "The server or watcher could not access a local resource.", "port is already in use", "Check local port availability and system resources.";
+    SERVE_THREAD: "E-SERVE-THREAD", "Local viewer worker stopped", "A server or watcher worker ended unexpectedly.", "viewer worker panicked", "Restart the local viewer and inspect the preceding error.";
+    SHARE_SIZE: "E-SHARE-SIZE", "Share exceeds the size limit", "The complete HTML, including inlined assets, exceeds the requested byte limit.", "share is larger than --max-mb", "Choose lower quality, use fewer textures or raise --max-mb.";
+    TERRAIN: "E-TERRAIN", "Invalid terrain", "Terrain coordinates or dimensions cannot form a valid heightfield.", "point lies outside the heightfield", "Use finite coordinates inside the terrain coverage.";
+    TERRAIN_BUILD: "E-TERRAIN-001", "Invalid terrain", "The terrain grid, channel or pad cannot be built.", "size=[10,10], resolution=3", "Use whole grid steps, positive river dimensions and valid polygons.";
+    SCATTER: "E-VEG-001", "Invalid scatter", "Vegetation could not be placed.", "species = 'oak'", "Choose a supported species and check spacing and terrain coverage.";
+    VEG_OBJECT_PATH: "E-VEG-OBJ-001", "Invalid vegetation export path", "The vegetation OBJ example needs one nonempty output path.", "tree_gallery with no output path", "Pass one nonempty OBJ output path.";
+    VEG_OBJECT_WRITE: "E-VEG-OBJ-002", "Vegetation export failed", "The vegetation OBJ example could not write its output.", "trees.obj cannot be written", "Check the output directory, permissions and free space.";
+    VIEW_DOM: "E-VIEW-DOM", "Viewer DOM error", "The browser viewer could not update its page or event bindings.", "viewer event target is missing", "Open the generated viewer in a modern browser and reload it.";
+    VIEW_GPU: "E-VIEW-GPU", "Browser GPU error", "The browser renderer could not create or use a GPU device.", "WebGPU device creation failed", "Check browser GPU support or try a smaller scene.";
+    VIEW_WEB: "E-VIEW-WEB", "Browser viewer unavailable", "Embedded browser resources are missing or incompatible.", "web/pkg/viewer.js is absent", "Run crates/vastu-viewer/build-web.sh and rebuild the CLI.";
+    VSCN_FORMAT: "E-VSCN-001", "Unsupported viewer data", "Scene or patch bytes could not be encoded or decoded.", "viewer receives an unknown VSCN version", "Regenerate data with a compatible Vastu viewer.";
+    VSCN_INVALID: "E-VSCN-002", "Invalid viewer scene", "The scene contains data or references the viewer cannot render.", "scene references a missing mesh", "Correct the scene data or references.";
+    VSCN_TEXTURE: "E-VSCN-003", "Unreadable viewer texture", "The viewer could not load or convert a texture.", "texture.png is corrupt", "Supply a readable PNG or JPEG under the asset root.";
+    WATCH_IO: "E-WATCH-IO", "Cannot inspect watched path", "The watcher could not check a source path for changes.", "world.toml cannot be stat'ed", "Check file permissions and parent directories.";
+    WATCH_PATH: "E-WATCH-PATH", "Watch list is empty", "The watcher received no source paths.", "watch with no world file", "Provide a world file with --world.";
+    BOOL_PENDING: "W-BOOL-000", "Openings pending", "The current backend records openings without changing the mesh.", "openings = [{kind='rect', ...}]", "Install a boolean backend to cut openings.";
+    CACHE: "W-CACHE-001", "Unusable cache entry", "A cache entry failed validation or could not be saved.", "A truncated .bin file", "Rebuild with a writable cache directory.";
+    EXPORT_TEXTURE: "W-EXPORT-001", "Texture skipped", "The exporter could not embed the specified texture.", "Missing brick.png", "Supply a readable PNG or JPEG under the asset root.";
+    MAT_TEXTURE: "W-MAT-001", "Material texture unavailable", "A material texture is missing and the factor fallback is used.", "white_marble/basecolor.png missing", "Install the map under the library root to enable it.";
+    REPLAY_UNKNOWN: "W-REPLAY-001", "Unknown event node", "The event log names a node absent from the current scene.", "event node = old_tower", "Rebuild from the current world so the event log matches the scene.";
+    REPLAY_MESH: "W-REPLAY-002", "Missing mesh milestone", "The replay has no mesh milestone for a visible node.", "node has no mesh event", "Rebuild the full world to record milestones.";
+    REPLAY_CUTTER: "W-REPLAY-003", "Missing cutter geometry", "A replay cut event has no corresponding cutter geometry.", "cut event without cutter", "Restore opening declarations and rebuild the scene.";
+    REPLAY_SCATTER: "W-REPLAY-004", "Scatter count mismatch", "Replay scatter events and placements have different counts.", "event count = 10, placement count = 9", "Rebuild the world to synchronize scatter events and placements.";
+    SERVE_CLIENT: "W-SERVE-CLIENT", "Viewer client disconnected", "A loopback viewer client disconnected while the server was sending an update.", "browser tab closed during reload", "Reload the viewer if it does not reconnect automatically.";
+    TEXTURE: "W-TEXTURE", "Texture fallback", "A texture could not be loaded and material factors are used.", "Missing brick.png", "Supply a readable PNG or JPEG in the asset library.";
+    VIEW_OPEN: "W-VIEW-OPEN", "Could not open browser", "The system browser launcher was unavailable or failed.", "vastu view --open", "Open the reported URL manually.";
+    VIEW_WEBGL: "W-VIEW-WEBGL", "WebGPU fallback", "The browser renderer is retrying with WebGL2.", "WebGPU initialization failed", "Update the browser or use a device with WebGPU support.";
+    MODIFIERS: "W-BUILD-001", "Unapplied modifiers", "The selected backend cannot apply the requested modifiers.", "mirror=['x']", "Remove unsupported decoration or model it as separate geometry.";
 }
 
 /// Lowercase BLAKE3-256 content digest using the upstream Rust reference implementation.
@@ -250,6 +328,134 @@ fn registry_and_fix_contract() {
         assert_eq!(d.fix.unwrap().explain, c.fix_hint);
     }
     assert!(seen.len() >= 17);
+}
+
+#[test]
+fn registry_covers_diagnostic_literals_in_source_tree() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .parent()
+        .and_then(std::path::Path::parent)
+        .expect("workspace root");
+    let mut files = vec![root.join("crates")];
+    let mut literals = std::collections::BTreeSet::new();
+    while let Some(path) = files.pop() {
+        let Ok(metadata) = std::fs::metadata(&path) else {
+            continue;
+        };
+        if metadata.is_dir() {
+            let Ok(entries) = std::fs::read_dir(path) else {
+                continue;
+            };
+            files.extend(entries.flatten().map(|entry| entry.path()));
+            continue;
+        }
+        if path.extension().and_then(|ext| ext.to_str()) != Some("rs") {
+            continue;
+        }
+        let Ok(source) = std::fs::read_to_string(&path) else {
+            continue;
+        };
+        for literal in quoted_literals(&source) {
+            let bytes = literal.as_bytes();
+            for start in 0..bytes.len().saturating_sub(1) {
+                if !matches!(bytes[start], b'E' | b'W') || bytes.get(start + 1) != Some(&b'-') {
+                    continue;
+                }
+                let end = bytes[start..]
+                    .iter()
+                    .position(|byte| !matches!(byte, b'A'..=b'Z' | b'0'..=b'9' | b'-'))
+                    .map_or(bytes.len(), |offset| start + offset);
+                let code = &literal[start..end];
+                let is_short_code = matches!(
+                    code,
+                    "E-ARGS" | "E-IO" | "E-PNG" | "E-TERRAIN" | "W-TEXTURE"
+                );
+                if !code.ends_with('-')
+                    && !code.ends_with("-00")
+                    && (code.split('-').count() >= 3 || is_short_code)
+                {
+                    literals.insert(code.to_owned());
+                }
+            }
+        }
+    }
+    let registered: std::collections::BTreeSet<_> = CODES.iter().map(|code| code.code).collect();
+    let missing: Vec<_> = literals
+        .iter()
+        .filter(|code| !registered.contains(code.as_str()))
+        .collect();
+    assert!(
+        missing.is_empty(),
+        "unregistered diagnostic codes: {missing:?}"
+    );
+}
+
+#[cfg(test)]
+fn quoted_literals(source: &str) -> Vec<&str> {
+    let mut result = Vec::new();
+    let mut start = None;
+    let mut escaped = false;
+    for (index, byte) in source.bytes().enumerate() {
+        if byte == b'"' && !escaped {
+            if let Some(begin) = start.take() {
+                result.push(&source[begin..index]);
+            } else {
+                start = Some(index + 1);
+            }
+        }
+        escaped = byte == b'\\' && !escaped;
+        if byte != b'\\' {
+            escaped = false;
+        }
+    }
+    result
+}
+
+#[test]
+fn generated_error_docs_are_current() {
+    let mut families = std::collections::BTreeMap::<String, Vec<&Code>>::new();
+    for code in CODES {
+        let family = code
+            .code
+            .split_once('-')
+            .and_then(|(severity, rest)| {
+                rest.split_once('-')
+                    .map(|(area, _)| format!("{severity}-{area}"))
+            })
+            .unwrap_or_else(|| code.code.to_owned());
+        families.entry(family).or_default().push(code);
+    }
+    for entries in families.values_mut() {
+        entries.sort_by_key(|code| code.code);
+    }
+
+    let mut expected = String::from(
+        "# Vastu diagnostics\n\n<!-- Generated from `vastu_core::CODES`; do not edit by hand. -->\n\n",
+    );
+    for (family, entries) in families {
+        expected.push_str(&format!("## {family}\n\n"));
+        for code in entries {
+            expected.push_str(&format!(
+                "### {} — {}\n\n- Cause: {}\n- Fix: {}\n- Example: `{}`\n\n",
+                code.code, code.title, code.explanation, code.fix_hint, code.example
+            ));
+        }
+    }
+
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs/ERRORS.md");
+    if std::env::var("VASTU_BLESS").as_deref() == Ok("1") {
+        std::fs::write(&path, &expected).expect("write generated error docs");
+    }
+    let actual = std::fs::read_to_string(&path).unwrap_or_else(|error| {
+        panic!(
+            "read {}: {error}; run VASTU_BLESS=1 cargo test -p vastu-core",
+            path.display()
+        )
+    });
+    assert_eq!(
+        actual, expected,
+        "docs/ERRORS.md is stale; run VASTU_BLESS=1 cargo test -p vastu-core"
+    );
 }
 
 #[test]
