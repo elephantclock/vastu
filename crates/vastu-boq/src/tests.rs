@@ -407,3 +407,42 @@ fn no_structure_adds_no_structural_sections() {
     let q = quantities(&small());
     assert!(!q.items.iter().any(|i| i.section == "Excavation"));
 }
+
+#[test]
+fn villa_structure_totals_are_plausible() {
+    use std::fs;
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let file = root.join("examples/villa/world.toml");
+    let model = vastu_schema::validate(file.to_str().unwrap(), &fs::read_to_string(&file).unwrap())
+        .unwrap();
+    let cache = std::env::temp_dir().join(format!("vastu-boq-villa-t-{}", std::process::id()));
+    let b = vastu_build::build(
+        vastu_build::plan(&model, root.join("examples/villa")),
+        vastu_build::BuildOptions {
+            jobs: 1,
+            cache_dir: cache.clone(),
+            ..Default::default()
+        },
+    )
+    .building
+    .unwrap();
+    let q = quantities(&b);
+    let sum = |section: &str, unit: &str| -> f64 {
+        q.items
+            .iter()
+            .filter(|i| i.section == section && i.unit == unit)
+            .map(|i| i.quantity)
+            .sum()
+    };
+    for s in structural::SECTION_NAMES {
+        assert!(q.items.iter().any(|i| i.section == s), "{s} missing");
+    }
+    let (concrete, steel) = (sum("Structural concrete", "m3"), sum("Reinforcement", "kg"));
+    // Villa: a few hundred m3 of frame concrete at 40 to 200 kg of steel per m3 (the
+    // preliminary design omits mesh and slab-on-grade steel, so the low end is expected).
+    assert!((150.0..800.0).contains(&concrete), "concrete {concrete} m3");
+    let ratio = steel / concrete;
+    assert!((40.0..200.0).contains(&ratio), "steel {ratio} kg/m3");
+    assert_eq!(to_csv(&q), to_csv(&quantities(&b)));
+    let _ = fs::remove_dir_all(cache);
+}

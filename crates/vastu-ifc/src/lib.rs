@@ -777,7 +777,7 @@ impl<'a> Writer<'a> {
                 None,
                 place,
                 Some(shape),
-                self.slab_type(&s.level),
+                self.slab_type(s),
             )?;
             self.finite(&s.id)?;
             self.contained.entry(&s.level).or_default().push(slab);

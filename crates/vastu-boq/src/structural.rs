@@ -133,6 +133,22 @@ fn section_measures(s: &Section) -> (f64, f64) {
     }
 }
 
+/// A concrete slab near ground level on a level no floor or roof beam supports is cast on
+/// the ground: no soffit formwork. Same rule as the IFC `BASESLAB` type.
+fn is_ground_supported(b: &Building, st: &Structure, s: &vastu_bim::Slab) -> bool {
+    let ground = b.site.as_ref().map_or(0.0, |x| x.ground_level);
+    let near = b
+        .levels
+        .iter()
+        .find(|l| l.id == s.level)
+        .is_some_and(|l| l.elevation <= ground + 1.0);
+    let beamed = st
+        .beams
+        .iter()
+        .any(|bm| bm.level == s.level && bm.kind != BeamKind::Ground);
+    near && !beamed && s.material.to_lowercase().contains("concrete")
+}
+
 /// Net depth of a beam below the slab it supports.
 fn beam_depth(b: &Building, bm: &Beam) -> f64 {
     if bm.kind == BeamKind::Ground {
@@ -297,29 +313,28 @@ pub(crate) fn rows(b: &Building) -> Vec<Row> {
         }
     }
 
-    let lowest = b
-        .levels
-        .iter()
-        .map(|l| l.elevation)
-        .fold(f64::INFINITY, f64::min);
-    for d in &st.slabs {
-        let Some(s) = b.slabs.iter().find(|s| s.id == d.slab) else {
+    let designed: std::collections::BTreeSet<&str> =
+        st.slabs.iter().map(|d| d.slab.as_str()).collect();
+    for s in &b.slabs {
+        let on_ground = is_ground_supported(b, st, s);
+        if !designed.contains(s.id.as_str()) && !on_ground {
             continue;
-        };
+        }
         let holes: f64 = s.holes.iter().map(|h| polygon_area(h).abs()).sum();
         let area = (polygon_area(&s.outline).abs() - holes).max(0.0);
+        let class = if on_ground {
+            "Concrete {}, ground-supported slabs"
+        } else {
+            "Concrete {}, slabs"
+        };
         r.add(
             con,
             "5",
-            &format!("Concrete {}, slabs", grade(st, ElementClass::Slab)),
+            &class.replace("{}", &grade(st, ElementClass::Slab)),
             "m3",
             area * s.thickness,
             &s.id,
         );
-        let on_ground =
-            b.levels.iter().find(|l| l.id == s.level).is_some_and(|l| {
-                (l.elevation - lowest).abs() < 1e-6 && l.elevation <= ground + 0.5
-            });
         if !on_ground {
             r.add(frm, "5", "Formwork to slab soffits", "m2", area, &s.id);
         }

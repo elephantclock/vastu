@@ -101,7 +101,7 @@ impl<'a> Writer<'a> {
         };
         let mut rep = "$".to_string();
         if site.plot.len() >= 3 {
-            if !(bim::polygon_area(&site.plot).abs() > 0.0) {
+            if bim::polygon_area(&site.plot).abs() <= 0.0 {
                 return Err(invalid("site", "plot boundary must enclose area"));
             }
             let mut plot = site.plot.clone();
@@ -128,25 +128,25 @@ impl<'a> Writer<'a> {
         Ok((rep, elev, title))
     }
 
-    /// Slab predefined type: ground-floor slabs of a building with a structure are
-    /// ground-supported base slabs, everything else a floor.
-    pub(crate) fn slab_type(&self, level: &str) -> &'static str {
+    /// Slab predefined type. With a structure, a concrete slab on a level near ground that
+    /// no floor or roof beam supports is a ground-supported `BASESLAB`; the rest are floors.
+    pub(crate) fn slab_type(&self, slab: &bim::Slab) -> &'static str {
         let Some(st) = self.b.structure.as_ref() else {
             return ",.FLOOR.";
         };
-        let _ = st;
         let ground = self.b.site.as_ref().map_or(0.0, |s| s.ground_level);
-        let lowest = self
-            .b
+        let near_ground = self
             .levels
+            .get(slab.level.as_str())
+            .is_some_and(|l| l.elevation <= ground + 1.0);
+        let beamed = st
+            .beams
             .iter()
-            .map(|l| l.elevation)
-            .fold(f64::INFINITY, f64::min);
-        match self.levels.get(level) {
-            Some(l) if (l.elevation - lowest).abs() < 1e-6 && l.elevation <= ground + 0.5 => {
-                ",.BASESLAB."
-            }
-            _ => ",.FLOOR.",
+            .any(|b| b.level == slab.level && b.kind != bim::BeamKind::Ground);
+        if near_ground && !beamed && slab.material.to_lowercase().contains("concrete") {
+            ",.BASESLAB."
+        } else {
+            ",.FLOOR."
         }
     }
 
@@ -193,10 +193,7 @@ impl<'a> Writer<'a> {
             self.materials.insert(name.clone(), m);
             let p1 = self.s.add(
                 "IFCPROPERTYSINGLEVALUE",
-                &format!(
-                    "'Fck_MPa',$,IFCREAL({}),$",
-                    self.s.r(c.fck_mpa)
-                ),
+                &format!("'Fck_MPa',$,IFCREAL({}),$", self.s.r(c.fck_mpa)),
             );
             let p2 = self.s.add(
                 "IFCPROPERTYSINGLEVALUE",
