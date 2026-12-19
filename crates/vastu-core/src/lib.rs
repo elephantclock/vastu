@@ -236,6 +236,8 @@ codes! {
     DRAW_INVALID: "E-DRAW-001", "Invalid drawing input", "Building data or drawing primitives cannot be drawn.", "Door wider than its wall", "Correct the model element or sheet field named in the message.";
     DRAW_UNSUPPORTED: "E-DRAW-002", "Unsupported drawing view", "The sheet requests a view the drawing engine does not produce.", "view = riser_diagram", "Select a plan, section, elevation or supported schedule.";
     DRAW_LAYOUT: "E-DRAW-003", "Drawing does not fit", "Content cannot be placed on the paper at the requested true scale.", "Villa plan at 1:50 on A4", "Use larger paper, a larger scale denominator or shorter annotations.";
+    IFC_INVALID: "E-IFC-001", "Invalid IFC export input", "A building element cannot be written as IFC because a reference is missing, an id repeats or a dimension is not positive and finite.", "door wall = 'missing'", "Correct the element named in the message, then export again.";
+    IFC_WRITE: "E-IFC-002", "IFC write failed", "The IFC file could not be written to its destination.", "target/ifc-smoke/villa.ifc cannot be created", "Choose a writable path with enough free space.";
     ARGS: "E-ARGS", "Invalid example arguments", "An example program received an invalid argument list.", "vastu-arch example with one path", "Supply the required input and distinct output paths.";
     IO_GENERIC: "E-IO", "Example I/O error", "An example could not read or write a requested file.", "output.obj cannot be written", "Choose a writable path and check permissions.";
     ASSERTION: "E-ASSERT-001", "Assertion failed", "A requested geometric assertion is outside its tolerance.", "top(dome) == 64", "Inspect the measured value and adjust the scene or assertion tolerance.";
