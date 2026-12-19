@@ -230,3 +230,180 @@ fn xlsx_opens_with_python_zipfile() {
     assert_eq!(rows, 1 + q.items.len() + q.notes.len());
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+/// One bay: 4 columns 0.3 x 0.4 from -1.0 to 3.0, 4 pads 1.5 x 1.5 x 0.5 founded at -1.5,
+/// ground beams 0.25 x 0.4 (top -0.1) and floor beams 0.3 x 0.5 around a 6 x 4 m bay with
+/// a 200 mm first-floor slab. Ground level 0.
+fn one_bay() -> Building {
+    let corners: [P2; 4] = [[0.0, 0.0], [6.0, 0.0], [6.0, 4.0], [0.0, 4.0]];
+    let level = |id: &str, e: f64| Level {
+        id: id.into(),
+        name: id.into(),
+        elevation: e,
+        height: 3.0,
+    };
+    let conc = |element, grade: &str| ConcreteSpec {
+        element,
+        grade: grade.into(),
+        fck_mpa: 35.0,
+        cover_mm: 40.0,
+        exposure: String::new(),
+        source: "test".into(),
+        status: ValueStatus::Practice,
+    };
+    let beam = |id: String, kind, level: &str, i: usize, top: f64, b: f64, h: f64| Beam {
+        id,
+        kind,
+        level: level.into(),
+        start: corners[i],
+        end: corners[(i + 1) % 4],
+        top,
+        b,
+        h,
+        supports: vec![],
+    };
+    let mut beams = vec![];
+    for i in 0..4 {
+        beams.push(beam(
+            format!("gb{i}"),
+            BeamKind::Ground,
+            "g",
+            i,
+            -0.1,
+            0.25,
+            0.4,
+        ));
+        beams.push(beam(
+            format!("fb{i}"),
+            BeamKind::Floor,
+            "f",
+            i,
+            3.0,
+            0.3,
+            0.5,
+        ));
+    }
+    let mut st = Structure {
+        materials: StructuralMaterials {
+            concrete: vec![
+                conc(ElementClass::Foundation, "C40"),
+                conc(ElementClass::GroundBeam, "C40"),
+                conc(ElementClass::Column, "C35"),
+                conc(ElementClass::Beam, "C35"),
+                conc(ElementClass::Slab, "C35"),
+            ],
+            steel_main_fy_mpa: DesignValue::new(500.0, "test", ValueStatus::Practice),
+            ..Default::default()
+        },
+        beams,
+        ..Default::default()
+    };
+    for (i, c) in corners.iter().enumerate() {
+        st.columns.push(Column {
+            id: format!("c{i}"),
+            line: format!("c{i}"),
+            level: "g".into(),
+            at: *c,
+            grid: None,
+            base: -1.0,
+            top: 3.0,
+            section: Section::Rect { b: 0.3, h: 0.4 },
+            rotation_deg: 0.0,
+        });
+        st.footings.push(Footing {
+            id: format!("f{i}"),
+            shape: FootingShape::Isolated { l: 1.5, w: 1.5 },
+            at: *c,
+            thickness: 0.5,
+            bottom: -1.5,
+            supports: vec![format!("c{i}")],
+        });
+        for (mark, d, n, len) in [("m", 16, 8, 3000), ("l", 8, 20, 1200)] {
+            st.rebar.push(RebarSet {
+                mark: format!("c{i}-{mark}"),
+                host: format!("c{i}"),
+                diameter_mm: d,
+                shape_code: "00".into(),
+                count: n,
+                spacing_mm: None,
+                cut_length_mm: len,
+                layer: "main".into(),
+            });
+        }
+    }
+    st.slabs.push(SlabDesign {
+        id: "sd".into(),
+        slab: "sf".into(),
+        panel: None,
+        span_direction: SpanDirection::TwoWay,
+        short_span: 4.0,
+        long_span: 6.0,
+        required_thickness: 0.15,
+        thickness: 0.2,
+    });
+    Building {
+        id: "bay".into(),
+        name: "bay".into(),
+        levels: vec![level("g", 0.0), level("f", 3.0)],
+        slabs: vec![Slab {
+            id: "sf".into(),
+            level: "f".into(),
+            outline: corners.to_vec(),
+            holes: vec![],
+            thickness: 0.2,
+            top: 0.0,
+            material: "concrete".into(),
+        }],
+        structure: Some(st),
+        ..Default::default()
+    }
+}
+
+fn total(q: &Boq, section: &str, needle: &str) -> f64 {
+    let rows: Vec<_> = q
+        .items
+        .iter()
+        .filter(|i| i.section == section && i.description.contains(needle))
+        .collect();
+    assert_eq!(rows.len(), 1, "{section} / {needle}: {rows:?}");
+    rows[0].quantity
+}
+
+#[test]
+fn one_bay_structure_quantities_by_hand() {
+    let q = quantities(&one_bay());
+    // pit 2.1 x 2.1 x (1.5 + 0.05) = 6.8355 m3, four pits
+    assert_eq!(total(&q, "Excavation", "working space"), 27.342);
+    // 1.7 x 1.7 x 0.05 = 0.1445 m3 x 4
+    assert_eq!(total(&q, "Blinding", "Blinding"), 0.578);
+    assert_eq!(total(&q, "Structural concrete", "C40, footings"), 4.5);
+    assert_eq!(total(&q, "Structural concrete", "C40, ground beams"), 2.0);
+    assert_eq!(total(&q, "Structural concrete", "C35, columns"), 1.92);
+    // 20 m x 0.3 x (0.5 - 0.2 slab)
+    assert_eq!(total(&q, "Structural concrete", "C35, beams"), 1.8);
+    assert_eq!(total(&q, "Structural concrete", "C35, slabs"), 4.8);
+    // 96 m of 16 mm at 1.5783 kg/m and 96 m of 8 mm at 0.3946 kg/m
+    let k16 = total(&q, "Reinforcement", "16 mm");
+    let k8 = total(&q, "Reinforcement", "8 mm");
+    assert!((k16 - 96.0 * 1.57837).abs() < 0.01, "{k16}");
+    assert!((k8 - 96.0 * 0.394593).abs() < 0.01, "{k8}");
+    assert_eq!(total(&q, "Formwork", "footing sides"), 12.0);
+    assert_eq!(total(&q, "Formwork", "ground beam"), 21.0);
+    assert_eq!(total(&q, "Formwork", "columns"), 22.4);
+    assert_eq!(total(&q, "Formwork", "to beam sides"), 18.0);
+    assert_eq!(total(&q, "Formwork", "slab soffits"), 24.0);
+    assert_eq!(total(&q, "Formwork", "slab edges"), 4.0);
+    assert_eq!(total(&q, "Waterproofing below grade", "footing"), 21.0);
+    // ground beams: 0.4 m below ground (top at -0.1 is below ground level 0)
+    assert_eq!(total(&q, "Waterproofing below grade", "ground beam"), 16.0);
+    assert_eq!(total(&q, "Waterproofing below grade", "columns"), 5.6);
+    assert!(q.notes.iter().any(|n| n.contains("working space 0.3 m")));
+    // deterministic and exported
+    assert_eq!(to_csv(&q), to_csv(&quantities(&one_bay())));
+}
+
+#[test]
+fn no_structure_adds_no_structural_sections() {
+    let q = quantities(&small());
+    assert!(!q.items.iter().any(|i| i.section == "Excavation"));
+}
