@@ -30,7 +30,7 @@ pub fn plan(
     let hosts: Vec<_> = model
         .walls
         .values()
-        .filter(|h| h.wall.level == level)
+        .filter(|h| h.wall.level == level && !h.is_site())
         .collect();
     let cut: Vec<_> = hosts
         .iter()
@@ -59,8 +59,9 @@ pub fn plan(
         draw_grid(&mut view, lo, hi, spacing, mm, level)?;
     }
     draw_walls(&mut view, &cut, cut_height, level)?;
+    let mut tags = Vec::new();
     for host in &cut {
-        draw_openings(&mut view, &model, host, cut_height, mm);
+        draw_openings(&mut view, &model, host, cut_height, &mut tags);
     }
     for stair in sorted(&building.stairs, |s| &s.id) {
         if stair.from_level == level || stair.to_level == level {
@@ -76,8 +77,87 @@ pub fn plan(
         }
     }
     draw_services(&mut view, &model, level);
+    place_opening_tags(&mut view, tags, mm);
     room_tags(&mut view, &model, &rooms, level, mm);
     external_dimensions(&mut view, &hosts, mul(add(lo, hi), 0.5), mm);
+    plan_key(&mut view, lo, hi, mm);
+    Ok(view)
+}
+
+/// Site plan of one level: every wall of the level (including site walls) as cut solids,
+/// the building outline, a gate label where site walls leave a free opening, no openings or
+/// room tags. Intended for small scales such as 1:100.
+pub fn site_plan(building: &Building, level: &str, scale: u32) -> Result<View, DrawError> {
+    let mm = paper_unit(scale)?;
+    let model = Model::new(building)?;
+    let storey = lookup(&model.levels, level, level, "level")?;
+    let all: Vec<_> = model
+        .walls
+        .values()
+        .filter(|h| h.wall.level == level)
+        .collect();
+    let [lo, hi] = bounds(all.iter().flat_map(|h| h.footprint()));
+    require(
+        finite(lo) && finite(hi),
+        level,
+        "empty site plan",
+        "add walls to the requested level",
+    )?;
+    let mut view = View::default();
+    let cut = storey.height.min(1.2);
+    let site_hosts: Vec<_> = all.iter().copied().filter(|h| h.is_site()).collect();
+    draw_walls(&mut view, &site_hosts, cut, level)?;
+    // Building outline from the level's slabs, so door and window gaps do not break it.
+    for slab in sorted(&building.slabs, |s| &s.id) {
+        if slab.level == level {
+            view.push("A-WALL", path(slab.outline.clone(), true));
+        }
+    }
+    // Free ends of site walls delimit gates.
+    let sites: Vec<_> = all.iter().filter(|h| h.is_site()).collect();
+    let mut free = Vec::new();
+    for host in &sites {
+        for p in [host.wall.start, host.wall.end] {
+            let joined = sites.iter().any(|o| {
+                o.wall.id != host.wall.id
+                    && [o.wall.start, o.wall.end]
+                        .iter()
+                        .any(|q| distance(*q, p) < 0.05)
+            });
+            if !joined {
+                free.push(p);
+            }
+        }
+    }
+    free.sort_by(|a, b| a[1].total_cmp(&b[1]).then(a[0].total_cmp(&b[0])));
+    if free.len() % 2 == 0 {
+        for pair in free.chunks(2) {
+            let width = distance(pair[0], pair[1]);
+            let mid = mul(add(pair[0], pair[1]), 0.5);
+            view.push(
+                "A-ANNO-TEXT",
+                text(
+                    add(mid, [0.0, 3.0 * mm]),
+                    2.4 * mm,
+                    Align::Centre,
+                    format!("Gate {width:.1} m"),
+                ),
+            );
+        }
+    }
+    let building_walls: Vec<_> = all.iter().filter(|h| !h.is_site()).collect();
+    if !building_walls.is_empty() {
+        let [blo, bhi] = bounds(building_walls.iter().flat_map(|h| h.footprint()));
+        view.push(
+            "A-ANNO-TEXT",
+            text(
+                [(blo[0] + bhi[0]) / 2.0, (blo[1] + bhi[1]) / 2.0],
+                3.0 * mm,
+                Align::Centre,
+                format!("{} ({})", building.name, storey.name),
+            ),
+        );
+    }
     plan_key(&mut view, lo, hi, mm);
     Ok(view)
 }
@@ -299,7 +379,23 @@ fn draw_walls(
     Ok(())
 }
 
-fn draw_openings(view: &mut View, model: &Model<'_>, host: &Host<'_>, cut: f64, mm: f64) {
+/// A door or window tag awaiting collision-free placement.
+struct PendingTag {
+    layer: &'static str,
+    mid: Point,
+    normal: Point,
+    along: Point,
+    half: f64,
+    value: String,
+}
+
+fn draw_openings(
+    view: &mut View,
+    model: &Model<'_>,
+    host: &Host<'_>,
+    cut: f64,
+    tags: &mut Vec<PendingTag>,
+) {
     let wall = host.wall;
     let d = wall.direction();
     let n = left(d);
@@ -395,15 +491,55 @@ fn draw_openings(view: &mut View, model: &Model<'_>, host: &Host<'_>, cut: f64, 
                 "A-GLAZ"
             }
         };
-        view.push(
+        tags.push(PendingTag {
             layer,
-            text(
-                add(mid, mul(n, half + 2.5 * mm)),
-                2.0 * mm,
-                Align::Centre,
-                tag,
-            ),
-        );
+            mid,
+            normal: n,
+            along: d,
+            half,
+            value: tag,
+        });
+    }
+}
+
+/// Place opening tags on the first candidate (either wall side, then shifted along the wall
+/// and further out) that clears drawn geometry and earlier tags. Falls back to the default.
+fn place_opening_tags(view: &mut View, tags: Vec<PendingTag>, mm: f64) {
+    let mut blocked = obstacles(view);
+    let margin = 0.4 * mm;
+    for tag in tags {
+        let height = 2.0 * mm;
+        let width = crate::font::width(&tag.value, height);
+        let mut chosen = None;
+        'search: for reach in [2.5, 4.5, 7.0] {
+            for shift in [0.0, 1.0, -1.0, 2.0, -2.0] {
+                for side in [1.0, -1.0] {
+                    let along = shift * (width / 2.0 + mm);
+                    let at = add(
+                        add(tag.mid, mul(tag.normal, side * (tag.half + reach * mm))),
+                        mul(tag.along, along),
+                    );
+                    let candidate = text(at, height, Align::Centre, tag.value.clone());
+                    let Shape::Text(t) = &candidate else { continue };
+                    let rect = text_rect(t);
+                    if !blocked.iter().any(|o| overlaps(rect, *o, margin)) {
+                        chosen = Some((candidate, rect));
+                        break 'search;
+                    }
+                }
+            }
+        }
+        let (shape, rect) = chosen.unwrap_or_else(|| {
+            let at = add(tag.mid, mul(tag.normal, tag.half + 2.5 * mm));
+            let shape = text(at, height, Align::Centre, tag.value.clone());
+            let rect = match &shape {
+                Shape::Text(t) => text_rect(t),
+                _ => unreachable!(),
+            };
+            (shape, rect)
+        });
+        blocked.push(rect);
+        view.push(tag.layer, shape);
     }
 }
 

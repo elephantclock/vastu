@@ -215,7 +215,7 @@ mod drawings {
         let (status, one) = drawings(&world, a, &[]);
         assert_eq!(status, 0, "{one}");
         let ids: Vec<_> = one["sheets"].as_array().unwrap().iter().collect();
-        assert_eq!(ids.len(), 11, "{ids:?}");
+        assert_eq!(ids.len(), 12, "{ids:?}");
         for id in [
             "A-101", "A-102", "A-103", "A-201", "A-301", "A-304", "A-603",
         ] {
@@ -224,12 +224,12 @@ mod drawings {
                 "{id}"
             );
         }
-        // 1 PDF + SVG and DXF for each of 11 sheets.
-        assert_eq!(one["files"].as_array().unwrap().len(), 23);
+        // 1 PDF + SVG and DXF for each of 12 sheets.
+        assert_eq!(one["files"].as_array().unwrap().len(), 25);
         let dir = villa().join(a);
         let pdf = fs::read(dir.join("sheet-set.pdf")).unwrap();
         let text = String::from_utf8_lossy(&pdf);
-        assert_eq!(text.matches("/Type /Page /Parent").count(), 11);
+        assert_eq!(text.matches("/Type /Page /Parent").count(), 12);
         let (status, two) = drawings(&world, b, &["--date", "2026-01-01"]);
         assert_eq!(status, 0, "{two}");
         let other = villa().join(b);

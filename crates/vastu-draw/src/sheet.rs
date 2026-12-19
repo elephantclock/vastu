@@ -4,7 +4,7 @@ use crate::font;
 use crate::ir::*;
 use crate::model::require;
 use crate::writers::{self, Map};
-use crate::{DrawError, ScheduleKind, elevation, invalid, plan, schedule, section};
+use crate::{DrawError, ScheduleKind, elevation, invalid, plan, schedule, section, site_plan};
 
 const MARGIN: f64 = 8.0;
 
@@ -183,7 +183,8 @@ impl Sheet {
         Self::new(info, view)
     }
 
-    /// Generate and lay out a supported BIM sheet. BIM sheets default to landscape.
+    /// Generate and lay out a supported BIM sheet. BIM sheets default to landscape. A plan at
+    /// 1:100 or smaller is drawn as a site plan, showing site walls and no room detail.
     /// Labels and rules are supplied by the caller so writers have no ambient inputs.
     pub fn from_building(
         building: &Building,
@@ -215,6 +216,7 @@ impl Sheet {
             view: format!("{:?}", definition.view),
         };
         let view = match definition.view {
+            SheetView::Plan { ref level, .. } if scale >= 100 => site_plan(building, level, scale)?,
             SheetView::Plan {
                 ref level,
                 cut_height,
