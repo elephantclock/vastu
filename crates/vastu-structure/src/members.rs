@@ -1,0 +1,225 @@
+//! Member sizing, checks and reinforcement.
+//!
+//! Formulas (general principles named, no code text reproduced):
+//! - Column axial capacity, tied column: φPn = 0.80·φ·[0.85·f'c·(Ag − Ast) + fy·Ast],
+//!   φ = 0.65 (ACI 318 principle). Slenderness: k·lu/r ≤ 40 for braced frames with
+//!   r = 0.3·(least dimension), k = 0.85 assumed (ACI 318 principle).
+//! - Flexure, singly reinforced rectangular section: K = M/(b·d²·fck) ≤ 0.167,
+//!   z = d·(0.5 + √(0.25 − K/1.134)) ≤ 0.95·d, As = M/(0.87·fy·z) (BS EN 1992 simplified
+//!   stress block). Beam As,min = max(0.25·√f'c/fy, 1.4/fy)·b·d; slab and footing
+//!   As,min = max(0.0014, 0.0018·420/fy)·b·h (ACI 318 principles).
+//! - Shear: Vc = 0.17·√f'c·b·d, Vs ≤ 0.66·√f'c·b·d, φ = 0.75 (ACI 318 principle).
+//! - Punching at d/2 from the column faces: Vc = 0.33·√f'c·b0·d, φ = 0.75.
+//! - Beam depth for deflection: h ≥ L/16 (simply supported limit, ACI 318 table principle).
+//! - Slabs: one-way h ≥ ln/24 (one end continuous); two-way on beams
+//!   h ≥ ln·(0.8 + fy/1400)/(36 + 9β) (ACI 318 principle), at least 125 mm (practice).
+//!   Two-way moments by the Rankine–Grashof strip split α = ly⁴/(lx⁴ + ly⁴), m = α·w·lx²/10.
+//! - Footings: area = N_service / (q_allow − γc·t − γs·(Df − t)); thickness at least half
+//!   the projection beyond the column (rigid pad, practice) and enough for punching.
+//! - Bar shapes in the style of BS 8666: 00 straight, 11 one 90° bend, 51 closed link with
+//!   cut length 2(A + B) + 20d; cut lengths rounded up to 25 mm.
+use crate::geom::{ceil_to, floor_to, mm};
+use crate::loads::Dl;
+use vastu_bim::{self as bim, ElementClass, MemberCheck};
+
+pub const PHI_COLUMN: f64 = 0.65;
+pub const K_LIMIT: f64 = 0.167;
+pub const SLENDER_LIMIT: f64 = 40.0;
+pub const K_EFFECTIVE: f64 = 0.85;
+pub const SPAN_DEPTH_BEAM: f64 = 16.0;
+
+/// Material context: strengths in MPa, covers in metres.
+pub struct Mat<'a> {
+    pub m: &'a bim::StructuralMaterials,
+    pub loads: &'a bim::Loads,
+}
+
+impl Mat<'_> {
+    pub fn spec(&self, e: ElementClass) -> &bim::ConcreteSpec {
+        self.m
+            .concrete
+            .iter()
+            .find(|c| c.element == e)
+            .expect("all classes")
+    }
+    pub fn fck(&self, e: ElementClass) -> f64 {
+        self.spec(e).fck_mpa
+    }
+    pub fn cover(&self, e: ElementClass) -> f64 {
+        self.spec(e).cover_mm / 1000.0
+    }
+    pub fn fy(&self) -> f64 {
+        self.m.steel_main_fy_mpa.value
+    }
+    pub fn fyt(&self) -> f64 {
+        self.m.steel_links_fy_mpa.value
+    }
+    pub fn rho_min_slab(&self) -> f64 {
+        (0.0018 * 420.0 / self.fy()).max(0.0014)
+    }
+}
+
+pub fn check(
+    element: &str,
+    check: &str,
+    value: f64,
+    limit: f64,
+    unit: &str,
+    basis: &str,
+) -> MemberCheck {
+    let utilisation = if limit > 0.0 {
+        value / limit
+    } else {
+        f64::INFINITY
+    };
+    MemberCheck {
+        element: element.into(),
+        check: check.into(),
+        value: mm(value),
+        limit: mm(limit),
+        unit: unit.into(),
+        utilisation: mm(utilisation),
+        pass: utilisation <= 1.0 + 1e-9,
+        basis: basis.into(),
+    }
+}
+
+/// Lower-limit check: passes when `value >= minimum`.
+pub fn check_min(
+    element: &str,
+    check: &str,
+    value: f64,
+    minimum: f64,
+    unit: &str,
+    basis: &str,
+) -> MemberCheck {
+    let utilisation = if value > 0.0 {
+        minimum / value
+    } else {
+        f64::INFINITY
+    };
+    MemberCheck {
+        element: element.into(),
+        check: check.into(),
+        value: mm(value),
+        limit: mm(minimum),
+        unit: unit.into(),
+        utilisation: mm(utilisation),
+        pass: utilisation <= 1.0 + 1e-9,
+        basis: basis.into(),
+    }
+}
+
+/// Tied column design capacity, kN.
+pub fn column_capacity(ag: f64, rho: f64, fc: f64, fy: f64) -> f64 {
+    0.80 * PHI_COLUMN * (0.85 * fc * ag * (1.0 - rho) + fy * rho * ag) * 1000.0
+}
+
+/// Steel ratio needed for `nu` (kN), at least 1 %.
+pub fn column_rho(nu: f64, ag: f64, fc: f64, fy: f64) -> f64 {
+    let need = (nu / 1000.0 / (0.80 * PHI_COLUMN) - 0.85 * fc * ag) / (fy - 0.85 * fc) / ag;
+    need.max(0.01)
+}
+
+/// K factor and lever arm for moment `m` (kNm) on width `b`, effective depth `d` (m).
+pub fn flexure(m: f64, b: f64, d: f64, fck: f64) -> (f64, f64) {
+    let k = m / 1000.0 / (b * d * d * fck);
+    let z = if k < 0.25 * 1.134 {
+        (d * (0.5 + (0.25 - k / 1.134).sqrt())).min(0.95 * d)
+    } else {
+        0.5 * d
+    };
+    (k, z)
+}
+
+/// Steel area for moment `m` (kNm) and lever arm `z` (m), mm2.
+pub fn steel(m: f64, z: f64, fy: f64) -> f64 {
+    m / 1000.0 / (0.87 * fy * z) * 1e6
+}
+
+pub fn bar_area(d: u32) -> f64 {
+    std::f64::consts::PI * (d as f64).powi(2) / 4.0
+}
+
+/// Bar diameter and spacing (mm) for `as_mm2_per_m`, spacing at most `max_s`.
+pub fn mesh(as_mm2_per_m: f64, max_s: f64) -> (u32, u32) {
+    for d in [10, 12, 16, 20, 25] {
+        let s = floor_to((1000.0 * bar_area(d) / as_mm2_per_m).min(max_s), 25.0);
+        if s >= 125.0 {
+            return (d, s as u32);
+        }
+    }
+    (25, 100)
+}
+
+pub fn cut(mm_len: f64) -> u32 {
+    ceil_to(mm_len, 25.0) as u32
+}
+
+/// Closed link length in the style of BS 8666 shape 51: 2(A + B) + 20d (mm).
+pub fn link_length(a_mm: f64, b_mm: f64, d: u32) -> u32 {
+    cut(2.0 * (a_mm + b_mm) + 20.0 * d as f64)
+}
+
+/// Beam demand from its total load and span.
+pub struct BeamDemand {
+    pub wu: f64,
+    pub mu: f64,
+    pub vu: f64,
+}
+
+pub fn beam_demand(load: Dl, span: f64, continuous: bool, loads: &bim::Loads) -> BeamDemand {
+    let wu = load.uls(loads) / span.max(0.1);
+    let coef = if continuous { 10.0 } else { 8.0 };
+    BeamDemand {
+        wu,
+        mu: wu * span * span / coef,
+        vu: wu * span / 2.0,
+    }
+}
+
+/// Effective depth of a beam with T8 links and T16 bars.
+pub fn beam_d(h: f64, cover: f64) -> f64 {
+    h - cover - 0.008 - 0.008
+}
+
+/// Shear utilisation and required link spacing (m) for 2-leg T8 links.
+pub fn beam_shear(vu: f64, b: f64, d: f64, fc: f64, fyt: f64) -> (f64, f64) {
+    let vc = 0.17 * fc.sqrt() * b * d * 1000.0;
+    let vs_max = 0.66 * fc.sqrt() * b * d * 1000.0;
+    let util = vu / (0.75 * (vc + vs_max));
+    let av = 2.0 * bar_area(8) / 1e6;
+    let need = vu / 0.75 - vc;
+    let s = if need > 0.0 {
+        av * fyt * 1000.0 * d / need
+    } else {
+        f64::INFINITY
+    };
+    (util, s.min(d / 2.0).min(0.3))
+}
+
+/// Punching shear utilisation at d/2 from a c1 × c2 column carrying `nu` (kN) on a
+/// pad of area `area` (m2) and effective depth `d`.
+pub fn punching(nu: f64, c1: f64, c2: f64, d: f64, area: f64, fc: f64) -> f64 {
+    let b0 = 2.0 * (c1 + d) + 2.0 * (c2 + d);
+    let v = nu * (1.0 - ((c1 + d) * (c2 + d) / area).min(1.0));
+    let vc = 0.33 * fc.sqrt() * b0 * d * 1000.0;
+    v / (0.75 * vc)
+}
+
+/// Minimum slab thickness (m) for a panel with spans lx ≤ ly (centreline).
+pub fn slab_thickness(lx: f64, ly: f64, support_width: f64, fy: f64) -> (bim::SpanDirection, f64) {
+    let (cx, cy) = ((lx - support_width).max(0.5), (ly - support_width).max(0.5));
+    let beta = cy / cx;
+    if beta > 2.0 {
+        (bim::SpanDirection::OneWayX, (cx / 24.0).max(0.125))
+    } else {
+        let h = cy * (0.8 + fy / 1400.0) / (36.0 + 9.0 * beta);
+        (bim::SpanDirection::TwoWay, h.max(0.125))
+    }
+}
+
+/// Rankine–Grashof share of the load carried in the short direction.
+pub fn short_share(lx: f64, ly: f64) -> f64 {
+    ly.powi(4) / (lx.powi(4) + ly.powi(4))
+}

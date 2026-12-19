@@ -586,6 +586,14 @@
 - Fix: Choose lower quality, use fewer textures or raise --max-mb.
 - Example: `share is larger than --max-mb`
 
+## E-STRUCT
+
+### E-STRUCT-001 — Structure cannot be designed
+
+- Cause: The preliminary structural designer cannot lay out or check the structure.
+- Fix: Add [site] soil data and slabs over the rooms, or author the members explicitly.
+- Example: `[structural] auto = true with no slab over any room`
+
 ## E-TERRAIN
 
 ### E-TERRAIN — Invalid terrain
@@ -777,6 +785,14 @@
 - Cause: A loopback viewer client disconnected while the server was sending an update.
 - Fix: Reload the viewer if it does not reconnect automatically.
 - Example: `browser tab closed during reload`
+
+## W-STRUCT
+
+### W-STRUCT-001 — Structural check exceeded
+
+- Cause: A preliminary structural check is over its limit or a member is unsupported. Results are preliminary and need a licensed structural engineer.
+- Fix: Enlarge or add the member, adjust the layout, or confirm the design with a licensed structural engineer.
+- Example: `footing bearing 180 kPa > 150 kPa`
 
 ## W-TEXTURE
 

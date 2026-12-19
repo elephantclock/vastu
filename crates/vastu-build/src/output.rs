@@ -429,6 +429,16 @@ impl BuildOutput {
             &out.join("scene.json"),
             &serde_json::to_vec_pretty(&manifest)?,
         )?;
+        // Preliminary structural design report (not for construction).
+        let report = out.join("structure.json");
+        match self.building.as_ref().and_then(|b| b.structure.as_ref()) {
+            Some(s) => write_atomic(
+                &report,
+                &serde_json::to_vec_pretty(&vastu_structure::report(s))?,
+            )?,
+            None if report.exists() => fs::remove_file(&report)?,
+            None => {}
+        }
         Ok(())
     }
 }

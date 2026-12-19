@@ -203,3 +203,187 @@ fn explicit_networks_and_bad_polygons() {
         "negative fall",
     );
 }
+
+const SITE: &str = r#"
+[site]
+plot = [[-2, -2], [10, -2], [10, 9], [-2, 9]]
+datum = "finished plot level"
+soil = { allowable_bearing_kpa = 150, groundwater_depth = 3, source = "practice", status = "practice" }
+"#;
+
+const MEMBERS: &str = r#"
+[[grid]]
+name = "A"
+direction = "x"
+offset = 0
+
+[[grid]]
+name = "1"
+direction = "y"
+offset = 0
+
+[[column]]
+id = "c1"
+grid = "A/1"
+from = "g"
+to = "first"
+b = 0.25
+h = 0.4
+
+[[beam]]
+id = "b1"
+level = "first"
+from = [0, 0]
+to = [6, 0]
+b = 0.25
+h = 0.5
+
+[[footing]]
+id = "f1"
+shape = { kind = "isolated", l = 1.6, w = 1.6 }
+at = [0, 0]
+thickness = 0.5
+supports = ["c1"]
+"#;
+
+#[test]
+fn site_and_structural_tables_convert_with_defaults() {
+    let auto = format!(
+        "{PLAN}{SITE}\n[structural]\nauto = true\nlive = [{{use = \"bedroom\", kn_m2 = 2.5}}]\n"
+    );
+    let b = validate("house.toml", &auto)
+        .unwrap()
+        .building()
+        .unwrap()
+        .unwrap();
+    let site = b.site.as_ref().unwrap();
+    assert_eq!(site.soil.allowable_bearing_kpa, 150.);
+    assert_eq!(site.soil.founding_depth, 1.5);
+    assert_eq!(site.soil.unit_weight_kn_m3, 18.);
+    assert_eq!(site.soil.status, vastu_bim::ValueStatus::Practice);
+    let s = b.structure.as_ref().unwrap();
+    assert!(s.auto && s.columns.is_empty());
+    assert_eq!(s.span_limit, 6.);
+    assert_eq!(s.status, vastu_bim::PRELIMINARY);
+    assert_eq!(s.note, vastu_bim::NOT_FOR_CONSTRUCTION);
+    assert_eq!(s.loads.live[0].room_use, vastu_bim::RoomUse::Bedroom);
+    assert_eq!(s.loads.live[0].status, vastu_bim::ValueStatus::Assumed);
+
+    let explicit = format!("{PLAN}{SITE}{MEMBERS}");
+    let scene = validate("house.toml", &explicit).unwrap();
+    let b = scene.building().unwrap().unwrap();
+    let s = b.structure.as_ref().unwrap();
+    assert!(!s.auto);
+    assert_eq!(s.columns[0].at, [0., 0.]);
+    assert_eq!(s.columns[0].base, 0.);
+    assert!((s.columns[0].top - 3.59).abs() < 1e-9);
+    assert!((s.beams[0].top - 3.59).abs() < 1e-9);
+    assert_eq!(s.footings[0].bottom, -1.5);
+    // Serialized worlds keep the new tables.
+    let again = validate("w.toml", &toml::to_string(&scene).unwrap()).unwrap();
+    assert_eq!(again.building().unwrap().unwrap(), b);
+}
+
+#[test]
+fn structural_errors_are_registered_located_and_actionable() {
+    let ok = format!("{PLAN}{SITE}{MEMBERS}");
+    validate("house.toml", &ok).unwrap();
+    for (before, after, message) in [
+        (
+            "allowable_bearing_kpa = 150",
+            "allowable_bearing_kpa = 0",
+            "must be positive",
+        ),
+        (
+            "groundwater_depth = 3",
+            "groundwater_depth = -1",
+            "groundwater depth",
+        ),
+        (
+            "[10, 9], [-2, 9]]",
+            "[-2, 9], [10, 9]]",
+            "invalid plot polygon",
+        ),
+        (
+            "status = \"practice\"",
+            "status = \"practise\"",
+            "unknown variant",
+        ),
+        (
+            "allowable_bearing_kpa = 150,",
+            "allowable_bearing = 150,",
+            "did you mean `allowable_bearing_kpa`",
+        ),
+        (
+            "grid = \"A/1\"",
+            "grid = \"A2/1\"",
+            "unknown grid reference 'A2', did you mean `A`",
+        ),
+        (
+            "grid = \"A/1\"",
+            "grid = \"1/1\"",
+            "one X axis and one Y axis",
+        ),
+        (
+            "grid = \"A/1\"",
+            "at = [0, 0]\ngrid = \"A/1\"",
+            "exactly one of at or grid",
+        ),
+        (
+            "from = \"g\"",
+            "from = \"gg\"",
+            "unknown from reference 'gg', did you mean `g`",
+        ),
+        ("to = \"first\"\nb", "to = \"g\"\nb", "is not above"),
+        ("b = 0.25\nh = 0.4", "b = 0\nh = 0.4", "b must be positive"),
+        ("to = [6, 0]", "to = [0, 0]", "zero-length beam"),
+        (
+            "level = \"first\"\nfrom",
+            "level = \"frist\"\nfrom",
+            "did you mean `first`",
+        ),
+        (
+            "supports = [\"c1\"]",
+            "supports = [\"c2\"]",
+            "unknown supports reference 'c2', did you mean `c1`",
+        ),
+        (
+            "at = [0, 0]\nthickness",
+            "thickness",
+            "pad footings need a plan centre",
+        ),
+        (
+            "id = \"b1\"",
+            "id = \"c1\"",
+            "duplicate structural member 'c1'",
+        ),
+        ("name = \"1\"", "name = \"A\"", "duplicate grid axis"),
+        (
+            "thickness = 0.5",
+            "thickness = 0.5\nbearing = 2",
+            "did you mean",
+        ),
+    ] {
+        assert!(ok.contains(before), "{before}");
+        rejected(&ok.replacen(before, after, 1), message);
+    }
+    // auto conflicts with explicit members; structure needs a site.
+    rejected(
+        &format!("{ok}\n[structural]\nauto = true\n"),
+        "conflicts with explicit",
+    );
+    rejected(
+        &format!("{PLAN}\n[structural]\nauto = true\n"),
+        "needs [site]",
+    );
+    rejected(
+        &format!("{PLAN}{SITE}\n[structural]\nauto = true\nspan_limit = 0\n"),
+        "span_limit must be positive",
+    );
+    rejected(
+        &format!(
+            "{PLAN}{SITE}\n[structural]\nauto = true\nlive = [{{use = \"bedroom\", kn_m2 = -1}}]\n"
+        ),
+        "live load must be zero or more",
+    );
+}

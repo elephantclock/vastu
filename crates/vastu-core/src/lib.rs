@@ -319,6 +319,8 @@ codes! {
     TEXTURE: "W-TEXTURE", "Texture fallback", "A texture could not be loaded and material factors are used.", "Missing brick.png", "Supply a readable PNG or JPEG in the asset library.";
     VIEW_OPEN: "W-VIEW-OPEN", "Could not open browser", "The system browser launcher was unavailable or failed.", "vastu view --open", "Open the reported URL manually.";
     VIEW_WEBGL: "W-VIEW-WEBGL", "WebGPU fallback", "The browser renderer is retrying with WebGL2.", "WebGPU initialization failed", "Update the browser or use a device with WebGPU support.";
+    STRUCT_DESIGN: "E-STRUCT-001", "Structure cannot be designed", "The preliminary structural designer cannot lay out or check the structure.", "[structural] auto = true with no slab over any room", "Add [site] soil data and slabs over the rooms, or author the members explicitly.";
+    STRUCT_CHECK: "W-STRUCT-001", "Structural check exceeded", "A preliminary structural check is over its limit or a member is unsupported. Results are preliminary and need a licensed structural engineer.", "footing bearing 180 kPa > 150 kPa", "Enlarge or add the member, adjust the layout, or confirm the design with a licensed structural engineer.";
     MODIFIERS: "W-BUILD-001", "Unapplied modifiers", "The selected backend cannot apply the requested modifiers.", "mirror=['x']", "Remove unsupported decoration or model it as separate geometry.";
 }
 

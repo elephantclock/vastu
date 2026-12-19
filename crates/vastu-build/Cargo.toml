@@ -29,6 +29,7 @@ vastu-arch = { path = "../vastu-arch" }
 vastu-csg = { path = "../vastu-csg" }
 vastu-bim = { path = "../vastu-bim" }
 vastu-building = { path = "../vastu-building" }
+vastu-structure = { path = "../vastu-structure" }
 
 [dev-dependencies]
 vastu-verify = { path = "../vastu-verify" }

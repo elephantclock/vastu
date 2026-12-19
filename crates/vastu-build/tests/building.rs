@@ -34,7 +34,7 @@ fn villa_checks_and_cached_replay() {
         assert!(s.riser_height(&b.levels).unwrap() <= 0.18 && s.going >= 0.28);
     }
     assert!(b.doors.iter().all(|d| d.width >= 0.9));
-    assert_eq!(out.scene.cameras.len(), 6);
+    assert_eq!(out.scene.cameras.len(), 7);
     assert!(out.scene.meshes.contains_key("roof/roof/parapet_0"));
     assert_eq!(out.scene.materials["glass"].base_color[3], 0.25);
     let mut scope = MeasurementScope::new(&out.measurement_targets);
@@ -59,6 +59,168 @@ fn villa_checks_and_cached_replay() {
     assert_eq!(out.report.output_hash, warm.report.output_hash);
     assert_eq!(out.building, warm.building);
     assert_eq!(out.events, warm.events);
+    fs::remove_dir_all(dir).unwrap();
+}
+
+/// VILLA-SPEC 3.5/3.6 preliminary frame: complete load path, spans and bearing within limits.
+#[test]
+fn villa_structure_is_complete_and_within_limits() {
+    let file = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/villa/world.toml");
+    let model = validate(file.to_str().unwrap(), &fs::read_to_string(&file).unwrap()).unwrap();
+    let dir = std::env::temp_dir().join(format!("vastu-villa-structure-{}", std::process::id()));
+    let out = build(plan(&model, &dir), BuildOptions::default());
+    assert!(out.report.ok, "{:?}", out.report.diagnostics);
+    let b = out.building.as_ref().unwrap();
+    let site = b.site.as_ref().unwrap();
+    assert_eq!(site.soil.allowable_bearing_kpa, 150.);
+    assert_eq!(site.soil.status, vastu_bim::ValueStatus::Practice);
+    assert_eq!(
+        b.slabs
+            .iter()
+            .find(|s| s.id == "slab_ground")
+            .unwrap()
+            .material,
+        "concrete"
+    );
+    let s = b.structure.as_ref().unwrap();
+    assert!(s.auto && s.status == vastu_bim::PRELIMINARY);
+    assert!(s.columns.len() > 40 && s.beams.len() > 60 && s.footings.len() > 20);
+    // Every column line stands on a footing; every footing support is a column.
+    let lines: std::collections::BTreeSet<_> = s.columns.iter().map(|c| &c.line).collect();
+    for line in lines {
+        let lowest = s
+            .columns
+            .iter()
+            .filter(|c| &c.line == line)
+            .min_by(|a, c| a.base.total_cmp(&c.base))
+            .unwrap();
+        let f = s
+            .footings
+            .iter()
+            .find(|f| f.supports.contains(&lowest.id))
+            .unwrap_or_else(|| panic!("{} has no footing", lowest.id));
+        assert!((lowest.base - (f.bottom + f.thickness)).abs() < 1e-9);
+        assert!(
+            f.bottom + f.thickness < site.ground_level,
+            "{} above grade",
+            f.id
+        );
+    }
+    // Every beam is supported at both ends by a column or another beam.
+    for m in &s.beams {
+        assert_eq!(m.supports.len(), 2, "{}", m.id);
+        for id in &m.supports {
+            assert!(
+                s.columns.iter().any(|c| &c.id == id) || s.beams.iter().any(|o| &o.id == id),
+                "{}: {id}",
+                m.id
+            );
+        }
+        assert!(
+            m.span() <= s.span_limit + 1e-9,
+            "{} spans {}",
+            m.id,
+            m.span()
+        );
+        if m.kind == vastu_bim::BeamKind::Ground {
+            assert!(m.top < site.ground_level);
+        }
+    }
+    // Columns sit inside the walls of their storey: both ends of the long axis lie in a
+    // wall footprint (walls extended by half their thickness at the ends, which the wall
+    // junctions fill), and across the wall they exceed it by at most a 25 mm nib.
+    for c in &s.columns {
+        let vastu_bim::Section::Rect {
+            b: along,
+            h: across,
+        } = c.section
+        else {
+            panic!("rect columns")
+        };
+        let walls: Vec<_> = b.walls.iter().filter(|w| w.level == c.level).collect();
+        let thickness = |w: &vastu_bim::Wall| {
+            b.wall_types
+                .iter()
+                .find(|t| t.id == w.wall_type)
+                .unwrap()
+                .thickness()
+        };
+        let inside = |p: [f64; 2]| {
+            walls.iter().any(|w| {
+                let (d, t) = (w.direction(), thickness(w));
+                let q = [p[0] - w.start[0], p[1] - w.start[1]];
+                let s = q[0] * d[0] + q[1] * d[1];
+                let n = (q[1] * d[0] - q[0] * d[1]).abs();
+                s >= -t / 2.0 - 1e-6 && s <= w.length() + t / 2.0 + 1e-6 && n <= t / 2.0 + 1e-6
+            })
+        };
+        let (sn, cs) = c.rotation_deg.to_radians().sin_cos();
+        for k in [-0.5, 0.0, 0.5] {
+            let p = [c.at[0] + cs * along * k, c.at[1] + sn * along * k];
+            assert!(inside(p), "{} end {p:?} outside its walls", c.id);
+        }
+        let host = walls
+            .iter()
+            .filter(|w| {
+                let (d, q) = (w.direction(), [c.at[0] - w.start[0], c.at[1] - w.start[1]]);
+                (q[1] * d[0] - q[0] * d[1]).abs() < 0.06
+            })
+            .map(|w| thickness(w))
+            .fold(0.0, f64::max);
+        assert!(
+            across <= host + 0.05 + 1e-9,
+            "{} across {across} in {host} wall",
+            c.id
+        );
+    }
+    let checks = |kind: &'static str| s.checks.iter().filter(move |c| c.check == kind);
+    // Doors and windows: no column cuts one; a beam may only meet an opening whose head is
+    // above the slab soffit (an architectural conflict no beam can clear).
+    for c in checks("opening_clearance").filter(|c| !c.pass) {
+        let m = s
+            .beams
+            .iter()
+            .find(|m| m.id == c.element)
+            .unwrap_or_else(|| panic!("{} cuts an opening", c.element));
+        assert!(c.value > m.top + 0.01 - 0.25, "{}: {c:?}", m.id);
+    }
+    for kind in [
+        "ceiling_clearance",
+        "inside_plot",
+        "strap_beam",
+        "eccentricity",
+    ] {
+        assert!(checks(kind).all(|c| c.pass), "{kind}");
+    }
+    assert!(checks("inside_plot").count() == s.footings.len());
+    assert!(checks("bearing_pressure").count() == s.footings.len());
+    assert!(checks("bearing_pressure").all(|c| c.pass && c.value <= 150.));
+    for kind in [
+        "axial", "flexure", "shear", "punching", "span", "support", "cover",
+    ] {
+        assert!(checks(kind).all(|c| c.pass), "{kind}");
+    }
+    // Members are scene solids; the report is written next to the scene.
+    for (prefix, ids) in [
+        (
+            "column",
+            s.columns.iter().map(|c| &c.id).collect::<Vec<_>>(),
+        ),
+        ("beam", s.beams.iter().map(|c| &c.id).collect()),
+        ("footing", s.footings.iter().map(|c| &c.id).collect()),
+    ] {
+        for id in ids {
+            assert!(
+                out.scene.meshes.contains_key(&format!("{prefix}/{id}")),
+                "{prefix}/{id}"
+            );
+        }
+    }
+    let report: serde_json::Value =
+        serde_json::from_slice(&fs::read(dir.join(".vastu/out/structure.json")).unwrap()).unwrap();
+    assert_eq!(report["status"], vastu_bim::PRELIMINARY);
+    assert_eq!(report["note"], vastu_bim::NOT_FOR_CONSTRUCTION);
+    assert_eq!(report["summary"]["footings"], s.footings.len());
     fs::remove_dir_all(dir).unwrap();
 }
 

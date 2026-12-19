@@ -49,6 +49,12 @@ pub struct Building {
     /// Rule packs applied to this building, in order; later packs override earlier values.
     pub rule_packs: Vec<Id>,
     pub sheets: Vec<Sheet>,
+    /// Plot, datum and ground conditions. `None` when the world declares no `[site]`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub site: Option<Site>,
+    /// Structural frame and preliminary design. `None` when the world declares no structure.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub structure: Option<Structure>,
 }
 
 // ---------------------------------------------------------------------------------------
@@ -662,6 +668,385 @@ pub struct Sheet {
 }
 
 // ---------------------------------------------------------------------------------------
+// Site and structure
+// ---------------------------------------------------------------------------------------
+
+/// Mandatory note on every engineering output derived from this model.
+pub const NOT_FOR_CONSTRUCTION: &str =
+    "Not for construction: requires review and stamp by a licensed engineer";
+/// Status carried by every structural result produced by the preliminary designer.
+pub const PRELIMINARY: &str = "preliminary — requires structural engineer design and stamp";
+
+/// How far a design input can be trusted. Mirrors [`RuleStatus`], with `practice` added
+/// for values that are common UAE practice but not taken from a cited document.
+/// Mapping to rule packs: `assumed`/`practice` → `default`, `unverified` → `unverified`,
+/// `verified` → `verified`.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ValueStatus {
+    /// Placeholder chosen without a source; replace before design.
+    #[default]
+    Assumed,
+    /// Common practice, not from a cited document.
+    Practice,
+    /// Taken from a cited document but not yet checked against it by a person.
+    Unverified,
+    /// Checked against the cited source by a person.
+    Verified,
+}
+
+/// A design value with its provenance.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct DesignValue {
+    pub value: f64,
+    /// Citation (document, page, requirement id) or "practice".
+    pub source: String,
+    pub status: ValueStatus,
+}
+
+impl DesignValue {
+    pub fn new(value: f64, source: &str, status: ValueStatus) -> Self {
+        Self {
+            value,
+            source: source.into(),
+            status,
+        }
+    }
+}
+
+/// The plot and its ground. Levels are measured from the same datum as `ground_level`.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct Site {
+    /// Plot boundary, closed polygon (no repeated last point), counter-clockwise.
+    #[serde(default)]
+    pub plot: Vec<P2>,
+    /// Sector and plot number from the affection plan.
+    #[serde(default)]
+    pub plot_number: Option<String>,
+    /// What level 0.00 is, e.g. "finished plot level, +4.35 m DMT datum".
+    #[serde(default)]
+    pub datum: String,
+    /// Finished ground level around the building, relative to the datum.
+    #[serde(default)]
+    pub ground_level: f64,
+    pub soil: Soil,
+}
+
+/// Ground conditions used by foundation design. From the approved geotechnical report
+/// when one exists (GS-078, GS-079); otherwise a marked practice value.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct Soil {
+    /// Allowable (service) bearing pressure, kPa.
+    pub allowable_bearing_kpa: f64,
+    /// Design groundwater depth below `ground_level`, metres.
+    pub groundwater_depth: f64,
+    /// Bulk unit weight of backfill, kN/m3.
+    pub unit_weight_kn_m3: f64,
+    /// Depth of footing undersides below `ground_level`, metres.
+    pub founding_depth: f64,
+    pub source: String,
+    pub status: ValueStatus,
+}
+
+/// Orientation of a grid axis: `x` is the line x = offset (it runs north-south).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum GridDirection {
+    X,
+    Y,
+}
+
+/// One named setting-out axis, e.g. "A" at x = 3.15 or "1" at y = 6.15.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct GridAxis {
+    pub name: String,
+    pub direction: GridDirection,
+    pub offset: f64,
+}
+
+/// Structural element classes; concrete grade and cover are set per class.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ElementClass {
+    Foundation,
+    GroundBeam,
+    Column,
+    Beam,
+    Slab,
+    Wall,
+}
+
+/// Concrete for one element class.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct ConcreteSpec {
+    pub element: ElementClass,
+    /// Grade label, e.g. "C35".
+    pub grade: String,
+    /// Specified compressive strength (f'c / fck), MPa.
+    pub fck_mpa: f64,
+    /// Nominal cover to main reinforcement, mm.
+    pub cover_mm: f64,
+    /// Exposure class and cement, e.g. "below ground, sulphate-resisting cement".
+    pub exposure: String,
+    pub source: String,
+    pub status: ValueStatus,
+}
+
+/// Concrete grades per element class and reinforcing steel.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct StructuralMaterials {
+    #[serde(default)]
+    pub concrete: Vec<ConcreteSpec>,
+    /// Yield strength of main bars, MPa.
+    #[serde(default)]
+    pub steel_main_fy_mpa: DesignValue,
+    /// Yield strength of links and ties, MPa.
+    #[serde(default)]
+    pub steel_links_fy_mpa: DesignValue,
+}
+
+/// Live load for one room use.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct LiveLoad {
+    #[serde(rename = "use")]
+    pub room_use: RoomUse,
+    pub kn_m2: f64,
+    pub source: String,
+    pub status: ValueStatus,
+}
+
+/// Gravity loads and factors used by the preliminary design.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct Loads {
+    /// Live loads per room use; uses not listed take `default_live`.
+    #[serde(default)]
+    pub live: Vec<LiveLoad>,
+    /// Live load for room uses without an entry, kN/m2.
+    #[serde(default)]
+    pub default_live: DesignValue,
+    /// Finishes, screed, ceilings and services on floors, kN/m2.
+    #[serde(default)]
+    pub superimposed_dead: DesignValue,
+    /// Insulation, screed to falls, membrane and tiles on roof slabs, kN/m2.
+    #[serde(default)]
+    pub roof_superimposed_dead: DesignValue,
+    /// Live load on roofs without stair access, kN/m2 (equipment added separately).
+    #[serde(default)]
+    pub inaccessible_roof_live: DesignValue,
+    /// Reinforced concrete unit weight, kN/m3.
+    #[serde(default)]
+    pub concrete_density: DesignValue,
+    /// Masonry wall unit weight including plaster, kN/m3.
+    #[serde(default)]
+    pub masonry_density: DesignValue,
+    /// Ultimate limit state factors (dead, live).
+    #[serde(default)]
+    pub dead_factor: f64,
+    #[serde(default)]
+    pub live_factor: f64,
+}
+
+/// A member cross-section in its local frame.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+pub enum Section {
+    /// `b` along the local x axis, `h` along local y.
+    Rect {
+        b: f64,
+        h: f64,
+    },
+    Circle {
+        d: f64,
+    },
+}
+
+/// One storey length of a column. Segments of one vertical line share `line`.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Column {
+    pub id: Id,
+    /// Vertical column line, e.g. "c07"; the footing supports the lowest segment.
+    pub line: Id,
+    /// Storey this segment belongs to.
+    pub level: Id,
+    pub at: P2,
+    /// Grid reference such as "B/3", when the column sits on two axes.
+    #[serde(default)]
+    pub grid: Option<String>,
+    /// Absolute bottom and top, metres.
+    pub base: f64,
+    pub top: f64,
+    pub section: Section,
+    /// Rotation of the local x axis from +X, degrees anticlockwise.
+    #[serde(default)]
+    pub rotation_deg: f64,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum BeamKind {
+    /// Supports a suspended floor slab.
+    Floor,
+    /// Supports a roof slab.
+    Roof,
+    /// Ground (tie) beam below the ground floor, carrying ground-floor walls.
+    Ground,
+}
+
+/// A beam between two supports (columns or other beams), described by its centreline.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Beam {
+    pub id: Id,
+    pub kind: BeamKind,
+    /// Level whose floor (or roof) the beam supports.
+    pub level: Id,
+    pub start: P2,
+    pub end: P2,
+    /// Absolute top of the beam, metres.
+    pub top: f64,
+    /// Width and overall depth.
+    pub b: f64,
+    pub h: f64,
+    /// Supporting columns or beams at the ends, start first.
+    #[serde(default)]
+    pub supports: Vec<Id>,
+}
+
+impl Beam {
+    pub fn span(&self) -> f64 {
+        let (dx, dy) = (self.end[0] - self.start[0], self.end[1] - self.start[1]);
+        (dx * dx + dy * dy).sqrt()
+    }
+}
+
+/// Foundation shapes. `l` is along X, `w` along Y.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+pub enum FootingShape {
+    /// Pad under one column.
+    Isolated { l: f64, w: f64 },
+    /// Rectangular pad under several columns.
+    Combined { l: f64, w: f64 },
+    /// Strip along a centreline.
+    Strip { path: Vec<P2>, width: f64 },
+    /// Raft under an outline.
+    Raft { outline: Vec<P2> },
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Footing {
+    pub id: Id,
+    pub shape: FootingShape,
+    /// Plan centre (isolated and combined pads).
+    pub at: P2,
+    pub thickness: f64,
+    /// Absolute level of the underside (founding level), metres.
+    pub bottom: f64,
+    /// Column ids (lowest segments) carried by this footing.
+    #[serde(default)]
+    pub supports: Vec<Id>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum SpanDirection {
+    /// Spans along X (supports on lines x = const).
+    OneWayX,
+    OneWayY,
+    TwoWay,
+}
+
+/// Design of one slab panel: an architectural slab over (or under) a room.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct SlabDesign {
+    pub id: Id,
+    /// Architectural [`Slab`] id.
+    pub slab: Id,
+    /// Room whose plan defines the panel.
+    #[serde(default)]
+    pub panel: Option<Id>,
+    pub span_direction: SpanDirection,
+    pub short_span: f64,
+    pub long_span: f64,
+    /// Thickness from the span/depth rule, metres.
+    pub required_thickness: f64,
+    /// Thickness used (the architectural slab), metres.
+    pub thickness: f64,
+}
+
+/// A set of identical bars, as on a bar bending schedule.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct RebarSet {
+    /// Bar mark, e.g. "f03-b1".
+    pub mark: String,
+    /// Element carrying the bars.
+    pub host: Id,
+    pub diameter_mm: u32,
+    /// Shape code in the style of BS 8666 ("00" straight, "21" U-bar, "51" closed link).
+    pub shape_code: String,
+    pub count: u32,
+    #[serde(default)]
+    pub spacing_mm: Option<u32>,
+    /// Cut length of one bar, mm.
+    pub cut_length_mm: u32,
+    /// Placement, e.g. "bottom x", "top", "links".
+    pub layer: String,
+}
+
+/// Result of one design check on one member.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct MemberCheck {
+    pub element: Id,
+    /// Check name, e.g. "bearing_pressure", "span_depth", "flexure", "axial", "cover".
+    pub check: String,
+    pub value: f64,
+    pub limit: f64,
+    pub unit: String,
+    /// value / limit for upper limits (limit / value for lower limits).
+    pub utilisation: f64,
+    pub pass: bool,
+    /// Formula or rule used.
+    pub basis: String,
+}
+
+/// Structural frame of the building with its preliminary design.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct Structure {
+    /// [`PRELIMINARY`] for designer output.
+    #[serde(default)]
+    pub status: String,
+    /// [`NOT_FOR_CONSTRUCTION`].
+    #[serde(default)]
+    pub note: String,
+    /// Members laid out by the designer (true) or authored explicitly (false).
+    #[serde(default)]
+    pub auto: bool,
+    /// Largest beam span between supports the layout aims for, metres.
+    #[serde(default)]
+    pub span_limit: f64,
+    #[serde(default)]
+    pub materials: StructuralMaterials,
+    #[serde(default)]
+    pub loads: Loads,
+    #[serde(default)]
+    pub grid: Vec<GridAxis>,
+    #[serde(default)]
+    pub columns: Vec<Column>,
+    #[serde(default)]
+    pub beams: Vec<Beam>,
+    #[serde(default)]
+    pub footings: Vec<Footing>,
+    #[serde(default)]
+    pub slabs: Vec<SlabDesign>,
+    #[serde(default)]
+    pub rebar: Vec<RebarSet>,
+    #[serde(default)]
+    pub checks: Vec<MemberCheck>,
+    /// Assumptions and simplifications behind the design, in order.
+    #[serde(default)]
+    pub assumptions: Vec<String>,
+}
+
+// ---------------------------------------------------------------------------------------
 // Geometry helpers
 // ---------------------------------------------------------------------------------------
 
@@ -806,5 +1191,108 @@ mod tests {
         };
         let round: RoofKind = serde_json::from_str(&serde_json::to_string(&roof).unwrap()).unwrap();
         assert_eq!(round, roof);
+    }
+    #[test]
+    fn site_and_structure_round_trip_with_defaults() {
+        // Worlds written before the structure contract still load, and keep their JSON.
+        let old = Building {
+            id: "b".into(),
+            ..Default::default()
+        };
+        let json = serde_json::to_string(&old).unwrap();
+        assert!(!json.contains("site") && !json.contains("structure"));
+        let back: Building = serde_json::from_str(&json).unwrap();
+        assert_eq!(back, old);
+        // Minimal structure: everything but the soil has a default.
+        let minimal: Building = serde_json::from_str(
+            r#"{"id":"b","name":"","levels":[],"wall_types":[],"walls":[],"rooms":[],"slabs":[],
+            "roofs":[],"stairs":[],"shafts":[],"doors":[],"windows":[],"fixtures":[],"devices":[],
+            "equipment":[],"systems":[],"circuits":[],"rule_packs":[],"sheets":[],
+            "site":{"soil":{"allowable_bearing_kpa":150,"groundwater_depth":3,"unit_weight_kn_m3":18,
+            "founding_depth":1.5,"source":"practice","status":"practice"}},"structure":{"auto":true}}"#,
+        )
+        .unwrap();
+        let site = minimal.site.as_ref().unwrap();
+        assert_eq!(site.soil.status, ValueStatus::Practice);
+        assert_eq!(site.ground_level, 0.0);
+        let s = minimal.structure.as_ref().unwrap();
+        assert!(s.auto && s.columns.is_empty() && s.loads.live.is_empty());
+        // Full structure round trip.
+        let full = Structure {
+            status: PRELIMINARY.into(),
+            note: NOT_FOR_CONSTRUCTION.into(),
+            auto: true,
+            span_limit: 6.0,
+            grid: vec![GridAxis {
+                name: "A".into(),
+                direction: GridDirection::X,
+                offset: 3.15,
+            }],
+            columns: vec![Column {
+                id: "c01_ground".into(),
+                line: "c01".into(),
+                level: "ground".into(),
+                at: [3.15, 6.15],
+                grid: Some("A/1".into()),
+                base: -1.0,
+                top: 4.89,
+                section: Section::Rect { b: 0.25, h: 0.4 },
+                rotation_deg: 0.0,
+            }],
+            beams: vec![Beam {
+                id: "b01".into(),
+                kind: BeamKind::Ground,
+                level: "ground".into(),
+                start: [0.0, 0.0],
+                end: [3.0, 4.0],
+                top: -0.05,
+                b: 0.25,
+                h: 0.5,
+                supports: vec!["c01_ground".into()],
+            }],
+            footings: vec![Footing {
+                id: "f01".into(),
+                shape: FootingShape::Isolated { l: 1.6, w: 1.6 },
+                at: [3.15, 6.15],
+                thickness: 0.5,
+                bottom: -1.5,
+                supports: vec!["c01_ground".into()],
+            }],
+            slabs: vec![SlabDesign {
+                id: "s1".into(),
+                slab: "slab_first".into(),
+                panel: Some("majlis".into()),
+                span_direction: SpanDirection::TwoWay,
+                short_span: 4.0,
+                long_span: 5.0,
+                required_thickness: 0.15,
+                thickness: 0.25,
+            }],
+            rebar: vec![RebarSet {
+                mark: "f01-b1".into(),
+                host: "f01".into(),
+                diameter_mm: 12,
+                shape_code: "00".into(),
+                count: 9,
+                spacing_mm: Some(200),
+                cut_length_mm: 1450,
+                layer: "bottom x".into(),
+            }],
+            checks: vec![MemberCheck {
+                element: "f01".into(),
+                check: "bearing_pressure".into(),
+                value: 120.0,
+                limit: 150.0,
+                unit: "kPa".into(),
+                utilisation: 0.8,
+                pass: true,
+                basis: "N / A".into(),
+            }],
+            ..Default::default()
+        };
+        assert_eq!(full.beams[0].span(), 5.0);
+        let json = serde_json::to_string(&full).unwrap();
+        assert!(json.contains(r#""shape":{"kind":"isolated","l":1.6,"w":1.6}"#));
+        assert_eq!(serde_json::from_str::<Structure>(&json).unwrap(), full);
     }
 }
