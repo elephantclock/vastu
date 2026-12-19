@@ -148,22 +148,6 @@ pub fn material_uniform(key: &str, material: &Material) -> [[f32; 4]; 2] {
     ]
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn flags_distinguish_water_terrain_and_sidedness() {
-        let material = Material {
-            double_sided: true,
-            ..Material::default()
-        };
-        for (key, flags) in [("water", 3.), ("terrain_sand", 5.), ("marble_dome", 1.)] {
-            assert_eq!(material_uniform(key, &material)[1][3], flags);
-        }
-    }
-}
-
 const PROBE_RANGE: f64 = 14.0;
 
 /// Nearest hit distance along a unit ray over every placed triangle (Moller-Trumbore, two-sided).
@@ -181,7 +165,7 @@ fn nearest_hit(scene: &vastu_mesh::Scene, origin: DVec3, dir: DVec3, limit: f64)
                 .iter()
                 .map(|p| m.transform_point3(DVec3::from(*p)))
                 .collect();
-            for tri in mesh.indices.chunks_exact(3) {
+            for tri in mesh.indices.as_chunks::<3>().0.iter() {
                 let [Some(&a), Some(&b), Some(&c)] = [0, 1, 2].map(|k| world.get(tri[k] as usize))
                 else {
                     continue;
@@ -236,4 +220,20 @@ fn interior_probe(scene: &vastu_mesh::Scene, eye: DVec3) -> [f32; 4] {
 fn visuals_smoothstep(lo: f32, hi: f32, x: f32) -> f32 {
     let t = ((x - lo) / (hi - lo)).clamp(0.0, 1.0);
     t * t * (3.0 - 2.0 * t)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn flags_distinguish_water_terrain_and_sidedness() {
+        let material = Material {
+            double_sided: true,
+            ..Material::default()
+        };
+        for (key, flags) in [("water", 3.), ("terrain_sand", 5.), ("marble_dome", 1.)] {
+            assert_eq!(material_uniform(key, &material)[1][3], flags);
+        }
+    }
 }
