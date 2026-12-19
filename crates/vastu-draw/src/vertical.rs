@@ -25,7 +25,7 @@ pub fn section(building: &Building, from: Point, to: Point, scale: u32) -> Resul
         })
     };
     let mut wall_cuts = Vec::new();
-    for host in model.walls.values() {
+    for host in model.walls.values().filter(|h| !h.is_site()) {
         let z = host.level.elevation;
         let [bottom, top] = host.heights();
         let axis = host.wall.direction();
@@ -230,7 +230,7 @@ pub fn elevation(building: &Building, facing: Compass, scale: u32) -> Result<Vie
     let model = Model::new(building)?;
     let projection = Projection::new(facing);
     let mut faces = Vec::new();
-    for host in model.walls.values() {
+    for host in model.walls.values().filter(|h| !h.is_site()) {
         let footprint = host.footprint();
         let z = host.level.elevation;
         let heights = host.heights().map(|h| z + h);

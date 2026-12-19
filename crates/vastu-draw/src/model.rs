@@ -61,6 +61,12 @@ impl<'a> Opening<'a> {
 }
 
 impl Host<'_> {
+    /// Site walls (wall type `boundary`: compound or street walls) are not part of the
+    /// building envelope, so elevations, sections and building plans omit them.
+    pub fn is_site(&self) -> bool {
+        self.kind.id == "boundary"
+    }
+
     pub fn heights(&self) -> [f64; 2] {
         [
             self.wall.base_offset,

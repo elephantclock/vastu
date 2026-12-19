@@ -56,11 +56,23 @@ fn default_sheets(b: &Building) -> Vec<Definition> {
         view,
     };
     let mut out = Vec::new();
+    if let Some(l) = b.levels.first() {
+        out.push(sheet(
+            "A-100",
+            "Site plan",
+            "A1",
+            100,
+            SheetView::Plan {
+                level: l.id.clone(),
+                cut_height: 1.2,
+            },
+        ));
+    }
     for (i, l) in b.levels.iter().enumerate() {
         out.push(sheet(
             &format!("A-1{:02}", i + 1),
             &format!("{} plan", l.name),
-            "A0",
+            "A1",
             50,
             SheetView::Plan {
                 level: l.id.clone(),

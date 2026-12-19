@@ -12,7 +12,7 @@ mod vertical;
 mod writers;
 
 pub use ir::*;
-pub use plan::plan;
+pub use plan::{plan, site_plan};
 pub use schedule::{ScheduleKind, schedule};
 pub use sheet::{Orientation, Paper, Sheet, SheetInfo, Viewport};
 pub use vertical::{elevation, section};

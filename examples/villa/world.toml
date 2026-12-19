@@ -1275,9 +1275,16 @@ source = "tank_roof"
 route = "auto"
 
 [[sheet]]
+id = "A-100"
+title = "Site plan"
+paper = "A1"
+scale = 100
+view = { kind = "plan", level = "ground", cut_height = 1.2 }
+
+[[sheet]]
 id = "A-101"
 title = "Ground floor plan"
-paper = "A0"
+paper = "A1"
 scale = 50
 view = { kind = "plan", level = "ground", cut_height = 1.2 }
 
