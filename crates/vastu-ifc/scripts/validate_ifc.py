@@ -11,7 +11,7 @@ c = collections.Counter(e.is_a() for e in f)
 print("counts", {k: c[k] for k in sorted(c) if k.startswith("IfcWall") or k in (
  "IfcProject","IfcSite","IfcBuilding","IfcBuildingStorey","IfcSpace","IfcDoor","IfcWindow","IfcOpeningElement","IfcSlab","IfcRoof","IfcStair",
  "IfcSanitaryTerminal","IfcOutlet","IfcLightFixture","IfcSwitchingDevice","IfcSensor","IfcWasteTerminal","IfcElectricAppliance",
- "IfcRelVoidsElement","IfcRelFillsElement","IfcRelContainedInSpatialStructure","IfcRelAggregates","IfcMaterialLayerSetUsage")})
+ "IfcRelVoidsElement","IfcColumn","IfcBeam","IfcFooting","IfcGrid","IfcGridAxis","IfcElementQuantity","IfcPropertySet","IfcRelFillsElement","IfcRelContainedInSpatialStructure","IfcRelAggregates","IfcMaterialLayerSetUsage")})
 probs = []
 for w in f.by_type("IfcWall"):
     reps = [r.RepresentationIdentifier for r in (w.Representation.Representations if w.Representation else [])]
@@ -63,3 +63,29 @@ try:
     print("slab z ranges (world):", bb)
 except Exception as ex:
     print("geom error", ex)
+
+# Structure: geometry builds, and members sit at their world Z (placement chain resolved).
+try:
+    import ifcopenshell.geom, ifcopenshell.util.placement as up
+    sw = ifcopenshell.geom.settings(); sw.set("use-world-coords", True)
+    sfail = []; zr = {}
+    for cls in ("IfcColumn", "IfcBeam", "IfcFooting"):
+        els = f.by_type(cls)
+        for el in els:
+            try:
+                v = ifcopenshell.geom.create_shape(sw, el).geometry.verts
+                zs = v[2::3]
+                lo, hi = min(zs), max(zs)
+                r = zr.setdefault(cls, [1e9, -1e9]); r[0] = min(r[0], lo); r[1] = max(r[1], hi)
+                if not v: sfail.append(el.Name)
+            except Exception as ex:
+                sfail.append(f"{el.is_a()} {el.Name}: {ex}")
+    print("structure geom failures:", len(sfail), sfail[:10])
+    print("structure world Z ranges:", {k: [round(a, 3), round(b, 3)] for k, (a, b) in zr.items()})
+    # column bottoms must equal the placement-chain Z of the element (base elevation)
+    bad = [c.Name for c in f.by_type("IfcColumn") if abs(up.get_local_placement(c.ObjectPlacement)[2][3] - min(ifcopenshell.geom.create_shape(sw, c).geometry.verts[2::3])) > 1e-6]
+    print("columns whose geometry bottom != placement Z:", len(bad))
+    site = f.by_type("IfcSite")[0]
+    print("site RefElevation", site.RefElevation, "footprint", bool(site.Representation))
+except Exception as ex:
+    print("structure geom error", ex)

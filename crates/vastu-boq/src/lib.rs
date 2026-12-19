@@ -14,11 +14,15 @@
 //! Quantities are estimates. Not for tender without QS review. Not for construction:
 //! requires review and stamp by a licensed engineer.
 
+mod structural;
+
 use std::collections::BTreeMap;
 use vastu_bim::{
     Building, Device, DeviceKind, Equipment, EquipmentKind, FixtureKind, LayerFunction, RoofKind,
     Room, RoomUse, polygon_area,
 };
+
+pub use structural::{BLINDING_PROJECTION, BLINDING_THICKNESS, WORKING_SPACE, bar_kg_per_m};
 
 pub const QUANTITY_DISCLAIMER: &str = "Quantities are estimates; not for tender without QS review.";
 pub const ENGINEERING_DISCLAIMER: &str =
@@ -399,8 +403,11 @@ pub fn quantities(b: &Building) -> Boq {
     flush(g, 12, "nr", &mut push);
 
     // Number rows within each section (stable sort keeps the emission order).
+    for (i, d, u, q, src) in structural::rows(b) {
+        rows.push((SECTIONS.len() + i, d, u, q, src));
+    }
     rows.sort_by_key(|r| r.0);
-    let mut counts = [0usize; 13];
+    let mut counts = [0usize; 13 + structural::SECTION_NAMES.len()];
     let items = rows
         .into_iter()
         .map(|(s, description, unit, q, mut src)| {
@@ -409,7 +416,11 @@ pub fn quantities(b: &Building) -> Boq {
             src.dedup();
             BoqItem {
                 reference: format!("S{:02}.{:03}", s + 1, counts[s]),
-                section: SECTIONS[s].to_owned(),
+                section: SECTIONS
+                    .get(s)
+                    .copied()
+                    .unwrap_or_else(|| structural::SECTION_NAMES[s - SECTIONS.len()])
+                    .to_owned(),
                 description,
                 unit: unit.to_owned(),
                 quantity: round3(q),
@@ -417,10 +428,11 @@ pub fn quantities(b: &Building) -> Boq {
             }
         })
         .collect();
-    Boq {
-        items,
-        notes: vec![QUANTITY_DISCLAIMER.into(), ENGINEERING_DISCLAIMER.into()],
+    let mut notes = vec![QUANTITY_DISCLAIMER.into(), ENGINEERING_DISCLAIMER.into()];
+    if b.structure.is_some() {
+        notes.extend(structural::notes());
     }
+    Boq { items, notes }
 }
 
 fn csv_field(s: &str) -> String {
