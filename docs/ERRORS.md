@@ -56,6 +56,14 @@
 - Fix: Reduce the opening size or depth and check winding.
 - Example: `Opening removes entire wall`
 
+## E-BOQ
+
+### E-BOQ-001 — No building to quantify
+
+- Cause: The world has no building tables, so there is no bill of quantities.
+- Fix: Add [[level]], [[wall]] and related building tables, or run boq on a world that has a building.
+- Example: `vastu boq on a scenery-only world`
+
 ## E-BOUNDS
 
 ### E-BOUNDS-001 — Bounds check failed

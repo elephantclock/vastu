@@ -5,6 +5,7 @@ mod inspect;
 mod new;
 mod preview;
 mod replay;
+mod rules;
 mod viewer;
 mod watch;
 
@@ -106,7 +107,7 @@ enum Command {
     /// Verify dimensions, solid topology, budgets and additional assertions.
     #[command(
         alias = "verify",
-        after_help = "Example: vastu check --assert 'top(dome) == 64'"
+        after_help = "Example: vastu check --assert 'top(dome) == 64'\nExample: vastu check --world examples/villa/world.toml --strict-rules"
     )]
     Check {
         #[arg(long, default_value = "world.toml")]
@@ -114,7 +115,16 @@ enum Command {
         /// A verification expression or file of expressions, one per line.
         #[arg(long = "assert")]
         assertions: Vec<String>,
+        /// Make failures of default or unverified rules fail the check (they are advisory otherwise).
+        #[arg(long)]
+        strict_rules: bool,
     },
+    /// Write the bill of quantities as CSV and XLSX (estimates, not for tender).
+    #[command(
+        alias = "quantities",
+        after_help = "Example: vastu boq --world examples/villa/world.toml --format csv,xlsx"
+    )]
+    Boq(rules::BoqOptions),
     /// Measure a node or the distance between two nodes or [x,y,z] points.
     #[command(alias = "inspect", after_help = "Example: vastu measure dome")]
     Measure {
@@ -255,9 +265,14 @@ fn run(command: Command) -> Report {
                 vec![core::CLI_HELP.diagnostic("<argv>", "", None, message)],
             ),
         },
-        Command::Check { world, assertions } => {
-            with_scene("check", &world, |scene| inspect::check(scene, assertions))
-        }
+        Command::Check {
+            world,
+            assertions,
+            strict_rules,
+        } => with_scene("check", &world, |scene| {
+            inspect::check(scene, assertions, strict_rules)
+        }),
+        Command::Boq(options) => rules::boq(options),
         Command::Measure { world, a, b } => with_scene("measure", &world, |scene| {
             inspect::measure(scene, &a, b.as_deref())
         }),
@@ -317,6 +332,7 @@ struct Compiled<'a> {
     scene: vastu_mesh::Scene,
     measurement_targets: std::collections::BTreeMap<String, Vec<String>>,
     openings: Vec<vastu_build::OpeningVolume>,
+    building: Option<vastu_bim::Building>,
     watertight_exclusions: std::collections::BTreeMap<String, String>,
     seconds: f64,
 }
@@ -343,6 +359,7 @@ fn with_scene(command: &str, world: &str, run: impl FnOnce(Compiled<'_>) -> Repo
         scene: output.scene,
         measurement_targets: output.measurement_targets,
         openings: output.openings,
+        building: output.building,
         watertight_exclusions: output.watertight_exclusions,
         seconds: start.elapsed().as_secs_f64(),
     });
@@ -463,6 +480,10 @@ fn human(doc: &Report) {
         println!("{} {}", doc.command, if doc.ok { "OK" } else { "FAILED" });
         if let Some(fields) = doc.payload.as_object() {
             for (key, value) in fields {
+                if key == "rules" {
+                    rules::print_human(value);
+                    continue;
+                }
                 match value.as_str() {
                     Some(s) => println!("{key:16} {s}"),
                     None => println!("{key:16} {value}"),
