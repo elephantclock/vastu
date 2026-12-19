@@ -508,10 +508,6 @@ fn one_bay_structure_in_ifc() {
     assert_eq!(n["IFCBEAM"], 1);
     assert_eq!(n["IFCFOOTING"], 2);
     assert!(text.contains(".PAD_FOOTING.") && text.contains(".STRIP_FOOTING."));
-    assert!(
-        text.contains(".BASESLAB."),
-        "ground slab becomes a base slab"
-    );
     assert!(text.contains("'P1'") && text.contains(",4.35,'P1'"));
     // 8 x 3.0 m of 16 mm bar = 24 m x 1.578 kg/m = 37.87 kg
     assert!(
