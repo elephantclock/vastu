@@ -275,3 +275,58 @@ pub fn oneway_shear(qu: f64, proj: f64, d: f64, fc: f64) -> f64 {
     let vu = qu * (proj - d).max(0.0);
     vu / (0.75 * 0.17 * fc.sqrt() * d * 1000.0)
 }
+
+/// Upper slenderness limit of the moment-magnifier method for braced columns.
+pub const SLENDER_MAX: f64 = 100.0;
+
+/// Slender braced column check (ACI 318 non-sway moment magnifier principle).
+pub struct Slender {
+    /// Critical load Pc, kN.
+    pub pc: f64,
+    /// Moment magnifier δ = Cm/(1 − Pu/(0.75 Pc)), Cm = 1 (infinite when Pu ≥ 0.75 Pc).
+    pub delta: f64,
+    /// Magnified minimum moment δ·Pu·(0.015 + 0.03 t), kNm.
+    pub mc: f64,
+    /// Linear interaction Pu/φPo + Mc/φMo (conservative inside the P–M curve).
+    pub interaction: f64,
+}
+
+/// Column `t` deep in the buckling direction and `w` wide, clear height `lu`, steel ratio
+/// `rho` split equally between the two faces across `t`, `sustained` = βdns, cover in mm
+/// (T8 links, T16 bars). Ec = 4700√f'c, EI = 0.4·Ec·Ig/(1 + βdns),
+/// Pc = π²·EI/(k·lu)², φPo = 0.65·(0.85 f'c (Ag − Ast) + fy Ast),
+/// φMo = 0.9·(Ast/2)·fy·(t − 2d').
+#[allow(clippy::too_many_arguments)]
+pub fn slender(
+    nu: f64,
+    t: f64,
+    w: f64,
+    lu: f64,
+    rho: f64,
+    sustained: f64,
+    fc: f64,
+    fy: f64,
+    cover_mm: f64,
+) -> Slender {
+    let ec = 4700.0 * fc.sqrt(); // MPa
+    let ig = w * t.powi(3) / 12.0; // m4
+    let ei = 0.4 * ec * ig / (1.0 + sustained); // MN·m²
+    let pc = std::f64::consts::PI.powi(2) * ei / (K_EFFECTIVE * lu).powi(2) * 1000.0;
+    let delta = if nu < 0.75 * pc {
+        (1.0 / (1.0 - nu / (0.75 * pc))).max(1.0)
+    } else {
+        f64::INFINITY
+    };
+    let mc = delta * nu * (0.015 + 0.03 * t);
+    let ag = t * w;
+    let ast = rho * ag;
+    let po = PHI_COLUMN * (0.85 * fc * (ag - ast) + fy * ast) * 1000.0;
+    let dp = (cover_mm + 8.0 + 8.0) / 1000.0;
+    let mo = 0.9 * ast / 2.0 * fy * (t - 2.0 * dp).max(0.0) * 1000.0;
+    Slender {
+        pc,
+        delta,
+        mc,
+        interaction: nu / po + if mo > 0.0 { mc / mo } else { f64::INFINITY },
+    }
+}

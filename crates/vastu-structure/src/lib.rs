@@ -119,7 +119,7 @@ pub fn design(b: &Building, input: &Structure) -> Result<(Structure, Vec<Finding
         let dem = loads::take_down(b, &storeys, &st.loads, &st);
         if st.auto {
             size_columns(b, &storeys, site, &mut st, &dem, &nodes);
-            size_beams(b, &storeys, site, &mut st, &dem);
+            size_beams(b, &storeys, &mut st, &dem);
             size_footings(&mut st, &dem, site);
         }
     }
@@ -441,16 +441,43 @@ fn frames_into(m: &bim::Beam, c: &bim::Column) -> bool {
     geom::dist(m.start, c.at) <= reach || geom::dist(m.end, c.at) <= reach
 }
 
-/// Clear height between lateral restraints: from the lower restraint
-/// ([`lower_restraint`]) to the underside of the deepest beam framing into the column top.
-fn clear_height(
+/// Clear heights between lateral restraints for buckling along the column's local x and
+/// local y axes (ACI 318 principle: lu is measured to the members that restrain the column
+/// in the direction considered). From the lower restraint ([`lower_restraint`]) up to the
+/// soffit of its ceiling slab, or of a deeper beam framing into the column top along
+/// that direction.
+fn clear_heights(
     b: &Building,
     storeys: &[Storey],
     site: &bim::Site,
     st: &Structure,
     c: &bim::Column,
-) -> f64 {
-    (c.top - lower_restraint(b, storeys, site, st, c) - top_beam_depth(st, c)).max(0.0)
+) -> (f64, f64) {
+    let lower = lower_restraint(b, storeys, site, st, c);
+    let slab = storeys
+        .iter()
+        .find(|s| s.level == c.level)
+        .and_then(|s| s.ceiling)
+        .map_or(0.0, |i| b.slabs[i].thickness);
+    let (sn, cs) = c.rotation_deg.to_radians().sin_cos();
+    let mut depth = [slab, slab];
+    for m in st
+        .beams
+        .iter()
+        .filter(|m| (m.top - c.top).abs() < 0.05 && frames_into(m, c))
+    {
+        let span = m.span().max(1e-9);
+        let along_x = ((m.end[0] - m.start[0]) * cs + (m.end[1] - m.start[1]) * sn).abs() / span;
+        if along_x > 0.95 {
+            depth[0] = depth[0].max(m.h);
+        } else if along_x < 0.3 {
+            depth[1] = depth[1].max(m.h);
+        }
+    }
+    (
+        (c.top - lower - depth[0]).max(0.0),
+        (c.top - lower - depth[1]).max(0.0),
+    )
 }
 
 /// Column sizes. Across the wall (per line): the smallest 25 mm step from 0.25 m that
@@ -488,7 +515,7 @@ fn size_columns(
             .fold(0.0, f64::max);
         let lu = segs
             .iter()
-            .map(|c| clear_height(b, storeys, site, st, c))
+            .map(|c| clear_heights(b, storeys, site, st, c).1)
             .fold(0.0, f64::max);
         let walls_of = |level: &str| -> (&[frame::Seg], &[frame::Opening]) {
             storeys
@@ -694,13 +721,7 @@ fn ground_beam_width(storeys: &[Storey], beam: &bim::Beam) -> f64 {
 /// room, the downstand is reduced; with less than 50 mm of downstand room the beam is
 /// concealed in the slab (20 mm shallower than it, so no face meets the soffit). Reduced
 /// and concealed beams widen in 50 mm steps (to 0.60 m) instead of deepening.
-fn size_beams(
-    b: &Building,
-    storeys: &[Storey],
-    site: &bim::Site,
-    st: &mut Structure,
-    dem: &Demand,
-) {
+fn size_beams(b: &Building, storeys: &[Storey], st: &mut Structure, dem: &Demand) {
     let mut sizes = vec![];
     {
         let m = mat(st);
@@ -719,23 +740,6 @@ fn size_beams(
                 (BEAM_DEPTH_MIN, BEAM_WIDTH)
             };
             let mut h = min.max(ceil_to(beam.span() / members::SPAN_DEPTH_BEAM, 0.05));
-            // A column too slender for its wall-limited width is braced by deeper beams:
-            // the clear height k·lu/r ≤ 40 allows sets the depth of the beams at its top.
-            if class == ElementClass::Beam {
-                for c in st
-                    .columns
-                    .iter()
-                    .filter(|c| (c.top - beam.top).abs() < 0.05 && frames_into(beam, c))
-                {
-                    let (cb, ch) = section_dims(c);
-                    let lu_max =
-                        members::SLENDER_LIMIT * 0.3 * cb.min(ch) / members::K_EFFECTIVE;
-                    let need = c.top - lower_restraint(b, storeys, site, st, c) - lu_max;
-                    if need > h + 1e-9 {
-                        h = ceil_to(need, 0.05);
-                    }
-                }
-            }
             let mut w = width;
             let mut capped = false;
             if let Some(under) = below(b, storeys, beam)
@@ -1143,7 +1147,67 @@ impl Checker<'_> {
                 .copied()
                 .unwrap_or_default()
                 .uls(&st.loads);
-            let rho = members::column_rho(nu, ag, fc, fy).min(0.04);
+            let lowest = !st
+                .columns
+                .iter()
+                .any(|o| o.line == c.line && o.base < c.base - 1e-9);
+            let (lu_x, lu_y) = clear_heights(self.b, self.storeys, self.site, st, c);
+            let lu = lu_x.max(lu_y);
+            let k = members::K_EFFECTIVE;
+            // Governing direction: buckling along local x is resisted by b, along y by h.
+            let (klr, lu_g, t, w) = {
+                let (rx, ry) = (k * lu_x / (0.3 * b), k * lu_y / (0.3 * h));
+                if rx >= ry {
+                    (rx, lu_x, b, h)
+                } else {
+                    (ry, lu_y, h, b)
+                }
+            };
+            let mut rho = members::column_rho(nu, ag, fc, fy).min(0.04);
+            if klr <= members::SLENDER_LIMIT {
+                self.push(check(
+                    &c.id,
+                    "slenderness",
+                    klr,
+                    members::SLENDER_LIMIT,
+                    "k·lu/r",
+                    &format!("braced short column: k·lu/r ≤ 40, slenderness neglected (ACI 318 principle), k = {k}, lu = {lu_g:.2} m, r = 0.3·{t:.3} m"),
+                ));
+            } else {
+                // Slender braced column: moments magnified by the non-sway method; the
+                // steel ratio rises (to 4 %) until the magnified section check passes.
+                let dl = self.dem.axial.get(&c.id).copied().unwrap_or_default();
+                let sustained = st.loads.dead_factor * dl.d / dl.uls(&st.loads).max(1e-9);
+                let mut sl = members::slender(nu, t, w, lu_g, rho, sustained, fc, fy, cover);
+                while sl.interaction > 1.0 && rho < 0.04 - 1e-9 {
+                    rho = (rho + 0.0025).min(0.04);
+                    sl = members::slender(nu, t, w, lu_g, rho, sustained, fc, fy, cover);
+                }
+                self.push(check(
+                    &c.id,
+                    "slenderness",
+                    klr,
+                    members::SLENDER_MAX,
+                    "k·lu/r",
+                    &format!("slender braced column (k·lu/r > 40): designed for magnified moments up to the 100 limit of the moment-magnifier method (ACI 318 principle), k = {k}, lu = {lu_g:.2} m, r = 0.3·{t:.3} m"),
+                ));
+                self.push(check(
+                    &c.id,
+                    "moment_magnifier",
+                    sl.delta,
+                    1.4,
+                    "δ",
+                    &format!("δ = Cm/(1 − Pu/0.75Pc), Cm = 1, Pc = π²EI/(k lu)², EI = 0.4 Ec Ig/(1 + βdns), βdns = {sustained:.2}, Pc = {:.0} kN; second-order moment at most 1.4 × first-order (ACI 318 principle)", sl.pc),
+                ));
+                self.push(check(
+                    &c.id,
+                    "second_order",
+                    sl.interaction,
+                    1.0,
+                    "Pu/φPo + Mc/φMo",
+                    &format!("Mc = δ·Pu·(15 mm + 0.03h) = {:.1} kNm (minimum moment), linear P–M interaction (conservative), ρ = {rho:.4}", sl.mc),
+                ));
+            }
             let cap = members::column_capacity(ag, rho, fc, fy);
             self.push(check(
                 &c.id,
@@ -1152,20 +1216,6 @@ impl Checker<'_> {
                 cap,
                 "kN",
                 &format!("Nu = 1.2D + 1.6L vs φPn = 0.80·0.65·(0.85 f'c (Ag − Ast) + fy Ast), ρ = {:.3} (ACI 318 principle)", rho),
-            ));
-            let lowest = !st
-                .columns
-                .iter()
-                .any(|o| o.line == c.line && o.base < c.base - 1e-9);
-            let lu = clear_height(self.b, self.storeys, self.site, st, c);
-            let r = 0.3 * b.min(h);
-            self.push(check(
-                &c.id,
-                "slenderness",
-                members::K_EFFECTIVE * lu / r,
-                members::SLENDER_LIMIT,
-                "k·lu/r",
-                &format!("braced short-column limit, k = {}, lu = {:.2} m, r = 0.3·{:.2} m (ACI 318 principle)", members::K_EFFECTIVE, lu, b.min(h)),
             ));
             let supported = if lowest {
                 with_footing.contains(c.id.as_str())
@@ -1372,8 +1422,10 @@ impl Checker<'_> {
                     "00",
                     n,
                     None,
-                    len,
-                    "top (continuity over supports)",
+                    // 25d past each support centre: a 50d lap with the next span's bars
+                    // where the hogging moment is highest.
+                    span * 1000.0 + members::LAP_D * bar as f64,
+                    "top (continuity over supports, lapped)",
                 );
             } else {
                 self.bars(
@@ -1559,6 +1611,63 @@ impl Checker<'_> {
                         })
                     })
                 });
+                // Design the strap: the ground beam from the column along the shift carries
+                // the hogging moment Mu = Nu·e as top steel.
+                let strap = f.supports.iter().find_map(|id| {
+                    let c = st.columns.iter().find(|c| c.id == *id)?;
+                    let e = [f.at[0] - c.at[0], f.at[1] - c.at[1]];
+                    st.beams
+                        .iter()
+                        .filter(|m| m.kind == bim::BeamKind::Ground && frames_into(m, c))
+                        .max_by(|a, b| {
+                            let along = |m: &bim::Beam| {
+                                let u = geom::sub(m.end, m.start);
+                                (u[0] * e[0] + u[1] * e[1]).abs() / m.span().max(1e-9)
+                            };
+                            along(a).total_cmp(&along(b)).then(b.id.cmp(&a.id))
+                        })
+                });
+                if let Some(gb) = strap {
+                    let (gfc, gcover) = (
+                        m.fck(ElementClass::GroundBeam),
+                        m.cover(ElementClass::GroundBeam),
+                    );
+                    let mu = nu * ex.max(ey);
+                    let gd = members::beam_d(gb.h, gcover);
+                    let (k, z) = members::flexure(mu, gb.b, gd, gfc);
+                    self.push(check(
+                        &gb.id,
+                        "strap_flexure",
+                        k,
+                        members::K_LIMIT,
+                        "K",
+                        &format!(
+                            "strap for footing {}: Mu = Nu·e = {mu:.1} kNm, K = M/(b d² fck) (BS EN 1992 simplified)",
+                            f.id
+                        ),
+                    ));
+                    // Only what the beam's own top bars do not already provide.
+                    let provided: f64 = self
+                        .rebar
+                        .iter()
+                        .filter(|r| r.host == gb.id && r.layer.starts_with("top"))
+                        .map(|r| members::bar_area(r.diameter_mm) * f64::from(r.count))
+                        .sum();
+                    let need = members::steel(mu, z, fy) - provided;
+                    let n = (need / members::bar_area(16)).ceil().max(0.0) as u32;
+                    if n > 0 {
+                    self.bars(
+                        &gb.id,
+                        "s",
+                        16,
+                        "00",
+                        n,
+                        None,
+                        gb.span() * 1000.0 + 2.0 * 12.0 * 16.0,
+                        &format!("top (strap moment from {})", f.id),
+                    );
+                    }
+                }
                 self.push(flag(
                     &f.id,
                     "strap_beam",
@@ -1784,6 +1893,29 @@ impl Checker<'_> {
                 // edges at least 25 % of the span steel over 0.2 l (partial fixity, BS EN
                 // 1992 9.3.1.2 principle); each with distribution bars of 20 % of it at
                 // ≤ 300 mm (BS EN 1992 9.3.1.1 principle).
+                // Roof slabs (exposed to the sun) get a continuous top mesh at the minimum
+                // ratio each way against thermal and shrinkage cracking (practice in the
+                // Gulf climate); edge and corner bars then only add what the mesh lacks.
+                let roof = loads::floor_of(self.storeys, si).is_none();
+                let mesh_top = if roof {
+                    let (bar, s) = members::mesh(as_min, max_s);
+                    for axis in 0..2 {
+                        let rows =
+                            (bay.area / spans[1 - axis] * 1000.0 / s as f64).floor() as u32 + 1;
+                        sets.push((
+                            "m",
+                            bar,
+                            "00",
+                            rows,
+                            s,
+                            spans[axis] * 1000.0 + members::LAP_D * bar as f64,
+                            format!("top mesh, spanning {} (roof)", ["x", "y"][axis]),
+                        ));
+                    }
+                    1000.0 * members::bar_area(bar) / s as f64
+                } else {
+                    0.0
+                };
                 for (e, name) in ["x0", "x1", "y0", "y1"].iter().enumerate() {
                     if !bay.beam[e] {
                         continue;
@@ -1802,6 +1934,10 @@ impl Checker<'_> {
                     } else {
                         (0.25 * bottom_as[axis], 0.2 * l, "11", BEAM_WIDTH - cover)
                     };
+                    let need = need - mesh_top;
+                    if need <= 1.0 {
+                        continue;
+                    }
                     let (bar, s) = members::mesh(need, max_s);
                     sets.push((
                         "t",
@@ -1815,6 +1951,9 @@ impl Checker<'_> {
                             if bay.continuous[e] { "continuous" } else { "discontinuous" }
                         ),
                     ));
+                    if roof {
+                        continue; // the top mesh distributes
+                    }
                     let provided = 1000.0 * members::bar_area(bar) / s as f64;
                     let (db, ds) = members::mesh(0.2 * provided, 300.0);
                     sets.push((
@@ -1835,10 +1974,10 @@ impl Checker<'_> {
                         .iter()
                         .filter(|(a, b)| exterior(*a) && exterior(*b))
                         .count() as u32;
-                    if corners > 0 {
+                    let need = bottom_as[0].max(bottom_as[1]) - mesh_top;
+                    if corners > 0 && need > 1.0 {
                         let side = ly / 5.0;
-                        let (bar, s) =
-                            members::mesh(bottom_as[0].max(bottom_as[1]), max_s);
+                        let (bar, s) = members::mesh(need, max_s);
                         let rows = (side * 1000.0 / s as f64).floor() as u32 + 1;
                         sets.push((
                             "c",
