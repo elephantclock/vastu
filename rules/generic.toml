@@ -1,0 +1,247 @@
+id = "generic"
+name = "Generic engineering defaults"
+version = "0.1"
+
+# Generic good practice for a private dwelling. Every value has status "default": it is a
+# project default, not a clause of any building code, and is never "verified". Results are
+# advisory. Not for construction: requires review and stamp by a licensed engineer.
+# Selectors and expression properties are documented in crates/vastu-rules.
+
+[values."stair.riser_max"]
+value = 0.19
+unit = "m"
+description = "Maximum riser height, private stair"
+source = "generic good practice (engineering default), not a code citation"
+status = "default"
+
+[values."stair.going_min"]
+value = 0.25
+unit = "m"
+description = "Minimum tread going, private stair"
+source = "generic good practice (engineering default), not a code citation"
+status = "default"
+
+[values."stair.two_r_g_min"]
+value = 0.55
+unit = "m"
+description = "Lower bound of 2R+G (twice riser plus going)"
+source = "generic good practice (engineering default), not a code citation"
+status = "default"
+
+[values."stair.two_r_g_max"]
+value = 0.7
+unit = "m"
+description = "Upper bound of 2R+G (twice riser plus going)"
+source = "generic good practice (engineering default), not a code citation"
+status = "default"
+
+[values."stair.headroom_min"]
+value = 2.0
+unit = "m"
+description = "Minimum clear height above the stair pitch line"
+source = "generic good practice (engineering default), not a code citation"
+status = "default"
+
+[values."stair.width_min"]
+value = 0.9
+unit = "m"
+description = "Minimum clear stair width, private stair"
+source = "generic good practice (engineering default), not a code citation"
+status = "default"
+
+[values."door.main_width_min"]
+value = 0.9
+unit = "m"
+description = "Minimum clear width, main entrance door"
+source = "generic good practice (engineering default), not a code citation"
+status = "default"
+
+[values."door.internal_width_min"]
+value = 0.7
+unit = "m"
+description = "Minimum clear width, internal door"
+source = "generic good practice (engineering default), not a code citation"
+status = "default"
+
+[values."door.height_min"]
+value = 2.0
+unit = "m"
+description = "Minimum clear door height"
+source = "generic good practice (engineering default), not a code citation"
+status = "default"
+
+[values."room.bedroom_area_min"]
+value = 7.0
+unit = "m2"
+description = "Minimum net bedroom area"
+source = "generic good practice (engineering default), not a code citation"
+status = "default"
+
+[values."room.bedroom_width_min"]
+value = 2.4
+unit = "m"
+description = "Minimum bedroom width"
+source = "generic good practice (engineering default), not a code citation"
+status = "default"
+
+[values."room.corridor_width_min"]
+value = 0.9
+unit = "m"
+description = "Minimum corridor width in a dwelling"
+source = "generic good practice (engineering default), not a code citation"
+status = "default"
+
+[values."room.habitable_ceiling_min"]
+value = 2.4
+unit = "m"
+description = "Minimum ceiling height, habitable rooms"
+source = "generic good practice (engineering default), not a code citation"
+status = "default"
+
+[values."room.wet_ceiling_min"]
+value = 2.2
+unit = "m"
+description = "Minimum ceiling height, bathrooms, WCs and laundries"
+source = "generic good practice (engineering default), not a code citation"
+status = "default"
+
+[values."room.window_ratio_min"]
+value = 10
+unit = "%"
+description = "Minimum window area as a share of floor area, habitable rooms"
+source = "generic good practice (engineering default), not a code citation"
+status = "default"
+
+[values."roof.parapet_min"]
+value = 1.0
+unit = "m"
+description = "Minimum parapet height on a flat roof"
+source = "generic good practice (engineering default), not a code citation"
+status = "default"
+
+[values."roof.flat_fall_min"]
+value = 1
+unit = "%"
+description = "Minimum fall on a flat roof (1:100)"
+source = "generic good practice (engineering default), not a code citation"
+status = "default"
+
+[[checks]]
+id = "stair.riser"
+applies_to = "stair:*"
+expr = "riser <= $stair.riser_max"
+message = "Riser too high for a private stair."
+
+[[checks]]
+id = "stair.going"
+applies_to = "stair:*"
+expr = "going >= $stair.going_min"
+message = "Tread going too short for a private stair."
+
+[[checks]]
+id = "stair.formula"
+applies_to = "stair:*"
+expr = "two_r_plus_g >= $stair.two_r_g_min and two_r_plus_g <= $stair.two_r_g_max"
+message = "2R+G is outside the comfortable range."
+
+[[checks]]
+id = "stair.headroom"
+applies_to = "stair:*"
+expr = "headroom >= $stair.headroom_min"
+message = "Insufficient headroom above the stair."
+
+[[checks]]
+id = "stair.width"
+applies_to = "stair:*"
+expr = "width >= $stair.width_min"
+message = "Stair is too narrow."
+
+[[checks]]
+id = "stair.landing"
+applies_to = "stair:*"
+expr = "landing_depth >= width"
+message = "Landing is shallower than the stair is wide."
+
+[[checks]]
+id = "door.main_width"
+applies_to = "door:main"
+expr = "width >= $door.main_width_min"
+message = "Main entrance door is too narrow."
+
+[[checks]]
+id = "door.internal_width"
+applies_to = "door:internal"
+expr = "width >= $door.internal_width_min"
+message = "Internal door is too narrow."
+
+[[checks]]
+id = "door.height"
+applies_to = "door:*"
+expr = "height >= $door.height_min"
+message = "Door is too low."
+
+[[checks]]
+id = "bedroom.area"
+applies_to = "room:bedroom,master_bedroom"
+expr = "area >= $room.bedroom_area_min"
+message = "Bedroom floor area is too small."
+
+[[checks]]
+id = "bedroom.width"
+applies_to = "room:bedroom,master_bedroom"
+expr = "width >= $room.bedroom_width_min"
+message = "Bedroom is too narrow."
+
+[[checks]]
+id = "corridor.width"
+applies_to = "room:corridor"
+expr = "width >= $room.corridor_width_min"
+message = "Corridor is too narrow."
+
+[[checks]]
+id = "habitable.ceiling"
+applies_to = "room:habitable"
+expr = "ceiling_height >= $room.habitable_ceiling_min"
+message = "Ceiling too low for a habitable room."
+
+[[checks]]
+id = "wet.ceiling"
+applies_to = "room:wet"
+expr = "ceiling_height >= $room.wet_ceiling_min"
+message = "Ceiling too low for a wet room."
+
+[[checks]]
+id = "habitable.window_ratio"
+applies_to = "room:habitable"
+expr = "window_ratio >= $room.window_ratio_min"
+message = "Window area is too small for the floor area."
+
+[[checks]]
+id = "bathroom.wc"
+applies_to = "room:bathroom,wc"
+expr = "wc_count >= 1"
+message = "Bathroom or WC has no water closet fixture."
+
+[[checks]]
+id = "bathroom.basin"
+applies_to = "room:bathroom,wc"
+expr = "basin_count >= 1"
+message = "Bathroom or WC has no wash basin."
+
+[[checks]]
+id = "kitchen.sink"
+applies_to = "room:kitchen"
+expr = "sink_count >= 1"
+message = "Kitchen has no sink."
+
+[[checks]]
+id = "roof.parapet"
+applies_to = "roof:flat"
+expr = "parapet_height >= $roof.parapet_min"
+message = "Parapet on a flat roof is too low."
+
+[[checks]]
+id = "roof.fall"
+applies_to = "roof:flat"
+expr = "fall >= $roof.flat_fall_min"
+message = "Flat roof fall is too shallow to drain."
