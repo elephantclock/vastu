@@ -101,7 +101,9 @@ pub fn storeys(b: &Building, masonry_kn_m3: f64) -> Vec<Storey> {
             .filter(|&i| {
                 let z = slab_top(b, &b.slabs[i]);
                 !b.slabs[i].on_grade
-                    && z > l.elevation + 0.5 && z <= l.elevation + l.height + 0.6 && covers(&b.slabs[i])
+                    && z > l.elevation + 0.5
+                    && z <= l.elevation + l.height + 0.6
+                    && covers(&b.slabs[i])
             })
             .min_by(|&i, &j| {
                 slab_top(b, &b.slabs[i])

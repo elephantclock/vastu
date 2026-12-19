@@ -424,7 +424,10 @@ fn site_street_edges_buildings_and_slabs_on_grade() {
     let site = b.site.as_ref().unwrap();
     let (n, e) = (site.plot.len(), site.street_edges[0]);
     let edge = [site.plot[e], site.plot[(e + 1) % n]];
-    assert!(edge.contains(&[-2., -2.]) && edge.contains(&[-2., 9.]), "{edge:?}");
+    assert!(
+        edge.contains(&[-2., -2.]) && edge.contains(&[-2., 9.]),
+        "{edge:?}"
+    );
     for (before, after, message) in [
         ("street_edges = [0]", "street_edges = [4]", "not an edge"),
         ("id = \"majlis\"", "id = \"main\"", "duplicate ID"),
@@ -433,7 +436,11 @@ fn site_street_edges_buildings_and_slabs_on_grade() {
             "outline = [[7, 0], [9, 3], [9, 0], [7, 3]]",
             "invalid building outline",
         ),
-        ("role = \"accessory\"", "role = \"annex\"", "unknown variant"),
+        (
+            "role = \"accessory\"",
+            "role = \"annex\"",
+            "unknown variant",
+        ),
     ] {
         assert!(world.contains(before), "{before}");
         rejected(&world.replacen(before, after, 1), message);

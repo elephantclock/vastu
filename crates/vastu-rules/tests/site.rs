@@ -169,10 +169,18 @@ fn villa_buildings_principal_and_accessory() {
     // The annex stands on the street and west lines, one storey, roof slab top at
     // 0.3 + 4.25 = 4.55 m; its north wall face (4.35 + 0.15) is 1.5 m from the villa's
     // south wall face (6.15 − 0.15).
-    near(prop(&b, "building", "majlis_annex", "setback_min"), 0.0, 1e-6);
+    near(
+        prop(&b, "building", "majlis_annex", "setback_min"),
+        0.0,
+        1e-6,
+    );
     near(prop(&b, "building", "majlis_annex", "storeys"), 1.0, 0.0);
     near(prop(&b, "building", "majlis_annex", "height"), 4.55, 1e-6);
-    near(prop(&b, "building", "majlis_annex", "building_gap"), 1.5, 1e-6);
+    near(
+        prop(&b, "building", "majlis_annex", "building_gap"),
+        1.5,
+        1e-6,
+    );
     near(prop(&b, "building", "utility_block", "height"), 2.4, 1e-6);
     // Annex (9 m) and utility block (5 m) on the 30 m street frontage.
     near(
@@ -191,9 +199,18 @@ fn accessory_rules_and_unclassified_plots() {
     let mut b = villa();
     b.site.as_mut().unwrap().buildings.clear();
     let f = failed(&b);
-    assert!(f.contains(&"uae_ad.plot.setback_street:building".to_string()), "{f:?}");
-    assert!(f.contains(&"uae_ad.plot.setback_other:building".to_string()), "{f:?}");
-    assert!(!f.iter().any(|x| x.starts_with("uae_ad.accessory.")), "{f:?}");
+    assert!(
+        f.contains(&"uae_ad.plot.setback_street:building".to_string()),
+        "{f:?}"
+    );
+    assert!(
+        f.contains(&"uae_ad.plot.setback_other:building".to_string()),
+        "{f:?}"
+    );
+    assert!(
+        !f.iter().any(|x| x.starts_with("uae_ad.accessory.")),
+        "{f:?}"
+    );
 
     // An accessory building above 6 m fails the accessory height row.
     let mut b = villa();

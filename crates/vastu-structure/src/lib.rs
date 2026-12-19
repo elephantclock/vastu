@@ -212,7 +212,10 @@ fn base_floor_notes(b: &Building, storeys: &[Storey]) -> Vec<String> {
     let mut grade = BTreeSet::new();
     let mut other = BTreeSet::new();
     let mut none = BTreeSet::new();
-    for s in storeys.iter().filter(|s| s.below.is_none() && s.ceiling.is_some()) {
+    for s in storeys
+        .iter()
+        .filter(|s| s.below.is_none() && s.ceiling.is_some())
+    {
         match s.floor.map(|f| &b.slabs[f]) {
             Some(f) if f.on_grade => grade.insert(f.id.as_str()),
             Some(f) => other.insert(f.id.as_str()),
@@ -222,7 +225,10 @@ fn base_floor_notes(b: &Building, storeys: &[Storey]) -> Vec<String> {
     let list = |v: &BTreeSet<&str>| v.iter().copied().collect::<Vec<_>>().join(", ");
     let mut out = vec![];
     if !grade.is_empty() {
-        out.push(format!("Slabs on grade (marked on_grade): {}.", list(&grade)));
+        out.push(format!(
+            "Slabs on grade (marked on_grade): {}.",
+            list(&grade)
+        ));
     }
     if !other.is_empty() {
         out.push(format!(
@@ -1364,8 +1370,8 @@ impl Checker<'_> {
             let l0 = (b.max(h) * 1000.0).max(lu * 1000.0 / 6.0).max(450.0);
             let joint = top_beam_depth(st, c) * 1000.0;
             let z = members::links(height, 2.0 * l0 + joint, s_end, s_mid);
-            let link = members::link_length(b * 1000.0 - 2.0 * cover, h * 1000.0 - 2.0 * cover, 8)
-                as f64;
+            let link =
+                members::link_length(b * 1000.0 - 2.0 * cover, h * 1000.0 - 2.0 * cover, 8) as f64;
             self.bars(
                 &c.id,
                 "l",
@@ -1376,16 +1382,7 @@ impl Checker<'_> {
                 link,
                 "links, end zones and joint",
             );
-            self.bars(
-                &c.id,
-                "l",
-                8,
-                "51",
-                z.n_mid,
-                Some(z.s_mid),
-                link,
-                "links",
-            );
+            self.bars(&c.id, "l", 8, "51", z.n_mid, Some(z.s_mid), link, "links");
         }
     }
 
@@ -1711,16 +1708,16 @@ impl Checker<'_> {
                     let need = members::steel(mu, z, fy) - provided;
                     let n = (need / members::bar_area(16)).ceil().max(0.0) as u32;
                     if n > 0 {
-                    self.bars(
-                        &gb.id,
-                        "s",
-                        16,
-                        "00",
-                        n,
-                        None,
-                        gb.span() * 1000.0 + 2.0 * 12.0 * 16.0,
-                        &format!("top (strap moment from {})", f.id),
-                    );
+                        self.bars(
+                            &gb.id,
+                            "s",
+                            16,
+                            "00",
+                            n,
+                            None,
+                            gb.span() * 1000.0 + 2.0 * 12.0 * 16.0,
+                            &format!("top (strap moment from {})", f.id),
+                        );
                     }
                 }
                 self.push(flag(
@@ -2000,10 +1997,19 @@ impl Checker<'_> {
                         shape,
                         (along * 1000.0 / s as f64).floor() as u32 + 1,
                         s,
-                        (reach + extra) * 1000.0 + if shape == "11" { 12.0 * bar as f64 } else { 0.0 },
+                        (reach + extra) * 1000.0
+                            + if shape == "11" {
+                                12.0 * bar as f64
+                            } else {
+                                0.0
+                            },
                         format!(
                             "top, {} edge {name}",
-                            if bay.continuous[e] { "continuous" } else { "discontinuous" }
+                            if bay.continuous[e] {
+                                "continuous"
+                            } else {
+                                "discontinuous"
+                            }
                         ),
                     ));
                     if roof {
@@ -2335,15 +2341,22 @@ fn bay_edges(c: P2, lo: P2, hi: P2, stops: &[Stop]) -> ([f64; 4], [bool; 4]) {
     let pick = |r: Option<(f64, bool)>, k: usize| r.unwrap_or((fallback[k], false));
     let rect = |first: usize| -> ([f64; 4], [bool; 4]) {
         let second = 1 - first;
-        let (a0, a1) = (pick(ray(first, -1.0), 2 * first), pick(ray(first, 1.0), 2 * first + 1));
+        let (a0, a1) = (
+            pick(ray(first, -1.0), 2 * first),
+            pick(ray(first, 1.0), 2 * first + 1),
+        );
         let (b0, b1) = (
             pick(band(first, -1.0, (a0.0, a1.0)), 2 * second),
             pick(band(first, 1.0, (a0.0, a1.0)), 2 * second + 1),
         );
         let mut e = [0.0; 4];
         let mut beam = [false; 4];
-        for (k, v) in [(2 * first, a0), (2 * first + 1, a1), (2 * second, b0), (2 * second + 1, b1)]
-        {
+        for (k, v) in [
+            (2 * first, a0),
+            (2 * first + 1, a1),
+            (2 * second, b0),
+            (2 * second + 1, b1),
+        ] {
             e[k] = v.0;
             beam[k] = v.1;
         }

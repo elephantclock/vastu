@@ -358,11 +358,21 @@ fn hand_checked_roof_slab_steel() {
     // Bay area 20 m² (beam centrelines): bars along x (5 m + 2·10d) in 20/4 m at 225 mm,
     // bars along y (4 m + 2·10d) in 20/5 m.
     assert_eq!(
-        (x[0].diameter_mm, x[0].spacing_mm, x[0].count, x[0].cut_length_mm),
+        (
+            x[0].diameter_mm,
+            x[0].spacing_mm,
+            x[0].count,
+            x[0].cut_length_mm
+        ),
         (10, Some(225), 23, 5200)
     );
     assert_eq!(
-        (y[0].diameter_mm, y[0].spacing_mm, y[0].count, y[0].cut_length_mm),
+        (
+            y[0].diameter_mm,
+            y[0].spacing_mm,
+            y[0].count,
+            y[0].cut_length_mm
+        ),
         (10, Some(225), 18, 4200)
     );
     // Roof: top mesh both ways (+50d lap allowance); the edge bars (25 % of the span steel)
@@ -394,11 +404,21 @@ fn hand_checked_slab_on_grade_mesh() {
     let x = sets(&s, "s_floor", "mesh x");
     let y = sets(&s, "s_floor", "mesh y");
     assert_eq!(
-        (x[0].diameter_mm, x[0].spacing_mm, x[0].count, x[0].cut_length_mm),
+        (
+            x[0].diameter_mm,
+            x[0].spacing_mm,
+            x[0].count,
+            x[0].cut_length_mm
+        ),
         (10, Some(200), 23, 5400)
     );
     assert_eq!(
-        (y[0].diameter_mm, y[0].spacing_mm, y[0].count, y[0].cut_length_mm),
+        (
+            y[0].diameter_mm,
+            y[0].spacing_mm,
+            y[0].count,
+            y[0].cut_length_mm
+        ),
         (10, Some(200), 28, 4400)
     );
     let thick = s
@@ -409,7 +429,11 @@ fn hand_checked_slab_on_grade_mesh() {
     assert!(thick.pass && thick.limit == SOG_MIN_THICKNESS);
     // The design report names the slab on grade; without the flag the same slab is noted
     // as a non-structural floor and gets no design.
-    assert!(s.assumptions.iter().any(|a| a.contains("Slabs on grade (marked on_grade): floor")));
+    assert!(
+        s.assumptions
+            .iter()
+            .any(|a| a.contains("Slabs on grade (marked on_grade): floor"))
+    );
     let plain = designed(&bay(5.0, 4.0));
     assert!(plain.slabs.iter().all(|d| d.slab != "floor"));
     assert!(

@@ -455,7 +455,9 @@ fn villa_structure_totals_are_plausible() {
                 .flat_map(|r| r.boundary.iter().copied())
                 .collect();
             let near = |p: [f64; 2]| {
-                rooms.iter().any(|q| (q[0] - p[0]).abs() < 0.01 && (q[1] - p[1]).abs() < 0.01)
+                rooms
+                    .iter()
+                    .any(|q| (q[0] - p[0]).abs() < 0.01 && (q[1] - p[1]).abs() < 0.01)
             };
             let ext: Vec<_> = b
                 .walls
@@ -477,9 +479,13 @@ fn villa_structure_totals_are_plausible() {
             });
             let half = t.fold(0.0, f64::max) / 2.0;
             let pts: Vec<[f64; 2]> = ext.iter().flat_map(|w| [w.start, w.end]).collect();
-            let (x0, x1) = pts.iter().fold((f64::MAX, f64::MIN), |a, p| (a.0.min(p[0]), a.1.max(p[0])));
-            let (y0, y1) = pts.iter().fold((f64::MAX, f64::MIN), |a, p| (a.0.min(p[1]), a.1.max(p[1])));
-            (!pts.is_empty()).then(|| (x1 - x0 + 2.0 * half) * (y1 - y0 + 2.0 * half))
+            let (x0, x1) = pts
+                .iter()
+                .fold((f64::MAX, f64::MIN), |a, p| (a.0.min(p[0]), a.1.max(p[0])));
+            let (y0, y1) = pts
+                .iter()
+                .fold((f64::MAX, f64::MIN), |a, p| (a.0.min(p[1]), a.1.max(p[1])));
+            (!pts.is_empty()).then_some((x1 - x0 + 2.0 * half) * (y1 - y0 + 2.0 * half))
         })
         .sum();
     // 681 m2: ground and first 280 each, service 48, annex 40.5, roof stair head 19.5,

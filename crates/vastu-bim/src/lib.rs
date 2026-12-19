@@ -1272,9 +1272,10 @@ mod tests {
         assert!(site.street_edges.is_empty() && site.buildings.is_empty());
         let json = serde_json::to_string(&site).unwrap();
         assert!(!json.contains("street_edges") && !json.contains("buildings"));
-        let annex: SiteBuilding =
-            serde_json::from_str(r#"{"id":"annex","role":"accessory","use":"majlis","outline":[[0,0],[9,0],[9,4.5]]}"#)
-                .unwrap();
+        let annex: SiteBuilding = serde_json::from_str(
+            r#"{"id":"annex","role":"accessory","use":"majlis","outline":[[0,0],[9,0],[9,4.5]]}"#,
+        )
+        .unwrap();
         assert_eq!(
             (annex.role, annex.building_use, annex.name.as_str()),
             (BuildingRole::Accessory, BuildingUse::Majlis, "")

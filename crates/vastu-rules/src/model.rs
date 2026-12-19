@@ -978,7 +978,11 @@ impl<'a> Context<'a> {
         let b = self.b;
         let declared = b.site.as_ref().map_or(&[][..], |s| &s.buildings[..]);
         let mut out: Vec<Parts> = if declared.is_empty() {
-            vec![Parts::new("building", BuildingRole::Principal, BuildingUse::Dwelling)]
+            vec![Parts::new(
+                "building",
+                BuildingRole::Principal,
+                BuildingUse::Dwelling,
+            )]
         } else {
             declared
                 .iter()
@@ -1248,14 +1252,19 @@ impl<'a> Context<'a> {
         let mut out = Vec::new();
         for (i, x) in parts.iter().enumerate() {
             let keep = sel.words.is_empty()
-                || sel.words.iter().any(|w| {
-                    w == role_name(x.role) || w == use_name_building(x.building_use)
-                });
+                || sel
+                    .words
+                    .iter()
+                    .any(|w| w == role_name(x.role) || w == use_name_building(x.building_use));
             if !keep || x.pts.is_empty() || x.id.is_empty() {
                 continue;
             }
             let mut p = Props::new();
-            let area: f64 = x.polys.iter().map(|q| polygon_area(q).abs()).fold(0.0, f64::max);
+            let area: f64 = x
+                .polys
+                .iter()
+                .map(|q| polygon_area(q).abs())
+                .fold(0.0, f64::max);
             p.insert("footprint", area);
             if x.top.is_finite() {
                 p.insert("height", round6(x.top - site.ground_level));
@@ -1267,9 +1276,9 @@ impl<'a> Context<'a> {
                 .enumerate()
                 .filter(|(j, o)| *j != i && !o.id.is_empty() && !o.faces.is_empty())
                 .flat_map(|(_, o)| {
-                    x.faces.iter().flat_map(move |f| {
-                        o.faces.iter().map(move |g| seg_seg(f.0, f.1, g.0, g.1))
-                    })
+                    x.faces
+                        .iter()
+                        .flat_map(move |f| o.faces.iter().map(move |g| seg_seg(f.0, f.1, g.0, g.1)))
                 })
                 .fold(f64::INFINITY, f64::min);
             if gap.is_finite() {
@@ -1339,8 +1348,14 @@ fn centroid(poly: &[P2]) -> P2 {
 
 /// Distance between two segments (zero when they cross).
 fn seg_seg(a: P2, b: P2, c: P2, d: P2) -> f64 {
-    let orient = |p: P2, q: P2, r: P2| (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]);
-    let (o1, o2, o3, o4) = (orient(a, b, c), orient(a, b, d), orient(c, d, a), orient(c, d, b));
+    let orient =
+        |p: P2, q: P2, r: P2| (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]);
+    let (o1, o2, o3, o4) = (
+        orient(a, b, c),
+        orient(a, b, d),
+        orient(c, d, a),
+        orient(c, d, b),
+    );
     if o1 * o2 < 0.0 && o3 * o4 < 0.0 {
         return 0.0;
     }
