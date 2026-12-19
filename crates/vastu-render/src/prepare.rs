@@ -6,10 +6,11 @@ use glam::{DMat4, DVec3, Vec3, Vec4};
 use std::collections::BTreeMap;
 use vastu_mesh::{Aabb, Camera, Material, Mesh, Scene, Transform};
 
-/// Water uses its own reflective surface shader. Cutouts keep depth writes.
+/// Only clearly translucent glazing (alpha below 0.5) is blended. Water uses its own reflective
+/// surface shader and cutouts keep depth writes; mildly translucent pigments stay opaque as before.
 #[cfg(not(target_arch = "wasm32"))]
 pub(super) fn blended(key: &str, material: &Material) -> bool {
-    key != "water" && material.alpha_cutoff.is_none() && material.base_color[3] < 1.
+    key != "water" && material.alpha_cutoff.is_none() && material.base_color[3] < 0.5
 }
 
 mod visuals;

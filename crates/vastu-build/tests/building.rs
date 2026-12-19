@@ -57,3 +57,54 @@ fn villa_checks_and_cached_replay() {
     assert_eq!(out.events, warm.events);
     fs::remove_dir_all(dir).unwrap();
 }
+
+fn hash(world: &str, tag: &str) -> String {
+    let file = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../..")
+        .join(world);
+    let model = validate(file.to_str().unwrap(), &fs::read_to_string(&file).unwrap()).unwrap();
+    let dir = std::env::temp_dir().join(format!("vastu-hash-{tag}-{}", std::process::id()));
+    let out = build(&plan(&model, &dir), BuildOptions::default());
+    assert!(out.report.ok, "{world}: {:?}", out.report.diagnostics);
+    fs::remove_dir_all(dir).ok();
+    out.report.output_hash
+}
+
+#[test]
+fn villa_is_deterministic_across_cold_builds() {
+    let a = hash("examples/villa/world.toml", "a");
+    assert_eq!(a, hash("examples/villa/world.toml", "b"));
+}
+
+/// Hashes recorded from main before the building work; worlds without buildings must not move.
+#[test]
+fn existing_worlds_keep_their_output_hash() {
+    for (world, expected) in [
+        (
+            "examples/taj/world.toml",
+            "59544894a43ed14b49e828353e61e3f7dbf84c87bb91efd64876bd23d53ee5a6",
+        ),
+        (
+            "templates/courtyard-house/world.toml",
+            "92bef8d0cedcfa4d4f061d8c17727bd9fd6b419ee3de0f5ea57232328f7722d6",
+        ),
+        (
+            "templates/hill-fort/world.toml",
+            "3349c993eeb95553a5947050f40845f3ad68d48f7425944ab22d082c8d8f6346",
+        ),
+        (
+            "templates/minaret/world.toml",
+            "9d0262c2e3eded520a0d2200e64b82af8db7e25b3bc451c3f0e5d5b352488817",
+        ),
+        (
+            "templates/pavilion-garden/world.toml",
+            "036dcf8fe98fa5a2c51b06127eb6b915a48cbe94cd1c72b27c07318f14703661",
+        ),
+        (
+            "templates/river-village/world.toml",
+            "638ee26c22336905416cf27082af48d7bfe0c5e72930358e1ec5da1e1b5048ea",
+        ),
+    ] {
+        assert_eq!(hash(world, "w"), expected, "{world}");
+    }
+}
