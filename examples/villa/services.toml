@@ -711,7 +711,7 @@ rotation = 0
 id = "tank_underground"
 level = "site"
 kind = { kind = "water_tank", litres = 3000 }
-position = [24.35, 8.95, -1.85]
+position = [25.5, 22.5, -1.85]
 rotation = 0
 
 [[equipment]]

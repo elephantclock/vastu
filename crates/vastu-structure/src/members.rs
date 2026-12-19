@@ -223,3 +223,110 @@ pub fn slab_thickness(lx: f64, ly: f64, support_width: f64, fy: f64) -> (bim::Sp
 pub fn short_share(lx: f64, ly: f64) -> f64 {
     ly.powi(4) / (lx.powi(4) + ly.powi(4))
 }
+
+/// Stock bar length; longer runs are made of lapped pieces, mm (practice: 12 m bars).
+pub const STOCK_MM: f64 = 12_000.0;
+/// Tension lap length in bar diameters (practice for C30–C40 and fy 460).
+pub const LAP_D: f64 = 50.0;
+
+/// Split a run of `len_mm` into stock-length pieces lapped by [`LAP_D`]·d: returns the
+/// number of pieces and the cut length of each (all equal).
+pub fn lapped(len_mm: f64, d: u32) -> (u32, f64) {
+    if len_mm <= STOCK_MM {
+        return (1, len_mm);
+    }
+    let lap = LAP_D * d as f64;
+    let n = ((len_mm - lap) / (STOCK_MM - lap)).ceil().max(2.0);
+    (n as u32, (len_mm + (n - 1.0) * lap) / n)
+}
+
+/// Link layout along a member: `n` links in the end zones at `s_end` and the rest at
+/// `s_mid` (mm). Zone lengths and member length in mm.
+pub struct Links {
+    pub s_end: u32,
+    pub n_end: u32,
+    pub s_mid: u32,
+    pub n_mid: u32,
+}
+
+/// Links for a member `len` long with `zones` mm of end zones in total (both ends and any
+/// joint), spaced `s_end` there and `s_mid` elsewhere, the first link 50 mm from each end.
+pub fn links(len: f64, zones: f64, s_end: f64, s_mid: f64) -> Links {
+    let zones = zones.min(len);
+    let s_end = s_end.min(s_mid);
+    let n_end = if zones > 0.0 {
+        ((zones / s_end).ceil() as u32).max(2)
+    } else {
+        0
+    };
+    let rest = (len - zones - 100.0).max(0.0);
+    let n_mid = (rest / s_mid).ceil() as u32 + 1;
+    Links {
+        s_end: s_end as u32,
+        n_end,
+        s_mid: s_mid as u32,
+        n_mid,
+    }
+}
+
+/// One-way (beam) shear utilisation of a pad at d from the column face, per metre width:
+/// Vu = qu·(a − d), φVc = 0.75·0.17·√f'c·d (ACI 318 principle).
+pub fn oneway_shear(qu: f64, proj: f64, d: f64, fc: f64) -> f64 {
+    let vu = qu * (proj - d).max(0.0);
+    vu / (0.75 * 0.17 * fc.sqrt() * d * 1000.0)
+}
+
+/// Upper slenderness limit of the moment-magnifier method for braced columns.
+pub const SLENDER_MAX: f64 = 100.0;
+
+/// Slender braced column check (ACI 318 non-sway moment magnifier principle).
+pub struct Slender {
+    /// Critical load Pc, kN.
+    pub pc: f64,
+    /// Moment magnifier δ = Cm/(1 − Pu/(0.75 Pc)), Cm = 1 (infinite when Pu ≥ 0.75 Pc).
+    pub delta: f64,
+    /// Magnified minimum moment δ·Pu·(0.015 + 0.03 t), kNm.
+    pub mc: f64,
+    /// Linear interaction Pu/φPo + Mc/φMo (conservative inside the P–M curve).
+    pub interaction: f64,
+}
+
+/// Column `t` deep in the buckling direction and `w` wide, clear height `lu`, steel ratio
+/// `rho` split equally between the two faces across `t`, `sustained` = βdns, cover in mm
+/// (T8 links, T16 bars). Ec = 4700√f'c, EI = 0.4·Ec·Ig/(1 + βdns),
+/// Pc = π²·EI/(k·lu)², φPo = 0.65·(0.85 f'c (Ag − Ast) + fy Ast),
+/// φMo = 0.9·(Ast/2)·fy·(t − 2d').
+#[allow(clippy::too_many_arguments)]
+pub fn slender(
+    nu: f64,
+    t: f64,
+    w: f64,
+    lu: f64,
+    rho: f64,
+    sustained: f64,
+    fc: f64,
+    fy: f64,
+    cover_mm: f64,
+) -> Slender {
+    let ec = 4700.0 * fc.sqrt(); // MPa
+    let ig = w * t.powi(3) / 12.0; // m4
+    let ei = 0.4 * ec * ig / (1.0 + sustained); // MN·m²
+    let pc = std::f64::consts::PI.powi(2) * ei / (K_EFFECTIVE * lu).powi(2) * 1000.0;
+    let delta = if nu < 0.75 * pc {
+        (1.0 / (1.0 - nu / (0.75 * pc))).max(1.0)
+    } else {
+        f64::INFINITY
+    };
+    let mc = delta * nu * (0.015 + 0.03 * t);
+    let ag = t * w;
+    let ast = rho * ag;
+    let po = PHI_COLUMN * (0.85 * fc * (ag - ast) + fy * ast) * 1000.0;
+    let dp = (cover_mm + 8.0 + 8.0) / 1000.0;
+    let mo = 0.9 * ast / 2.0 * fy * (t - 2.0 * dp).max(0.0) * 1000.0;
+    Slender {
+        pc,
+        delta,
+        mc,
+        interaction: nu / po + if mo > 0.0 { mc / mo } else { f64::INFINITY },
+    }
+}

@@ -2,8 +2,9 @@
 //!
 //! Layout rules (all documented in the design report assumptions):
 //! 1. A storey is a level with rooms. Its ceiling is the lowest slab above its floor that
-//!    covers one of its rooms; its floor is the slab at its level with `top = 0`. A storey
-//!    stands on the storey whose ceiling is its floor; the others are base storeys.
+//!    covers one of its rooms (never a slab marked `on_grade`); its floor is the slab at its
+//!    level with `top = 0`. A storey stands on the storey whose ceiling is its floor; the
+//!    others are base storeys.
 //! 2. Columns are placed on the base storey's walls: at external corners, at wall ends
 //!    and wall junctions, merging candidates closer than [`MERGE`] (corners first, then
 //!    points on external walls, then interior junctions). Wall lines whose consecutive
@@ -99,7 +100,10 @@ pub fn storeys(b: &Building, masonry_kn_m3: f64) -> Vec<Storey> {
         let ceiling = (0..b.slabs.len())
             .filter(|&i| {
                 let z = slab_top(b, &b.slabs[i]);
-                z > l.elevation + 0.5 && z <= l.elevation + l.height + 0.6 && covers(&b.slabs[i])
+                !b.slabs[i].on_grade
+                    && z > l.elevation + 0.5
+                    && z <= l.elevation + l.height + 0.6
+                    && covers(&b.slabs[i])
             })
             .min_by(|&i, &j| {
                 slab_top(b, &b.slabs[i])

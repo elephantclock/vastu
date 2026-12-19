@@ -210,6 +210,15 @@ pub struct Slab {
     pub thickness: f64,
     pub top: f64,
     pub material: String,
+    /// Cast on the ground (slab on grade, bearing on compacted fill) rather than spanning
+    /// between beams or walls. Structural design gives it a crack-control mesh only and
+    /// takes it as the lower lateral restraint of the columns through it.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub on_grade: bool,
+}
+
+fn is_false(v: &bool) -> bool {
+    !*v
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -730,6 +739,55 @@ pub struct Site {
     #[serde(default)]
     pub ground_level: f64,
     pub soil: Soil,
+    /// Plot edges that face a street: edge `i` runs from `plot[i]` to `plot[i + 1]` (the
+    /// last edge closes the polygon). Empty when not known.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub street_edges: Vec<usize>,
+    /// The buildings on the plot and their planning role. Elements are assigned to a
+    /// building by plan position inside its outline. Empty when not classified (then the
+    /// whole model is one principal building).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub buildings: Vec<SiteBuilding>,
+}
+
+/// Planning role of a building on the plot.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum BuildingRole {
+    /// The main dwelling; the plot setbacks apply to it.
+    #[default]
+    Principal,
+    /// An ancillary building with a secondary function (majlis, service block, utility
+    /// room, garage); the accessory-building provisions apply to it.
+    Accessory,
+}
+
+/// What an accessory building is for (planning codes give rows per use).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum BuildingUse {
+    #[default]
+    Dwelling,
+    Majlis,
+    Service,
+    Utility,
+    Garage,
+    Other,
+}
+
+/// One building on the plot: a plan outline (external wall faces) with its role.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct SiteBuilding {
+    pub id: Id,
+    #[serde(default)]
+    pub name: String,
+    #[serde(default)]
+    pub role: BuildingRole,
+    #[serde(default, rename = "use")]
+    pub building_use: BuildingUse,
+    /// Closed plan polygon (no repeated last point) enclosing the building's walls, slabs
+    /// and roofs.
+    pub outline: Vec<P2>,
 }
 
 /// Ground conditions used by foundation design. From the approved geotechnical report
@@ -1192,6 +1250,51 @@ mod tests {
         let round: RoofKind = serde_json::from_str(&serde_json::to_string(&roof).unwrap()).unwrap();
         assert_eq!(round, roof);
     }
+    #[test]
+    fn slab_on_grade_and_site_buildings_default_and_round_trip() {
+        // Old JSON without the new fields loads with defaults and writes back unchanged.
+        let old = r#"{"id":"s","level":"g","outline":[[0.0,0.0],[1.0,0.0],[1.0,1.0]],"holes":[],"thickness":0.15,"top":0.0,"material":"concrete"}"#;
+        let slab: Slab = serde_json::from_str(old).unwrap();
+        assert!(!slab.on_grade);
+        assert_eq!(serde_json::to_string(&slab).unwrap(), old);
+        let grade = Slab {
+            on_grade: true,
+            ..slab
+        };
+        let json = serde_json::to_string(&grade).unwrap();
+        assert!(json.ends_with(r#","on_grade":true}"#));
+        assert_eq!(serde_json::from_str::<Slab>(&json).unwrap(), grade);
+        let site: Site = serde_json::from_str(
+            r#"{"soil":{"allowable_bearing_kpa":150,"groundwater_depth":3,"unit_weight_kn_m3":18,
+            "founding_depth":1.5,"source":"practice","status":"practice"}}"#,
+        )
+        .unwrap();
+        assert!(site.street_edges.is_empty() && site.buildings.is_empty());
+        let json = serde_json::to_string(&site).unwrap();
+        assert!(!json.contains("street_edges") && !json.contains("buildings"));
+        let annex: SiteBuilding = serde_json::from_str(
+            r#"{"id":"annex","role":"accessory","use":"majlis","outline":[[0,0],[9,0],[9,4.5]]}"#,
+        )
+        .unwrap();
+        assert_eq!(
+            (annex.role, annex.building_use, annex.name.as_str()),
+            (BuildingRole::Accessory, BuildingUse::Majlis, "")
+        );
+        let plain: SiteBuilding = serde_json::from_str(r#"{"id":"v","outline":[]}"#).unwrap();
+        assert_eq!(
+            (plain.role, plain.building_use),
+            (BuildingRole::Principal, BuildingUse::Dwelling)
+        );
+        let full = Site {
+            street_edges: vec![0],
+            buildings: vec![annex],
+            ..site
+        };
+        let json = serde_json::to_string(&full).unwrap();
+        assert!(json.contains(r#""street_edges":[0]"#) && json.contains(r#""use":"majlis""#));
+        assert_eq!(serde_json::from_str::<Site>(&json).unwrap(), full);
+    }
+
     #[test]
     fn site_and_structure_round_trip_with_defaults() {
         // Worlds written before the structure contract still load, and keep their JSON.

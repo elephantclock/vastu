@@ -18,7 +18,17 @@ tables! {
         datum: Option<String>,
         /// Finished ground level around the building relative to the datum.
         #[serde(default)] ground_level: f64,
-        soil: Soil
+        soil: Soil,
+        /// Plot edges facing a street, as indices: edge i runs from plot corner i to i + 1.
+        #[serde(default, skip_serializing_if = "Vec::is_empty")] street_edges: Vec<usize>,
+        /// Buildings on the plot with their planning role (principal or accessory).
+        #[serde(default, skip_serializing_if = "Vec::is_empty")] building: Vec<SiteBuilding>
+    }
+    SiteBuilding {
+        id: String, name: Option<String>, role: BuildingRole,
+        #[serde(rename = "use")] building_use: Option<BuildingUse>,
+        /// Plan polygon enclosing the building's walls, slabs and roofs.
+        outline: Vec<Xy>
     }
     Soil {
         allowable_bearing_kpa: f64,
@@ -79,6 +89,8 @@ choices! {
     GridDirection { X, Y }
     ElementClass { Foundation, GroundBeam, Column, Beam, Slab, Wall }
     BeamKind { Floor, Roof, Ground }
+    BuildingRole { Principal, Accessory }
+    BuildingUse { Dwelling, Majlis, Service, Utility, Garage, Other }
 }
 
 tagged! {
@@ -199,8 +211,72 @@ impl SceneModel {
                 });
             }
             let mut plot = plot;
+            let n = plot.len();
+            let mut street_edges = Vec::new();
+            for &e in &s.street_edges {
+                if e >= n {
+                    return Err(invalid(
+                        "site",
+                        "site",
+                        "street_edges",
+                        format!("street edge {e} is not an edge of the {n}-corner plot"),
+                        "Edge i runs from plot corner i to corner i + 1 (counted from 0); the last edge closes the polygon.",
+                    ));
+                }
+                street_edges.push(e);
+            }
             if bim::polygon_area(&plot) < 0. {
                 plot.reverse();
+                // Edge i (corners i, i + 1) becomes edge n - 2 - i after the reversal.
+                for e in &mut street_edges {
+                    *e = (2 * n - 2 - *e) % n;
+                }
+            }
+            street_edges.sort_unstable();
+            street_edges.dedup();
+            let mut buildings: Vec<bim::SiteBuilding> = Vec::new();
+            for g in &s.building {
+                if buildings.iter().any(|o| o.id == g.id) {
+                    return Err(invalid(
+                        "site",
+                        &g.id,
+                        "id",
+                        format!("duplicate building id `{}`", g.id),
+                        "Give each building on the plot its own id.",
+                    ));
+                }
+                if g.outline.len() < 3
+                    || !geo::Polygon::new(g.outline.clone().into(), vec![]).is_valid()
+                {
+                    return Err(BuildingError {
+                        code: &code::GEOMETRY,
+                        ..invalid(
+                            "site",
+                            &g.id,
+                            "outline",
+                            "invalid building outline",
+                            "Give at least three corners in order without self-intersections.",
+                        )
+                    });
+                }
+                let mut outline = g.outline.clone();
+                if bim::polygon_area(&outline) < 0. {
+                    outline.reverse();
+                }
+                let role: bim::BuildingRole = g.role.clone().into();
+                buildings.push(bim::SiteBuilding {
+                    id: g.id.clone(),
+                    name: g.name.clone().unwrap_or_default(),
+                    role,
+                    building_use: g.building_use.clone().map_or(
+                        match role {
+                            bim::BuildingRole::Principal => bim::BuildingUse::Dwelling,
+                            bim::BuildingRole::Accessory => bim::BuildingUse::Other,
+                        },
+                        Into::into,
+                    ),
+                    outline,
+                });
             }
             b.site = Some(bim::Site {
                 plot,
@@ -215,6 +291,8 @@ impl SceneModel {
                     source: soil.source.clone(),
                     status: soil.status.clone().into(),
                 },
+                street_edges,
+                buildings,
             });
         }
         let explicit = !self.grid.is_empty()

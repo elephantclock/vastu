@@ -93,6 +93,7 @@ fn small() -> Building {
         thickness: 0.2,
         top: 0.0,
         material: "Concrete".into(),
+        on_grade: false,
     });
     b.roofs.push(Roof {
         id: "roof".into(),

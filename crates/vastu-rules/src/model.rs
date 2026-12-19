@@ -5,8 +5,8 @@
 use crate::expr::Dim;
 use std::collections::BTreeMap;
 use vastu_bim::{
-    BeamKind, Building, ElementClass, FixtureKind, Id, P2, RoofKind, Room, RoomUse, Section,
-    StairKind, Wall, polygon_area,
+    BeamKind, Building, BuildingRole, BuildingUse, ElementClass, FixtureKind, Id, P2, RoofKind,
+    Room, RoomUse, Section, StairKind, Wall, polygon_area,
 };
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -20,6 +20,8 @@ pub enum Kind {
     Roof,
     /// The plot with the buildings on it (one element, `plot`); needs `Building.site`.
     Plot,
+    /// Each building on the plot (`Site.buildings`, or one implicit principal building).
+    Building,
     Column,
     Beam,
     Footing,
@@ -83,12 +85,14 @@ const CLASSES: &[&str] = &[
 
 impl Selector {
     /// Parse `kind[:filter,...]` (`/` is accepted in place of `:`).
-    /// Kinds: room, door, window, stair, wall, level, roof, plot, column, beam, footing,
-    /// concrete, load. Filters: rooms take uses (for example `bedroom,master_bedroom`) or
+    /// Kinds: room, door, window, stair, wall, level, roof, plot, building, column, beam,
+    /// footing, concrete, load. Filters: rooms take uses (for example `bedroom,master_bedroom`) or
     /// the groups `habitable` and `wet`; doors take `main`, `internal`, `external` (main
     /// entrances are external) or a room use or group (the room it opens into, or every room it touches
     /// if it has none, so `door:bedroom` is every bedroom door); windows and walls take `internal` or
-    /// `external`; roofs take `flat` or `pitched`; beams take `floor`, `roof` or `ground`;
+    /// `external`; roofs take `flat` or `pitched`; buildings take a role (`principal`,
+    /// `accessory`) or a use (`dwelling`, `majlis`, `service`, `utility`, `garage`,
+    /// `other`); beams take `floor`, `roof` or `ground`;
     /// concrete takes an element class (`foundation`, `ground_beam`, `column`, `beam`,
     /// `slab`, `wall`); loads take room uses or groups, or `inaccessible_roof`; `*`
     /// selects all.
@@ -107,6 +111,7 @@ impl Selector {
             "level" | "levels" => Kind::Level,
             "roof" | "roofs" => Kind::Roof,
             "plot" | "site" => Kind::Plot,
+            "building" | "buildings" => Kind::Building,
             "column" | "columns" => Kind::Column,
             "beam" | "beams" => Kind::Beam,
             "footing" | "footings" => Kind::Footing,
@@ -114,7 +119,7 @@ impl Selector {
             "load" | "loads" => Kind::Load,
             other => {
                 return Err(format!(
-                    "unknown selector kind `{other}`; use room, door, window, stair, wall, level, roof, plot, column, beam, footing, concrete or load"
+                    "unknown selector kind `{other}`; use room, door, window, stair, wall, level, roof, plot, building, column, beam, footing, concrete or load"
                 ));
             }
         };
@@ -142,6 +147,17 @@ impl Selector {
                         || w == "inaccessible_roof"
                         || USES.contains(&w.as_str())
                 }
+                Kind::Building => matches!(
+                    w.as_str(),
+                    "principal"
+                        | "accessory"
+                        | "dwelling"
+                        | "majlis"
+                        | "service"
+                        | "utility"
+                        | "garage"
+                        | "other"
+                ),
                 Kind::Stair | Kind::Level | Kind::Plot | Kind::Column | Kind::Footing => false,
             };
             if !ok {
@@ -188,7 +204,14 @@ pub fn prop_dim(kind: Kind, name: &str) -> Option<Dim> {
         (Kind::Level, "window_floor_ratio") => n,
         (Kind::Stair, "flight_risers") => n,
         (Kind::Plot, "area" | "footprint") => a,
-        (Kind::Plot, "coverage") => n,
+        (Kind::Plot, "coverage" | "accessory_street_frontage") => n,
+        (Kind::Building, "footprint") => a,
+        (Kind::Building, "storeys") => n,
+        (
+            Kind::Building,
+            "height" | "building_gap" | "setback_street" | "setback_other" | "setback_min"
+            | "setback_south" | "setback_north" | "setback_east" | "setback_west",
+        ) => l,
         (
             Kind::Plot,
             "height" | "setback_street" | "setback_other" | "setback_min" | "setback_south"
@@ -820,6 +843,7 @@ impl<'a> Context<'a> {
                 })
                 .collect(),
             Kind::Plot => self.plot_elements(),
+            Kind::Building => self.building_elements(sel),
             Kind::Column => b
                 .structure
                 .iter()
@@ -946,36 +970,77 @@ impl<'a> Context<'a> {
         }
     }
 
-    /// The plot and everything built on it: footprint, coverage, setbacks and height.
-    ///
-    /// The plot is assumed convex. The street is taken to be the edge facing south (outward
-    /// normal pointing to -y) because `Site` carries no street edge yet. The building
-    /// outline is every wall that bounds a room (fences do not), every roof outline and
-    /// every slab that is not thin ground paving (top below 0.1 m on a level below 0.5 m),
-    /// so annexes and service blocks count.
-    fn plot_elements(&self) -> Vec<Element> {
+    /// Plan parts of the buildings on the plot, one entry per building in
+    /// `Site.buildings` (or one implicit principal building when none are declared).
+    /// Walls that bound a room (fences do not), roof outlines and slabs that are not thin
+    /// ground paving (top below 0.1 m on a level below 0.5 m) belong to the building whose
+    /// outline holds their midpoint or centroid; parts in no outline go to a last entry
+    /// with an empty id (counted for the plot, not a building).
+    fn building_parts(&self) -> Vec<Parts<'a>> {
         let b = self.b;
-        let Some(site) = b.site.as_ref().filter(|s| s.plot.len() >= 3) else {
-            return Vec::new();
+        let declared = b.site.as_ref().map_or(&[][..], |s| &s.buildings[..]);
+        let mut out: Vec<Parts> = if declared.is_empty() {
+            vec![Parts::new(
+                "building",
+                BuildingRole::Principal,
+                BuildingUse::Dwelling,
+            )]
+        } else {
+            declared
+                .iter()
+                .map(|g| Parts::new(&g.id, g.role, g.building_use))
+                .collect()
         };
-        let plot = ccw(&site.plot);
-        let plot_area = polygon_area(&plot).abs();
-        let mut p = Props::new();
-        p.insert("area", plot_area);
-
-        // Building outline: closed polygons for coverage, points with a clearance for setbacks.
-        let mut polys: Vec<Vec<P2>> = Vec::new();
-        let mut pts: Vec<(P2, f64)> = Vec::new();
+        // Parts in no declared outline go to a last, unnamed entry: they still count for
+        // the plot (coverage, setbacks) but are not a building.
+        if !declared.is_empty() {
+            out.push(Parts::new("", BuildingRole::Accessory, BuildingUse::Other));
+        }
+        let rest = out.len() - 1;
+        let owner = |p: P2| -> Option<usize> {
+            if declared.is_empty() {
+                Some(0)
+            } else {
+                Some(
+                    declared
+                        .iter()
+                        .position(|g| inside(p, &g.outline))
+                        .unwrap_or(rest),
+                )
+            }
+        };
         for r in &b.roofs {
-            polys.push(r.outline.clone());
+            if let Some(i) = owner(centroid(&r.outline)) {
+                out[i].polys.push(r.outline.clone());
+                if let Some(l) = self.level_of(&r.level) {
+                    out[i].top = out[i].top.max(match r.kind {
+                        RoofKind::Flat { parapet_height, .. } => {
+                            l.elevation + r.thickness + parapet_height
+                        }
+                        RoofKind::Pitched { .. } => l.elevation + l.height,
+                    });
+                }
+            }
         }
         for s in &b.slabs {
-            let level_elev = self.level_of(&s.level).map_or(0.0, |l| l.elevation);
-            if s.top >= 0.1 || level_elev >= 0.5 {
-                polys.push(s.outline.clone());
+            let level = self.level_of(&s.level);
+            let level_elev = level.map_or(0.0, |l| l.elevation);
+            if let Some(i) = owner(centroid(&s.outline)) {
+                if s.top >= 0.1 || level_elev >= 0.5 {
+                    out[i].polys.push(s.outline.clone());
+                }
+                out[i].top = out[i].top.max(level_elev + s.top);
             }
         }
         for w in &b.walls {
+            let Some(i) = owner(w.point_at(w.length() / 2.0)) else {
+                continue;
+            };
+            if let Some(l) = self.level_of(&w.level) {
+                out[i].top = out[i]
+                    .top
+                    .max(l.elevation + w.base_offset + w.height.unwrap_or(l.height));
+            }
             // Only walls that bound a room belong to a building; fences and boundary walls
             // have none.
             if self.rooms_at(w, w.point_at(w.length() / 2.0)).is_empty() {
@@ -986,12 +1051,55 @@ impl<'a> Context<'a> {
                 .get(w.wall_type.as_str())
                 .copied()
                 .unwrap_or(0.0);
-            pts.push((w.start, half));
-            pts.push((w.end, half));
+            out[i].pts.push((w.start, half));
+            out[i].pts.push((w.end, half));
+            // Both faces, for distances between buildings.
+            let l = w.length();
+            if l > 0.0 {
+                let n = [-(w.end[1] - w.start[1]) / l, (w.end[0] - w.start[0]) / l];
+                for k in [-half, half] {
+                    out[i].faces.push((
+                        [w.start[0] + n[0] * k, w.start[1] + n[1] * k],
+                        [w.end[0] + n[0] * k, w.end[1] + n[1] * k],
+                    ));
+                }
+            }
         }
-        for poly in &polys {
-            pts.extend(poly.iter().map(|q| (*q, 0.0)));
+        for r in &b.rooms {
+            if let Some(i) = owner(centroid(&r.boundary)) {
+                out[i].levels.insert(r.level.as_str());
+            }
         }
+        for part in &mut out {
+            let corners: Vec<(P2, f64)> = part
+                .polys
+                .iter()
+                .flat_map(|poly| poly.iter().map(|q| (*q, 0.0)))
+                .collect();
+            part.pts.extend(corners);
+        }
+        out
+    }
+
+    /// The plot and everything built on it: footprint, coverage, setbacks and height
+    /// (every building counts), and the share of street frontage taken by accessory
+    /// buildings that stand within [`ACCESSORY_STREET_ZONE`] of a street edge.
+    ///
+    /// The plot is assumed convex. Street edges come from `Site.street_edges`; without
+    /// them the edge facing south (outward normal pointing to -y) is taken as the street.
+    fn plot_elements(&self) -> Vec<Element> {
+        let b = self.b;
+        let Some(site) = b.site.as_ref().filter(|s| s.plot.len() >= 3) else {
+            return Vec::new();
+        };
+        let plot = ccw(&site.plot);
+        let plot_area = polygon_area(&plot).abs();
+        let mut p = Props::new();
+        p.insert("area", plot_area);
+
+        let parts = self.building_parts();
+        let polys: Vec<&Vec<P2>> = parts.iter().flat_map(|x| x.polys.iter()).collect();
+        let pts: Vec<(P2, f64)> = parts.iter().flat_map(|x| x.pts.iter().copied()).collect();
         if pts.is_empty() {
             return vec![Element {
                 id: "plot".into(),
@@ -1026,53 +1134,52 @@ impl<'a> Context<'a> {
         if plot_area > 0.0 {
             p.insert("coverage", footprint / plot_area);
         }
+        setbacks(&plot, &self.street_mask(&plot), &pts, &mut p);
 
-        // Setbacks: smallest distance from the building to each plot edge (convex plot).
+        // Street frontage of accessory buildings standing in the street zone.
+        let street = self.street_mask(&plot);
         let n = plot.len();
-        let mut min_all = f64::INFINITY;
-        let mut other = f64::INFINITY;
-        for i in 0..n {
+        let (mut used, mut total) = (0.0, 0.0);
+        for i in (0..n).filter(|&i| street[i]) {
             let (a, c) = (plot[i], plot[(i + 1) % n]);
-            let (dx, dy) = (c[0] - a[0], c[1] - a[1]);
-            let l = (dx * dx + dy * dy).sqrt();
+            let l = dist(a, c);
             if l == 0.0 {
                 continue;
             }
-            // Inward normal of a counter-clockwise polygon is the left normal.
-            let (nxn, nyn) = (-dy / l, dx / l);
-            let gap = pts
+            total += l;
+            let u = [(c[0] - a[0]) / l, (c[1] - a[1]) / l];
+            let inward = [-u[1], u[0]];
+            let mut spans: Vec<(f64, f64)> = parts
                 .iter()
-                .map(|(q, half)| (q[0] - a[0]) * nxn + (q[1] - a[1]) * nyn - half)
-                .fold(f64::INFINITY, f64::min);
-            let gap = (gap * 1e6).round() / 1e6 + 0.0;
-            // Outward normal is the negative of the inward one.
-            let name = if nyn > 0.7 {
-                "setback_south"
-            } else if nyn < -0.7 {
-                "setback_north"
-            } else if nxn > 0.7 {
-                "setback_west"
-            } else if nxn < -0.7 {
-                "setback_east"
-            } else {
-                "setback_other_edge"
-            };
-            if name == "setback_south" {
-                p.insert("setback_street", gap);
-            } else {
-                other = other.min(gap);
+                .filter(|x| {
+                    x.role == BuildingRole::Accessory && !x.id.is_empty() && !x.pts.is_empty()
+                })
+                .filter(|x| {
+                    x.pts.iter().any(|(q, half)| {
+                        (q[0] - a[0]) * inward[0] + (q[1] - a[1]) * inward[1] - half
+                            < ACCESSORY_STREET_ZONE
+                    })
+                })
+                .map(|x| {
+                    let along = |q: &P2| (q[0] - a[0]) * u[0] + (q[1] - a[1]) * u[1];
+                    let lo = x.pts.iter().map(|(q, _)| along(q)).fold(f64::MAX, f64::min);
+                    let hi = x.pts.iter().map(|(q, _)| along(q)).fold(f64::MIN, f64::max);
+                    (lo.clamp(0.0, l), hi.clamp(0.0, l))
+                })
+                .collect();
+            spans.sort_by(|x, y| x.0.total_cmp(&y.0));
+            let mut end = f64::MIN;
+            for (lo, hi) in spans {
+                let start = lo.max(end);
+                if hi > start {
+                    used += hi - start;
+                }
+                end = end.max(hi);
             }
-            if name != "setback_other_edge" {
-                p.entry(name)
-                    .and_modify(|v| *v = f64::min(*v, gap))
-                    .or_insert(gap);
-            }
-            min_all = min_all.min(gap);
         }
-        if other.is_finite() {
-            p.insert("setback_other", other);
+        if total > 0.0 {
+            p.insert("accessory_street_frontage", round6(used / total));
         }
-        p.insert("setback_min", min_all);
 
         // Height of the highest point above the ground level of the site.
         let mut top = f64::NEG_INFINITY;
@@ -1103,6 +1210,231 @@ impl<'a> Context<'a> {
             id: "plot".into(),
             props: p,
         }]
+    }
+
+    /// Which edges of the counter-clockwise plot face a street.
+    fn street_mask(&self, plot: &[P2]) -> Vec<bool> {
+        let n = plot.len();
+        let site = self.b.site.as_ref().expect("plot needs a site");
+        let declared: Vec<(P2, P2)> = site
+            .street_edges
+            .iter()
+            .filter(|&&i| i < site.plot.len())
+            .map(|&i| (site.plot[i], site.plot[(i + 1) % site.plot.len()]))
+            .collect();
+        (0..n)
+            .map(|i| {
+                let (a, c) = (plot[i], plot[(i + 1) % n]);
+                if declared.is_empty() {
+                    let l = dist(a, c);
+                    // Inward normal of a counter-clockwise polygon is the left normal.
+                    l > 0.0 && (c[0] - a[0]) / l > 0.7
+                } else {
+                    declared.iter().any(|(p, q)| {
+                        (dist(*p, a) < 1e-6 && dist(*q, c) < 1e-6)
+                            || (dist(*p, c) < 1e-6 && dist(*q, a) < 1e-6)
+                    })
+                }
+            })
+            .collect()
+    }
+
+    /// One element per building on the plot (see [`Self::building_parts`]): footprint,
+    /// height above site ground level, storeys (levels with rooms), setbacks to the plot
+    /// lines, and the clear distance between its wall faces and those of the nearest other
+    /// building.
+    fn building_elements(&self, sel: &Selector) -> Vec<Element> {
+        let b = self.b;
+        let Some(site) = b.site.as_ref().filter(|s| s.plot.len() >= 3) else {
+            return Vec::new();
+        };
+        let plot = ccw(&site.plot);
+        let street = self.street_mask(&plot);
+        let parts = self.building_parts();
+        let mut out = Vec::new();
+        for (i, x) in parts.iter().enumerate() {
+            let keep = sel.words.is_empty()
+                || sel
+                    .words
+                    .iter()
+                    .any(|w| w == role_name(x.role) || w == use_name_building(x.building_use));
+            if !keep || x.pts.is_empty() || x.id.is_empty() {
+                continue;
+            }
+            let mut p = Props::new();
+            let area: f64 = x
+                .polys
+                .iter()
+                .map(|q| polygon_area(q).abs())
+                .fold(0.0, f64::max);
+            p.insert("footprint", area);
+            if x.top.is_finite() {
+                p.insert("height", round6(x.top - site.ground_level));
+            }
+            p.insert("storeys", x.levels.len() as f64);
+            setbacks(&plot, &street, &x.pts, &mut p);
+            let gap = parts
+                .iter()
+                .enumerate()
+                .filter(|(j, o)| *j != i && !o.id.is_empty() && !o.faces.is_empty())
+                .flat_map(|(_, o)| {
+                    x.faces
+                        .iter()
+                        .flat_map(move |f| o.faces.iter().map(move |g| seg_seg(f.0, f.1, g.0, g.1)))
+                })
+                .fold(f64::INFINITY, f64::min);
+            if gap.is_finite() {
+                p.insert("building_gap", round6(gap));
+            }
+            out.push(Element {
+                id: x.id.to_string(),
+                props: p,
+            });
+        }
+        out
+    }
+}
+
+/// Plan parts of one building on the plot.
+struct Parts<'a> {
+    id: String,
+    role: BuildingRole,
+    building_use: BuildingUse,
+    /// Closed outlines (roofs, slabs that are not paving), for coverage.
+    polys: Vec<Vec<P2>>,
+    /// Points with a clearance (wall ends with half the wall thickness, outline corners).
+    pts: Vec<(P2, f64)>,
+    /// Wall face segments, both faces.
+    faces: Vec<(P2, P2)>,
+    /// Highest absolute level of its walls, roofs and slabs.
+    top: f64,
+    /// Levels with rooms in the building.
+    levels: std::collections::BTreeSet<&'a str>,
+}
+
+impl Parts<'_> {
+    fn new(id: &str, role: BuildingRole, building_use: BuildingUse) -> Self {
+        Parts {
+            id: id.into(),
+            role,
+            building_use,
+            polys: vec![],
+            pts: vec![],
+            faces: vec![],
+            top: f64::NEG_INFINITY,
+            levels: Default::default(),
+        }
+    }
+}
+
+/// Accessory buildings closer than this to a street edge use the reduced accessory street
+/// setback and count toward `accessory_street_frontage`, metres: the AD villa street
+/// setback (AD-PL-021, unverified).
+pub const ACCESSORY_STREET_ZONE: f64 = 2.0;
+
+fn round6(v: f64) -> f64 {
+    (v * 1e6).round() / 1e6 + 0.0
+}
+
+fn dist(a: P2, b: P2) -> f64 {
+    ((a[0] - b[0]).powi(2) + (a[1] - b[1]).powi(2)).sqrt()
+}
+
+fn centroid(poly: &[P2]) -> P2 {
+    let n = poly.len().max(1) as f64;
+    [
+        poly.iter().map(|p| p[0]).sum::<f64>() / n,
+        poly.iter().map(|p| p[1]).sum::<f64>() / n,
+    ]
+}
+
+/// Distance between two segments (zero when they cross).
+fn seg_seg(a: P2, b: P2, c: P2, d: P2) -> f64 {
+    let orient =
+        |p: P2, q: P2, r: P2| (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]);
+    let (o1, o2, o3, o4) = (
+        orient(a, b, c),
+        orient(a, b, d),
+        orient(c, d, a),
+        orient(c, d, b),
+    );
+    if o1 * o2 < 0.0 && o3 * o4 < 0.0 {
+        return 0.0;
+    }
+    dist_point_segment(a, c, d)
+        .min(dist_point_segment(b, c, d))
+        .min(dist_point_segment(c, a, b))
+        .min(dist_point_segment(d, a, b))
+}
+
+/// Setbacks from the points (with their clearances) to each plot edge: `setback_street`
+/// (street edges), `setback_other` (the rest), `setback_min` and per compass side.
+fn setbacks(plot: &[P2], street: &[bool], pts: &[(P2, f64)], p: &mut Props) {
+    let n = plot.len();
+    let mut min_all = f64::INFINITY;
+    let mut other = f64::INFINITY;
+    let mut on_street = f64::INFINITY;
+    for i in 0..n {
+        let (a, c) = (plot[i], plot[(i + 1) % n]);
+        let (dx, dy) = (c[0] - a[0], c[1] - a[1]);
+        let l = (dx * dx + dy * dy).sqrt();
+        if l == 0.0 {
+            continue;
+        }
+        // Inward normal of a counter-clockwise polygon is the left normal.
+        let (nxn, nyn) = (-dy / l, dx / l);
+        let gap = pts
+            .iter()
+            .map(|(q, half)| (q[0] - a[0]) * nxn + (q[1] - a[1]) * nyn - half)
+            .fold(f64::INFINITY, f64::min);
+        let gap = round6(gap);
+        if street[i] {
+            on_street = on_street.min(gap);
+        } else {
+            other = other.min(gap);
+        }
+        let name = if nyn > 0.7 {
+            Some("setback_south")
+        } else if nyn < -0.7 {
+            Some("setback_north")
+        } else if nxn > 0.7 {
+            Some("setback_west")
+        } else if nxn < -0.7 {
+            Some("setback_east")
+        } else {
+            None
+        };
+        if let Some(name) = name {
+            p.entry(name)
+                .and_modify(|v| *v = f64::min(*v, gap))
+                .or_insert(gap);
+        }
+        min_all = min_all.min(gap);
+    }
+    if on_street.is_finite() {
+        p.insert("setback_street", on_street);
+    }
+    if other.is_finite() {
+        p.insert("setback_other", other);
+    }
+    p.insert("setback_min", min_all);
+}
+
+fn role_name(r: BuildingRole) -> &'static str {
+    match r {
+        BuildingRole::Principal => "principal",
+        BuildingRole::Accessory => "accessory",
+    }
+}
+
+fn use_name_building(u: BuildingUse) -> &'static str {
+    match u {
+        BuildingUse::Dwelling => "dwelling",
+        BuildingUse::Majlis => "majlis",
+        BuildingUse::Service => "service",
+        BuildingUse::Utility => "utility",
+        BuildingUse::Garage => "garage",
+        BuildingUse::Other => "other",
     }
 }
 

@@ -1754,7 +1754,7 @@ material = "ochre"
 id = "tank_cover"
 kind = "box"
 size = [0.7, 0.7, 0.03]
-position = [24.35, 8.95, 0.01]
+position = [25.5, 22.5, 0.01]
 material = "aluminium"
 
 [[structure]]

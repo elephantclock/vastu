@@ -165,6 +165,7 @@ fn slab_well_and_two_flights_land_at_the_specified_elevation() {
         top: 0.,
         thickness: 0.25,
         material: "concrete".into(),
+        on_grade: false,
         outline: vec![[0., 0.], [6., 0.], [6., 6.], [0., 6.]],
         holes: vec![vec![[1., 1.], [4., 1.], [4., 5.], [1., 5.]]],
     });

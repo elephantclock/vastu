@@ -118,14 +118,7 @@ fn failed(b: &vastu_bim::Building) -> Vec<String> {
 
 #[test]
 fn rules_catch_site_and_structure_faults() {
-    let base = failed(&villa());
-    assert_eq!(
-        base,
-        [
-            "uae_ad.plot.setback_street:plot",
-            "uae_ad.plot.setback_other:plot"
-        ]
-    );
+    assert!(failed(&villa()).is_empty());
 
     let mut b = villa();
     {
@@ -147,12 +140,116 @@ fn rules_catch_site_and_structure_faults() {
         "uae_ad.struct.live_corridor:corridor",
         "struct.beam.span_depth",
         "struct.column.size",
-        "uae_ad.plot.setback_other:plot",
+        "uae_ad.plot.setback_other:villa",
     ] {
         assert!(f.iter().any(|x| x.starts_with(want)), "{want} in {f:?}");
     }
     assert!(
         f.iter().any(|x| x.starts_with("uae_ad.struct.cover_")),
         "{f:?}"
+    );
+}
+
+#[test]
+fn villa_buildings_principal_and_accessory() {
+    let b = villa();
+    let ids = |sel: &str| -> Vec<String> { select(&b, sel).into_iter().map(|e| e.id).collect() };
+    assert_eq!(ids("building:principal"), ["villa"]);
+    assert_eq!(
+        ids("building:accessory"),
+        ["majlis_annex", "service_block", "utility_block"]
+    );
+    assert_eq!(ids("building:majlis"), ["majlis_annex"]);
+    // The villa: plinth and ground slab edge 5.95 m from the street (south) edge, 2.95 m
+    // from the west line; ground, first and roof (stair head) storeys; 11.9 m high.
+    near(prop(&b, "building", "villa", "setback_street"), 5.95, 1e-6);
+    near(prop(&b, "building", "villa", "setback_other"), 2.95, 1e-6);
+    near(prop(&b, "building", "villa", "storeys"), 3.0, 0.0);
+    near(prop(&b, "building", "villa", "height"), 11.9, 1e-6);
+    // The annex stands on the street and west lines, one storey, roof slab top at
+    // 0.3 + 4.25 = 4.55 m; its north wall face (4.35 + 0.15) is 1.5 m from the villa's
+    // south wall face (6.15 − 0.15).
+    near(
+        prop(&b, "building", "majlis_annex", "setback_min"),
+        0.0,
+        1e-6,
+    );
+    near(prop(&b, "building", "majlis_annex", "storeys"), 1.0, 0.0);
+    near(prop(&b, "building", "majlis_annex", "height"), 4.55, 1e-6);
+    near(
+        prop(&b, "building", "majlis_annex", "building_gap"),
+        1.5,
+        1e-6,
+    );
+    near(prop(&b, "building", "utility_block", "height"), 2.4, 1e-6);
+    // Annex (9 m) and utility block (5 m) on the 30 m street frontage.
+    near(
+        prop(&b, "plot", "plot", "accessory_street_frontage"),
+        14.0 / 30.0,
+        1e-6,
+    );
+    // The plot still measures every building (coverage counts all structures).
+    near(prop(&b, "plot", "plot", "setback_street"), 0.0, 1e-6);
+}
+
+#[test]
+fn accessory_rules_and_unclassified_plots() {
+    // Without a classification the whole model is one principal building: the setback
+    // rows see the annex and the blocks on the plot lines, as before.
+    let mut b = villa();
+    b.site.as_mut().unwrap().buildings.clear();
+    let f = failed(&b);
+    assert!(
+        f.contains(&"uae_ad.plot.setback_street:building".to_string()),
+        "{f:?}"
+    );
+    assert!(
+        f.contains(&"uae_ad.plot.setback_other:building".to_string()),
+        "{f:?}"
+    );
+    assert!(
+        !f.iter().any(|x| x.starts_with("uae_ad.accessory.")),
+        "{f:?}"
+    );
+
+    // An accessory building above 6 m fails the accessory height row.
+    let mut b = villa();
+    b.slabs
+        .iter_mut()
+        .find(|s| s.id == "annex_roof")
+        .unwrap()
+        .top = 6.0;
+    let f = failed(&b);
+    assert!(
+        f.contains(&"uae_ad.accessory.height:majlis_annex".to_string()),
+        "{f:?}"
+    );
+
+    // Calling the annex principal applies the villa setbacks to it.
+    let mut b = villa();
+    b.site.as_mut().unwrap().buildings[1].role = vastu_bim::BuildingRole::Principal;
+    let f = failed(&b);
+    assert!(
+        f.contains(&"uae_ad.plot.setback_street:majlis_annex".to_string()),
+        "{f:?}"
+    );
+
+    // A wider accessory frontage: the service block moved onto the street line.
+    let mut b = villa();
+    {
+        let site = b.site.as_mut().unwrap();
+        site.street_edges = vec![0, 1]; // the east edge faces a street too
+    }
+    // Service block (12.4 m) and utility block (2.6 m) on the 25 m east frontage, plus
+    // the annex and utility block on the south: (14 + 15) / 55.
+    near(
+        prop(&b, "plot", "plot", "accessory_street_frontage"),
+        29.0 / 55.0,
+        1e-6,
+    );
+    assert!(
+        failed(&b).contains(&"uae_ad.accessory.street_frontage:plot".to_string()),
+        "{:?}",
+        failed(&b)
     );
 }

@@ -25,6 +25,38 @@ plot_number = "VR-000 (placeholder)"
 datum = "finished plot level 0.00; add the level certificate value (RAK-217 proxy)"
 ground_level = 0
 soil = { allowable_bearing_kpa = 150, groundwater_depth = 3.0, unit_weight_kn_m3 = 18, founding_depth = 1.5, source = "practice: typical Abu Dhabi dense sand; replace with the approved geotechnical report", status = "practice" }
+# The south plot edge (corner 0 to corner 1) faces the street.
+street_edges = [0]
+
+# Buildings on the plot (AD-PL-033: an ancillary building has a secondary function).
+# Outlines enclose each building's walls, slabs and roofs.
+[[site.building]]
+id = "villa"
+name = "Main villa"
+role = "principal"
+use = "dwelling"
+outline = [[2.9, 5.9], [23.1, 5.9], [23.1, 20.1], [2.9, 20.1]]
+
+[[site.building]]
+id = "majlis_annex"
+name = "Men's majlis annex"
+role = "accessory"
+use = "majlis"
+outline = [[0, 0], [9.05, 0], [9.05, 4.6], [0, 4.6]]
+
+[[site.building]]
+id = "service_block"
+name = "Driver and service block"
+role = "accessory"
+use = "service"
+outline = [[25.7, 5.7], [30, 5.7], [30, 18.3], [25.7, 18.3]]
+
+[[site.building]]
+id = "utility_block"
+name = "Electrical intake and waste store"
+role = "accessory"
+use = "utility"
+outline = [[24.9, 0], [30, 0], [30, 2.7], [24.9, 2.7]]
 
 # Preliminary structure: columns, beams, ground beams and pad footings laid out and sized
 # by vastu-structure (report in .vastu/out/structure.json). Not for construction.
@@ -595,7 +627,7 @@ id = "w_stair_g"
 wall = "ext_g_3"
 offset = 11.75
 width = 1
-height = 1.6
+height = 1.4
 sill = 2.2
 operation = "fixed"
 panes = 1
@@ -1053,7 +1085,7 @@ id = "w_stair_f"
 wall = "ext_f_3"
 offset = 11.75
 width = 1
-height = 1.5
+height = 1.3
 sill = 2.1
 operation = "fixed"
 panes = 1
@@ -1123,6 +1155,7 @@ type = "external"
 level = "annex"
 path = [[0.15, 0.15], [8.85, 0.15], [8.85, 4.35], [0.15, 4.35]]
 closed = true
+height = 4.1
 
 [[wall]]
 id = "a_x655"
@@ -1130,6 +1163,7 @@ level = "annex"
 type = "partition"
 from = [6.55, 0.15]
 to = [6.55, 4.35]
+height = 4.1
 
 [[wall]]
 id = "a_y195"
@@ -1137,6 +1171,7 @@ level = "annex"
 type = "partition"
 from = [6.55, 1.95]
 to = [8.85, 1.95]
+height = 4.1
 
 [[room]]
 id = "majlis"
@@ -1269,6 +1304,7 @@ type = "external"
 level = "service"
 path = [[26.15, 6.15], [29.85, 6.15], [29.85, 17.85], [26.15, 17.85]]
 closed = true
+height = 3.35
 
 [[wall]]
 id = "s_y965"
@@ -1276,6 +1312,7 @@ level = "service"
 type = "partition"
 from = [26.15, 9.65]
 to = [29.85, 9.65]
+height = 3.35
 
 [[wall]]
 id = "s_y1175"
@@ -1283,6 +1320,7 @@ level = "service"
 type = "partition"
 from = [26.15, 11.75]
 to = [29.85, 11.75]
+height = 3.35
 
 [[wall]]
 id = "s_y1415"
@@ -1290,6 +1328,7 @@ level = "service"
 type = "partition"
 from = [26.15, 14.15]
 to = [29.85, 14.15]
+height = 3.35
 
 [[room]]
 id = "driver_room"
@@ -1441,8 +1480,9 @@ leaf_material = "aluminium"
 id = "slab_ground"
 level = "ground"
 outline = [[2.95, 5.95], [23.05, 5.95], [23.05, 20.05], [2.95, 20.05]]
-thickness = 0.25
+thickness = 0.15
 material = "concrete"
+on_grade = true
 
 [[stair]]
 id = "main_stair"
@@ -1461,7 +1501,7 @@ material = "marble_floor"
 id = "slab_first"
 level = "first"
 outline = [[3.15, 6.15], [22.85, 6.15], [22.85, 19.85], [3.15, 19.85]]
-thickness = 0.25
+thickness = 0.2
 holes = [[[9.865, 15], [11.1, 15], [11.1, 17.03], [12.335, 17.03], [12.335, 19.7], [9.865, 19.7]]]
 
 [[stair]]
@@ -1483,7 +1523,7 @@ material = "marble_floor"
 id = "roof_deck"
 level = "roof"
 outline = [[3.15, 6.15], [22.85, 6.15], [22.85, 19.85], [3.15, 19.85]]
-thickness = 0.25
+thickness = 0.2
 holes = [[[9.865, 15], [11.1, 15], [11.1, 16.74], [12.335, 16.74], [12.335, 19.7], [9.865, 19.7]]]
 
 [[roof]]
@@ -1498,7 +1538,7 @@ kind = { kind = "flat", fall = 0.0167, parapet_height = 1.8 }
 id = "head_cover"
 level = "roof"
 top = 3.2
-thickness = 0.2
+thickness = 0.15
 material = "render"
 outline = [[9.4, 13.3], [12.8, 13.3], [12.8, 20], [9.4, 20]]
 
@@ -1508,7 +1548,7 @@ outline = [[9.4, 13.3], [12.8, 13.3], [12.8, 20], [9.4, 20]]
 id = "annex_roof"
 level = "annex"
 top = 4.25
-thickness = 0.25
+thickness = 0.15
 material = "render"
 outline = [[0, 0], [9, 0], [9, 4.5], [0, 4.5]]
 
@@ -1516,7 +1556,7 @@ outline = [[0, 0], [9, 0], [9, 4.5], [0, 4.5]]
 id = "service_roof"
 level = "service"
 top = 3.5
-thickness = 0.2
+thickness = 0.15
 material = "render"
 outline = [[25.8, 5.8], [30, 5.8], [30, 18.2], [25.8, 18.2]]
 
@@ -1524,7 +1564,7 @@ outline = [[25.8, 5.8], [30, 5.8], [30, 18.2], [25.8, 18.2]]
 id = "utility_roof"
 level = "site"
 top = 2.4
-thickness = 0.15
+thickness = 0.2
 material = "render"
 outline = [[25, 0], [30, 0], [30, 2.6], [25, 2.6]]
 
@@ -1533,8 +1573,8 @@ outline = [[25, 0], [30, 0], [30, 2.6], [25, 2.6]]
 [[slab]]
 id = "villa_plinth"
 level = "site"
-top = 0.65
-thickness = 0.7
+top = 0.75
+thickness = 0.8
 material = "sandstone"
 outline = [[2.95, 5.95], [23.05, 5.95], [23.05, 20.05], [2.95, 20.05]]
 
