@@ -155,6 +155,7 @@ fn hand_computed_quantities() {
     assert_eq!(basin.sources, ["f1", "f2"]);
     assert_eq!(find(&q, "Stairs", "risers, total", "nr").quantity, 18.0);
     assert_eq!(q.items[0].reference, "S01.001");
+    assert_eq!(find(&q, "Summary", "GFA level g", "m2").quantity, 24.0);
     assert!(
         q.notes
             .iter()
@@ -194,7 +195,7 @@ fn csv_is_deterministic_and_quoted() {
     let a = to_csv(&q);
     assert_eq!(a, to_csv(&quantities(&small())));
     assert!(a.starts_with("ref,section,description,unit,quantity,source_ids\n"));
-    assert!(a.contains("\"Wall ext layer 1 200 mm block (Structure), net area"));
+    assert!(a.contains("\"Wall ext at level g layer 1 200 mm block (Structure), net area"));
     assert!(a.contains(",56.100,w1;w2;w3;w4\n"));
     assert!(a.contains("NOTE,,Quantities are estimates"));
     assert_eq!(to_xlsx(&q), to_xlsx(&quantities(&small())));

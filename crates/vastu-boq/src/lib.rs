@@ -44,7 +44,8 @@ pub struct Boq {
     pub notes: Vec<String>,
 }
 
-const SECTIONS: [&str; 12] = [
+const SECTIONS: [&str; 13] = [
+    "Summary",
     "Substructure/Slabs",
     "Walls",
     "Doors",
@@ -150,6 +151,17 @@ pub fn quantities(b: &Building) -> Boq {
         }
     }
 
+    // Summary: gross floor area per level (sum of room gross areas, centreline basis)
+    let mut gfa = Group::new();
+    for r in &b.rooms {
+        let d = format!(
+            "GFA level {}, sum of room gross areas (centreline basis)",
+            r.level
+        );
+        add(&mut gfa, &r.level, d, r.gross_area(), &r.id);
+    }
+    flush(gfa, 0, "m2", &mut push);
+
     // Slabs
     let (mut sa, mut sv) = (Group::new(), Group::new());
     for s in &b.slabs {
@@ -171,8 +183,8 @@ pub fn quantities(b: &Building) -> Boq {
             &s.id,
         );
     }
-    flush(sa, 0, "m2", &mut push);
-    flush(sv, 0, "m3", &mut push);
+    flush(sa, 1, "m2", &mut push);
+    flush(sv, 1, "m3", &mut push);
 
     // Walls
     let net_by_wall: BTreeMap<&str, f64> = b
@@ -212,10 +224,11 @@ pub fn quantities(b: &Building) -> Boq {
             continue;
         };
         for (i, l) in t.layers.iter().enumerate() {
-            let key = format!("{}|{:03}", t.id, i);
+            let key = format!("{}|{}|{:03}", t.id, w.level, i);
             let d = format!(
-                "Wall {} layer {} {} mm {} ({:?}), net area, centreline lengths, no junction deduction",
+                "Wall {} at level {} layer {} {} mm {} ({:?}), net area, centreline lengths, no junction deduction",
                 t.id,
+                w.level,
                 i + 1,
                 mm(l.thickness),
                 l.material,
@@ -227,8 +240,9 @@ pub fn quantities(b: &Building) -> Boq {
                     &mut wv,
                     &key,
                     format!(
-                        "Wall {} structure layer {} {} mm {}, volume of net area",
+                        "Wall {} at level {} structure layer {} {} mm {}, volume of net area",
                         t.id,
+                        w.level,
                         i + 1,
                         mm(l.thickness),
                         l.material
@@ -239,8 +253,8 @@ pub fn quantities(b: &Building) -> Boq {
             }
         }
     }
-    flush(wa, 1, "m2", &mut push);
-    flush(wv, 1, "m3", &mut push);
+    flush(wa, 2, "m2", &mut push);
+    flush(wv, 2, "m3", &mut push);
 
     // Doors and windows
     let mut g = Group::new();
@@ -258,7 +272,7 @@ pub fn quantities(b: &Building) -> Boq {
         );
         add(&mut g, &desc, desc.clone(), 1.0, &d.id);
     }
-    flush(g, 2, "nr", &mut push);
+    flush(g, 3, "nr", &mut push);
     let mut g = Group::new();
     for w in &b.windows {
         let desc = format!(
@@ -273,7 +287,7 @@ pub fn quantities(b: &Building) -> Boq {
         );
         add(&mut g, &desc, desc.clone(), 1.0, &w.id);
     }
-    flush(g, 3, "nr", &mut push);
+    flush(g, 4, "nr", &mut push);
 
     // Floor finishes, skirting, ceilings
     let (mut ff, mut sk, mut ce) = (Group::new(), Group::new(), Group::new());
@@ -311,9 +325,9 @@ pub fn quantities(b: &Building) -> Boq {
             );
         }
     }
-    flush(ff, 4, "m2", &mut push);
-    flush(sk, 5, "m", &mut push);
-    flush(ce, 6, "m2", &mut push);
+    flush(ff, 5, "m2", &mut push);
+    flush(sk, 6, "m", &mut push);
+    flush(ce, 7, "m2", &mut push);
 
     // Roofs
     let mut g = Group::new();
@@ -333,12 +347,12 @@ pub fn quantities(b: &Building) -> Boq {
         );
         add(&mut g, &d, d.clone(), area, &r.id);
     }
-    flush(g, 7, "m2", &mut push);
+    flush(g, 8, "m2", &mut push);
 
     // Stairs
     for s in &b.stairs {
         push(
-            8,
+            9,
             format!(
                 "Stair {:?} {} to {}, {} mm wide, {}, {} risers",
                 s.kind,
@@ -356,7 +370,7 @@ pub fn quantities(b: &Building) -> Boq {
     let risers: u32 = b.stairs.iter().map(|s| s.risers).sum();
     if !b.stairs.is_empty() {
         push(
-            8,
+            9,
             "Stair risers, total".into(),
             "nr",
             risers as f64,
@@ -370,23 +384,23 @@ pub fn quantities(b: &Building) -> Boq {
         let d = fixture_name(&f.kind);
         add(&mut g, &d, d.clone(), 1.0, &f.id);
     }
-    flush(g, 9, "nr", &mut push);
+    flush(g, 10, "nr", &mut push);
     let mut g = Group::new();
     for x in &b.devices {
         let d = device_name(x);
         add(&mut g, &d, d.clone(), 1.0, &x.id);
     }
-    flush(g, 10, "nr", &mut push);
+    flush(g, 11, "nr", &mut push);
     let mut g = Group::new();
     for e in &b.equipment {
         let d = equipment_name(e);
         add(&mut g, &d, d.clone(), 1.0, &e.id);
     }
-    flush(g, 11, "nr", &mut push);
+    flush(g, 12, "nr", &mut push);
 
     // Number rows within each section (stable sort keeps the emission order).
     rows.sort_by_key(|r| r.0);
-    let mut counts = [0usize; 12];
+    let mut counts = [0usize; 13];
     let items = rows
         .into_iter()
         .map(|(s, description, unit, q, mut src)| {
