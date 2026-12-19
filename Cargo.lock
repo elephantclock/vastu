@@ -1711,6 +1711,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "vastu-draw"
+version = "0.0.1"
+dependencies = [
+ "geo",
+ "thiserror",
+ "vastu-bim",
+]
+
+[[package]]
 name = "vastu-export"
 version = "0.0.1"
 dependencies = [
