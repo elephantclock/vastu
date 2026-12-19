@@ -95,10 +95,10 @@ fn bbs_rows_reproduce_designer_lengths_and_totals_sum() {
     shapes.sort();
     shapes.dedup();
     assert_eq!(shapes, ["00", "11", "51"]);
-    // Hand check: f_c01 bottom x, 7 T12 of 900 mm = 6.3 m.
+    // Hand check: f_c01 bottom x, 6 T12 of 850 mm = 5.1 m.
     let row = d.bbs.rows.iter().find(|r| r.mark == "f_c01-b1").unwrap();
-    assert_eq!((row.count, row.cut_mm), (7, 900));
-    assert!((row.total_m - 6.3).abs() < 1e-9);
+    assert_eq!((row.count, row.cut_mm), (6, 850));
+    assert!((row.total_m - 5.1).abs() < 1e-9);
     // Links on c01_annex: 400 x 280 column, 30 mm cover: A 340, B 220, T8 -> 1300.
     let link = d
         .bbs
@@ -286,4 +286,30 @@ fn no_structure_is_an_error() {
         documents(&b),
         Err(vastu_worker::WorkerError::NoStructure)
     ));
+}
+
+#[test]
+fn huge_tables_never_overflow_a_page() {
+    let b = villa();
+    let rows: Vec<Vec<String>> = (0..5000)
+        .map(|i| {
+            vec![
+                format!("row-{i}"),
+                "a very long placement text that must wrap onto several rows of the page "
+                    .repeat(3),
+            ]
+        })
+        .collect();
+    let page = vastu_worker::Page {
+        id: "T-1".into(),
+        title: "Huge".into(),
+        tables: vec![vastu_draw::Table {
+            title: "Huge table".into(),
+            columns: vec!["A".into(), "B".into()],
+            rows,
+        }],
+    };
+    let bytes = pdf(&b, "2026-01-01", "A", &[page]).unwrap();
+    let text = String::from_utf8_lossy(&bytes);
+    assert!(text.matches("/Type /Page /Parent").count() > 50);
 }

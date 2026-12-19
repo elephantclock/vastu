@@ -729,6 +729,65 @@ pub fn xlsx(tables: &[TableDoc]) -> Vec<u8> {
     zip_stored(&all)
 }
 
+/// Longest cell text printed on one line; longer cells continue on extra rows.
+const MAX_CELL: usize = 60;
+
+fn wrap_rows(t: &Table) -> Table {
+    let mut rows = Vec::new();
+    for r in &t.rows {
+        let cells: Vec<Vec<String>> = r.iter().map(|c| wrap(c, MAX_CELL)).collect();
+        for k in 0..cells.iter().map(Vec::len).max().unwrap_or(1) {
+            rows.push(
+                cells
+                    .iter()
+                    .map(|c| c.get(k).cloned().unwrap_or_default())
+                    .collect(),
+            );
+        }
+    }
+    Table {
+        title: t.title.clone(),
+        columns: t.columns.clone(),
+        rows,
+    }
+}
+
+/// Lay a page out as a sheet; when it does not fit, split its tallest table in two and
+/// retry, so no page can overflow however many rows there are.
+fn fit(p: &Page, info: &SheetInfo, out: &mut Vec<Sheet>) -> Result<(), WorkerError> {
+    let mut info = info.clone();
+    info.id = p.id.clone();
+    info.title = p.title.clone();
+    match Sheet::with_tables(info.clone(), p.tables.clone()) {
+        Ok(s) => {
+            out.push(s);
+            Ok(())
+        }
+        Err(e) => {
+            let (k, longest) = p
+                .tables
+                .iter()
+                .enumerate()
+                .max_by_key(|(_, t)| t.rows.len())
+                .map_or((0, 0), |(k, t)| (k, t.rows.len()));
+            if longest < 2 {
+                return Err(WorkerError::Layout {
+                    page: p.id.clone(),
+                    message: e.to_string(),
+                });
+            }
+            let mut a = p.clone();
+            let mut b = p.clone();
+            let rest = a.tables[k].rows.split_off(longest / 2);
+            b.tables[k].rows = rest;
+            a.id = format!("{}a", p.id);
+            b.id = format!("{}b", p.id);
+            fit(&a, &info, out)?;
+            fit(&b, &info, out)
+        }
+    }
+}
+
 /// A PDF with one A3 landscape sheet per page. The title block of every page carries the
 /// engineering disclaimer and the preliminary-design note.
 pub fn pdf(
@@ -751,11 +810,12 @@ pub fn pdf(
             unverified_rules: Vec::new(),
             notes: vec![PRELIMINARY_NOTE.into()],
         };
-        let s = Sheet::with_tables(info, p.tables.clone()).map_err(|e| WorkerError::Layout {
-            page: p.id.clone(),
-            message: e.to_string(),
-        })?;
-        sheets.push(s);
+        let wrapped = Page {
+            id: p.id.clone(),
+            title: p.title.clone(),
+            tables: p.tables.iter().map(wrap_rows).collect(),
+        };
+        fit(&wrapped, &info, &mut sheets)?;
     }
     vastu_draw::pdf(&sheets).map_err(|e| WorkerError::Layout {
         page: "pdf".into(),
