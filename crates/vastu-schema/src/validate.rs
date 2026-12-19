@@ -89,6 +89,12 @@ impl<'a> Field<'a> {
                 | "circuit"
                 | "rules"
                 | "sheet"
+                | "site"
+                | "structural"
+                | "grid"
+                | "column"
+                | "beam"
+                | "footing"
         )
     }
 
@@ -361,12 +367,20 @@ pub fn validate(file: &str, text: &str) -> Result<SceneModel, ValidationError> {
     if errors.is_empty()
         && let Err(e) = scene.building()
     {
-        let matches = |f: &&Field<'_>| f.section == e.table && f.node == Some(&e.id);
+        // Single tables such as [site] carry no id; their errors use the table name.
+        let matches = |f: &&Field<'_>| {
+            f.section == e.table && (f.node == Some(&e.id) || (f.node.is_none() && e.id == e.table))
+        };
+        // Grid axes are keyed by `name` rather than `id`.
+        let named = |f: &&Field<'_>| {
+            f.section == e.table && f.key == "name" && f.value.get_ref().as_str() == Some(&e.id)
+        };
         let at = all
             .iter()
             .filter(matches)
             .find(|f| f.key == e.field)
             .or_else(|| all.iter().find(matches))
+            .or_else(|| all.iter().find(named))
             .map_or(0, |f| f.value.span().start);
         let mut diagnostic = source.diagnostic(*e.code, at, Some(&e.id), e.message);
         if let Some(fix) = &mut diagnostic.fix {

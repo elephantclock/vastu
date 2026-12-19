@@ -184,6 +184,12 @@ impl From<SheetView> for bim::SheetView {
     }
 }
 
+mod structural;
+pub use structural::{
+    Beam, BeamKind, Column, Concrete, ElementClass, Footing, FootingShape, GridAxis, GridDirection,
+    LiveLoad, Site, Soil, Structural, ValueStatus,
+};
+
 fn convert<T: Into<U>, U>(items: Vec<T>) -> Vec<U> {
     items.into_iter().map(Into::into).collect()
 }
@@ -330,6 +336,7 @@ impl SceneModel {
             });
         }
         self.services(&mut b)?;
+        self.structural(&mut b)?;
         for s in self.sheet.iter().cloned() {
             b.sheets.push(bim::Sheet {
                 id: s.id,

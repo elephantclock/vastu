@@ -65,6 +65,12 @@ tables! {
         #[serde(default, skip_serializing_if = "Vec::is_empty")] system: Vec<building::System>,
         #[serde(default, skip_serializing_if = "Vec::is_empty")] sheet: Vec<building::Sheet>,
         #[serde(skip_serializing_if = "Option::is_none")] rules: Option<building::Rules>,
+        #[serde(skip_serializing_if = "Option::is_none")] site: Option<building::Site>,
+        #[serde(skip_serializing_if = "Option::is_none")] structural: Option<building::Structural>,
+        #[serde(default, skip_serializing_if = "Vec::is_empty")] grid: Vec<building::GridAxis>,
+        #[serde(default, skip_serializing_if = "Vec::is_empty")] column: Vec<building::Column>,
+        #[serde(default, skip_serializing_if = "Vec::is_empty")] beam: Vec<building::Beam>,
+        #[serde(default, skip_serializing_if = "Vec::is_empty")] footing: Vec<building::Footing>,
         #[serde(skip)] sources: BTreeMap<String, Location>,
     }
     Assertion { #[serde(alias = "expression")] expr: String, #[serde(alias = "tol")] tolerance: Option<f64>, message: Option<String> }

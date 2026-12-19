@@ -845,8 +845,13 @@ pub struct Loads {
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum Section {
     /// `b` along the local x axis, `h` along local y.
-    Rect { b: f64, h: f64 },
-    Circle { d: f64 },
+    Rect {
+        b: f64,
+        h: f64,
+    },
+    Circle {
+        d: f64,
+    },
 }
 
 /// One storey length of a column. Segments of one vertical line share `line`.
