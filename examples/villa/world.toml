@@ -16,6 +16,23 @@ exposure = 1.12
 [rules]
 packs = ["generic", "uae-ad-villa"]
 
+# Site and ground. Soil values are practice placeholders until the approved geotechnical
+# report (GS-065, GS-078, GS-079) gives the bearing capacity and groundwater level.
+
+[site]
+plot = [[0, 0], [30, 0], [30, 25], [0, 25]]
+plot_number = "VR-000 (placeholder)"
+datum = "finished plot level 0.00; add the level certificate value (RAK-217 proxy)"
+ground_level = 0
+soil = { allowable_bearing_kpa = 150, groundwater_depth = 3.0, unit_weight_kn_m3 = 18, founding_depth = 1.5, source = "practice: typical Abu Dhabi dense sand; replace with the approved geotechnical report", status = "practice" }
+
+# Preliminary structure: columns, beams, ground beams and pad footings laid out and sized
+# by vastu-structure (report in .vastu/out/structure.json). Not for construction.
+
+[structural]
+auto = true
+span_limit = 6
+
 [[level]]
 id = "site"
 name = "Site"
@@ -1417,14 +1434,15 @@ operation = "double"
 frame_material = "aluminium"
 leaf_material = "aluminium"
 
-# Slabs. The ground slab projects 50 mm past the wall faces as the plinth coping.
+# Slabs. The ground slab (concrete; room finishes sit on it) projects 50 mm past the wall
+# faces as the plinth edge.
 
 [[slab]]
 id = "slab_ground"
 level = "ground"
 outline = [[2.95, 5.95], [23.05, 5.95], [23.05, 20.05], [2.95, 20.05]]
 thickness = 0.25
-material = "limestone"
+material = "concrete"
 
 [[stair]]
 id = "main_stair"
@@ -1686,6 +1704,14 @@ id = "aerial_cutaway"
 position = [14, -5, 27]
 target = [13, 12.6, 7.4]
 fov = 46
+
+# Cut at the target height (0.62 m, under the ground slab): the column necks of the
+# preliminary frame stand out of the plot paving. Footings and ground beams are below grade.
+[[camera]]
+id = "structure_cutaway"
+position = [19, 0.5, 9.5]
+target = [13, 13, 0.62]
+fov = 55
 
 [[camera]]
 id = "majlis_interior"

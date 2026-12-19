@@ -3,6 +3,7 @@
 
 mod details;
 mod floors;
+mod frame;
 mod walls;
 
 use glam::DVec2 as V;
@@ -69,6 +70,19 @@ pub fn compile(b: &Building, materials: &Materials) -> std::result::Result<Scene
     build!(fixtures, "fixture", details::fixture);
     build!(equipment, "equipment", details::equipment);
     build!(devices, "device", details::device);
+    if let Some(s) = &b.structure {
+        macro_rules! members {
+            ($collection:ident,$prefix:literal,$builder:path) => {
+                for element in &s.$collection {
+                    let node = format!("{}/{}", $prefix, element.id);
+                    $builder(&mut output, element, &node).map_err(|cause| Error { node, cause })?;
+                }
+            };
+        }
+        members!(footings, "footing", frame::footing);
+        members!(columns, "column", frame::column);
+        members!(beams, "beam", frame::beam);
+    }
     Ok(output.scene)
 }
 

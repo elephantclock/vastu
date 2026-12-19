@@ -1,0 +1,17 @@
+[package]
+name = "vastu-structure"
+description = "Deterministic preliminary structural layout and design for Vastu buildings"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+vastu-bim = { path = "../vastu-bim" }
+vastu-core = { path = "../vastu-core" }
+thiserror = "2"
+serde = { workspace = true }
+
+[dev-dependencies]
+serde_json = "1"

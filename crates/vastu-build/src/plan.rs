@@ -113,6 +113,23 @@ pub fn plan_with_assets(
         .as_ref()
         .is_some_and(|t| t.river.is_some() || !t.rivers.is_empty());
     let building = match model.building() {
+        // Preliminary structural layout and design run before hashing, so member changes
+        // invalidate the building node and the design report travels with the model.
+        Ok(Some(mut b)) => match vastu_structure::apply(&mut b) {
+            Ok(findings) => {
+                for f in findings {
+                    graph.problems.push((f.node, *f.code, f.message));
+                }
+                Some(b)
+            }
+            Err(e) => {
+                graph
+                    .problems
+                    .push((e.element.clone(), vastu_core::STRUCT_DESIGN, e.to_string()));
+                b.structure = None;
+                Some(b)
+            }
+        },
         Ok(value) => value,
         Err(e) => {
             graph

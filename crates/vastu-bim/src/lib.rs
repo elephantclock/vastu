@@ -824,9 +824,15 @@ pub struct Loads {
     /// Live load for room uses without an entry, kN/m2.
     #[serde(default)]
     pub default_live: DesignValue,
-    /// Finishes, screed, ceilings and services, kN/m2.
+    /// Finishes, screed, ceilings and services on floors, kN/m2.
     #[serde(default)]
     pub superimposed_dead: DesignValue,
+    /// Insulation, screed to falls, membrane and tiles on roof slabs, kN/m2.
+    #[serde(default)]
+    pub roof_superimposed_dead: DesignValue,
+    /// Live load on roofs without stair access, kN/m2 (equipment added separately).
+    #[serde(default)]
+    pub inaccessible_roof_live: DesignValue,
     /// Reinforced concrete unit weight, kN/m3.
     #[serde(default)]
     pub concrete_density: DesignValue,
