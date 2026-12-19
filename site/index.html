@@ -3,11 +3,11 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Vastu: describe a place, walk through it in seconds</title>
-  <meta name="description" content="Vastu is an open-source, pure-Rust world compiler built for AI agents. Describe a place in text; get a verified, walkable 3D world. Build it with us using your AI agent.">
-  <meta property="og:title" content="Vastu: the world compiler for AI agents">
-  <meta property="og:description" content="Describe a place in text. Get a verified, walkable 3D world. Open source, pure Rust, built together.">
-  <meta property="og:image" content="assets/vastu-taj-front.jpg">
+  <title>Vastu: describe a building, get drawings, BIM and quantities</title>
+  <meta name="description" content="Vastu is an open engineering compiler for construction. An AI agent describes a building as text; Vastu compiles it into a checked 3D model, drawings, IFC, a bill of quantities and rule-check results for engineers to review. Pure Rust, offline, open source.">
+  <meta property="og:title" content="Vastu: an open engineering compiler for construction">
+  <meta property="og:description" content="Describe a building as text. Get a 3D model, drawings, IFC and quantities that an engineer can review. Open source, pure Rust.">
+  <meta property="og:image" content="assets/villa-front.jpg">
   <link rel="icon" href="assets/vastu-mark.svg" type="image/svg+xml">
   <link rel="stylesheet" href="style.css">
 </head>
@@ -18,9 +18,10 @@
   <nav aria-label="Primary">
     <a class="brand" href="./"><img src="assets/vastu-mark.svg" alt="" width="28" height="28"> Vastu</a>
     <ul>
-      <li><a href="#made">Made with Vastu</a></li>
-      <li><a href="#how">How it works</a></li>
+      <li><a href="#package">What you get</a></li>
+      <li><a href="#villa">The villa</a></li>
       <li><a href="#roadmap">Roadmap</a></li>
+      <li><a href="#try">Try it</a></li>
       <li><a href="#join">Build with us</a></li>
       <li><a class="gh" href="https://github.com/elephantclock/vastu">GitHub</a></li>
     </ul>
@@ -30,139 +31,221 @@
 <main id="main">
   <section class="hero" aria-labelledby="hero-title">
     <div class="hero-text">
-      <h1 id="hero-title">Describe a place.<br>Walk through it in seconds.</h1>
-      <p class="lede">Vastu is an open-source world compiler written entirely in Rust and built for AI agents. A text file goes in; a verified, beautiful, walkable 3D world comes out, exact to the centimetre.</p>
+      <h1 id="hero-title">Describe a building.<br>Get drawings, BIM and quantities.</h1>
+      <p class="lede">Vastu is an open engineering compiler for construction. An AI agent describes a building as text; Vastu compiles it into a checked 3D model, a drawing set, an IFC model, a bill of quantities and rule-check results that engineers can review and stamp.</p>
+      <ul class="chips" aria-label="Outputs">
+        <li>Drawings: PDF, SVG, DXF</li>
+        <li>BIM: IFC4</li>
+        <li>Quantities: CSV, XLSX</li>
+      </ul>
       <p class="actions">
-        <a class="btn primary" href="demo/taj.html">Walk through the Taj in your browser</a>
-        <a class="btn" href="#try">Try it yourself</a>
+        <a class="btn primary" href="#try">Try it</a>
+        <a class="btn" href="#package">See what it produces</a>
       </p>
     </div>
+    <figure class="hero-img">
+      <img src="assets/villa-front.jpg" alt="Front view of the example villa: a two-storey house with a flat roof, a detached majlis and a carport, rendered by Vastu" width="1280" height="720">
+      <figcaption>The example UAE villa, compiled from one text file and rendered by Vastu.</figcaption>
+    </figure>
+  </section>
 
-    <div class="compile" role="group" aria-label="A world description and the world it produces">
-      <figure class="source">
-        <figcaption>world.toml</figcaption>
-<pre><code><span class="k">[world]</span>
-name = <span class="s">"taj"</span>
-look = <span class="s">"golden_hour"</span>
+  <p class="disclaimer" role="note"><strong>Vastu output is not for construction.</strong> Drawings, models and quantities need review and stamping by a licensed engineer. Rule packs are advisory and unverified; no code compliance is claimed.</p>
 
-<span class="k">[[structure]]</span>
-id         = <span class="s">"dome"</span>
-kind       = <span class="s">"lathe"</span>
-profile    = <span class="s">"onion"</span>
-base       = [<span class="n">0</span>, <span class="n">0</span>, <span class="n">40</span>]   <span class="c"># metres</span>
-height     = <span class="n">24</span>
-max_radius = <span class="n">14.9</span>
+  <section id="package" aria-labelledby="package-title">
+    <h2 id="package-title">One text file in, a construction package out</h2>
+    <p class="intro">A building is a <code>world.toml</code> file: levels, wall types, walls, doors, fixtures, sheets. It reads like a schedule and diffs like code. This excerpt is from the example villa.</p>
+    <figure class="source wide code-block">
+      <figcaption>examples/villa/world.toml (excerpt)</figcaption>
+<pre><code><span class="k">[[wall]]</span>
+id    = <span class="s">"ext_g"</span>
+type  = <span class="s">"external"</span>
+level = <span class="s">"ground"</span>
+path  = [[<span class="n">3.15</span>, <span class="n">6.15</span>], [<span class="n">22.85</span>, <span class="n">6.15</span>], [<span class="n">22.85</span>, <span class="n">19.85</span>], [<span class="n">3.15</span>, <span class="n">19.85</span>]]
+closed = <span class="n">true</span>
 
-<span class="k">[[scatter]]</span>
-species = <span class="s">"cypress"</span>
-along   = [<span class="s">"canal_north"</span>, <span class="s">"canal_south"</span>]
-spacing = <span class="n">12</span>
+<span class="k">[[door]]</span>
+id     = <span class="s">"main_entrance"</span>
+wall   = <span class="s">"ext_g_1"</span>
+offset = <span class="n">8.8</span>
+width  = <span class="n">1.8</span>
+height = <span class="n">2.8</span>
+operation = <span class="s">"double"</span>
 
-<span class="k">[[assert]]</span>
-expr      = <span class="s">"top(finial) == 73"</span>
-tolerance = <span class="n">0.01</span></code></pre>
+<span class="k">[[fixture]]</span>
+id       = <span class="s">"wc_parents"</span>
+room     = <span class="s">"parents_bath"</span>
+kind     = <span class="s">"wc"</span>
+position = [<span class="n">14.595</span>, <span class="n">7.45</span>]
+
+<span class="k">[[sheet]]</span>
+id    = <span class="s">"A-101"</span>
+title = <span class="s">"Ground floor plan"</span>
+paper = <span class="s">"A1"</span>
+scale = <span class="n">50</span>
+view  = { kind = <span class="s">"plan"</span>, level = <span class="s">"ground"</span>, cut_height = <span class="n">1.2</span> }</code></pre>
+    </figure>
+
+    <div class="outputs">
+      <figure>
+        <img src="assets/villa-plan-ground.jpg" alt="Ground floor plan sheet of the villa with walls, doors, windows, room names and dimensions" loading="lazy" width="1800" height="1262">
+        <figcaption><strong>Drawings.</strong> <code>vastu drawings</code> writes a 17-sheet set as one PDF, plus SVG and DXF per sheet. This is the ground floor plan. DXF opens in FreeCAD.</figcaption>
       </figure>
-      <figure class="result">
-        <video id="clip" src="assets/vastu-replay.mp4" poster="assets/vastu-replay-poster.jpg" muted loop playsinline preload="metadata" aria-label="Build timelapse of the Taj Mahal example: the river fills, the mausoleum and garden rise, arches are cut and trees grow"></video>
-        <figcaption>Rendered by Vastu. The Taj example builds itself in 15 seconds with <code>vastu replay</code>.</figcaption>
+      <figure>
+        <img src="assets/villa-cutaway.jpg" alt="Cutaway 3D view of the villa showing rooms, walls and floors" loading="lazy" width="1280" height="720">
+        <figcaption><strong>3D model.</strong> The same file builds a model you can walk through in a browser with <code>vastu view</code>, and export as <strong>IFC4</strong> with <code>vastu export --format ifc</code>: storeys, layered walls, openings, doors, windows, slabs, roof, stairs and spaces. IfcOpenShell reports 0 issues on the villa.</figcaption>
       </figure>
     </div>
+
+    <h3 class="h3-block">Bill of quantities</h3>
+    <p class="intro"><code>vastu boq</code> writes CSV and XLSX: 183 items for the villa, with a floor-area summary first. Real rows from the villa:</p>
+    <div class="table-wrap">
+      <table>
+        <caption class="sr">Selected rows from the villa bill of quantities</caption>
+        <thead><tr><th scope="col">Ref</th><th scope="col">Section</th><th scope="col">Item</th><th scope="col">Unit</th><th scope="col" class="num">Qty</th></tr></thead>
+        <tbody>
+          <tr><td>S01.003</td><td>Summary</td><td>GFA level ground, sum of room gross areas</td><td>m2</td><td class="num">269.890</td></tr>
+          <tr><td>S02.003</td><td>Slabs</td><td>Slab 250 mm limestone at level ground, net of holes</td><td>m2</td><td class="num">283.410</td></tr>
+          <tr><td>S03.013</td><td>Walls</td><td>Wall external at level ground, 200 mm block (structure), net area</td><td>m2</td><td class="num">227.880</td></tr>
+          <tr><td>S04.001</td><td>Doors</td><td>Door 1000x2200 mm, single, aluminium frame and leaf</td><td>nr</td><td class="num">1.000</td></tr>
+          <tr><td>S06.001</td><td>Floor finishes</td><td>Floor finish marble_floor, gross room area</td><td>m2</td><td class="num">296.380</td></tr>
+          <tr><td>S09.001</td><td>Roof</td><td>Roof flat, 55 mm membrane, surface area</td><td>m2</td><td class="num">269.890</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="later">Quantities are estimates, not for tender without review by a quantity surveyor.</p>
+
+    <h3 class="h3-block">Rule checks</h3>
+    <p class="intro"><code>vastu check</code> runs 28 design asserts and rule packs. The villa passes 393 rules with 0 failures: 20 generic checks and 30 checks in the <code>uae-ad-villa</code> pack, applied across the building. Every rule value is unverified and advisory.</p>
   </section>
 
   <section class="why" aria-labelledby="why-title">
-    <h2 id="why-title">Engines were built for people clicking. Agents need something else.</h2>
-    <p class="intro">Building a Taj Mahal prototype with agents in Blender and Unreal, we hit every wall: booleans that failed silently, errors with no message, async-only tools, and no way to prove the result was right. Vastu answers each one.</p>
+    <h2 id="why-title">Why it is different</h2>
     <dl class="contrast">
-      <div><dt>Text an agent can read and diff</dt><dd>One <code>world.toml</code>, with a JSON Schema the agent can ask for.</dd></div>
-      <div><dt>Feedback it can trust</dt><dd>Deterministic, cached builds. Every command prints JSON.</dd></div>
-      <div><dt>Errors it can fix</dt><dd>A code, the exact line, and a ready-to-apply JSON Patch.</dd></div>
-      <div><dt>Proof instead of promises</dt><dd>Dimension checks, budgets, and image regression against frames a human approved.</dd></div>
-      <div><dt>Results people want to share</dt><dd>Beautiful defaults, live preview, a build timelapse, and one offline file for any phone.</dd></div>
+      <div><dt>Reviewable text</dt><dd>The building is a text file. A change is a git diff that an engineer can read.</dd></div>
+      <div><dt>Deterministic</dt><dd>The same input always gives the same output, so a result can be reproduced and audited.</dd></div>
+      <div><dt>Rules that cite sources</dt><dd>Each rule names its source and says whether it is verified. Today none are.</dd></div>
+      <div><dt>Open formats</dt><dd>PDF, DXF, IFC, CSV and XLSX. Nothing needs Vastu to open it.</dd></div>
+      <div><dt>One offline binary</dt><dd>One Rust binary, no C or C++ linked. It works without a network.</dd></div>
+      <div><dt>Errors an agent can fix</dt><dd>Every error has a code, the exact location and, where possible, a JSON Patch fix.</dd></div>
     </dl>
   </section>
 
-  <section class="how" id="how" aria-labelledby="how-title">
-    <h2 id="how-title">Vastu is the tool. Mestri is the builder.</h2>
-    <p class="intro"><strong>Vastu</strong> (Sanskrit: the science of building places) is deterministic, pure Rust, with no AI inside. <strong>Mestri</strong> (the master mason) is the guide any AI coding agent follows to build worlds with it.</p>
-    <ol class="loop">
-      <li><h3>Clarify</h3><p>Purpose, scale, real references, time of day.</p></li>
-      <li><h3>Describe</h3><p>Write or edit <code>world.toml</code>.</p></li>
-      <li><h3>Build</h3><p><code>vastu build</code> compiles only what changed.</p></li>
-      <li><h3>Check</h3><p><code>vastu check</code> measures everything and suggests fixes.</p></li>
-      <li><h3>Look</h3><p><code>vastu preview</code> renders a contact sheet to inspect.</p></li>
-      <li><h3>Share</h3><p><code>vastu share</code> writes one offline file; <code>export</code> goes to Unreal, Godot or Blender.</p></li>
-    </ol>
+  <section id="villa" aria-labelledby="villa-title">
+    <h2 id="villa-title">The villa</h2>
+    <p class="intro">The reference project is a UAE villa on a 30 by 25 m plot: a 20 by 14 m main house (ground, first floor and roof), a detached men's majlis, a service block, a three-car carport and a roof plant screen.</p>
+    <ul class="stats" aria-label="Villa figures">
+      <li><b>40</b> rooms</li>
+      <li><b>53</b> fixtures</li>
+      <li><b>283</b> electrical devices</li>
+      <li><b>55</b> equipment items</li>
+      <li><b>57</b> circuits</li>
+      <li><b>286,282</b> triangles</li>
+    </ul>
+    <div class="gallery">
+      <figure><img src="assets/villa-front.jpg" alt="Front view of the villa" loading="lazy" width="1280" height="720"><figcaption>Front</figcaption></figure>
+      <figure><img src="assets/villa-cutaway.jpg" alt="Cutaway view of the villa" loading="lazy" width="1280" height="720"><figcaption>Cutaway</figcaption></figure>
+      <figure><img src="assets/villa-roof.jpg" alt="View of the villa roof and plant screen" loading="lazy" width="1280" height="720"><figcaption>Roof</figcaption></figure>
+      <figure><img src="assets/villa-interior.jpg" alt="Interior view of a villa room" loading="lazy" width="1280" height="720"><figcaption>Interior (basic for now)</figcaption></figure>
+      <figure class="plan"><img src="assets/villa-plan-first.jpg" alt="First floor plan sheet of the villa" loading="lazy" width="1800" height="1262"><figcaption>First floor plan sheet</figcaption></figure>
+    </div>
+    <p class="later">The plan from bare plot to completion is written down in <a href="https://github.com/elephantclock/vastu/blob/main/docs/VILLA-SPEC.md">docs/VILLA-SPEC.md</a>: 13 construction stages, the full sheet list, requirements by discipline with citations, and the design of a cost and manpower module.</p>
   </section>
 
-  <section class="proto" id="made" aria-labelledby="made-title">
-    <h2 id="made-title">Made with Vastu</h2>
-    <p class="intro">Every image here comes from a <code>world.toml</code> file in the repository, built and rendered by Vastu on one computer. The Taj world passes 17 measured checks, from minaret height to left-right symmetry.</p>
-    <figure class="wide"><img src="assets/vastu-taj-front.jpg" alt="The Taj Mahal example at golden hour, seen along the water channel between rows of cypress trees" loading="lazy" width="1600" height="900"><figcaption>The Taj example from the garden axis: 2.5 million triangles, rendered in about 70 ms.</figcaption></figure>
-    <figure class="wide"><img src="assets/vastu-taj-aerial.jpg" alt="Aerial view of the Taj example: the river, the walled four-part garden with its water channels and the mausoleum on its plinth" loading="lazy" width="1600" height="900"><figcaption>The whole site from above: river, walls, four-part garden and the mausoleum on its plinth.</figcaption></figure>
-    <figure class="wide"><img src="assets/vastu-gallery.jpg" alt="Six small worlds: a courtyard house with a fountain, a river village with a jetty, a domed pavilion in a four-part garden, a hill fort, a minaret, and a red sandstone city gate" loading="lazy" width="1800" height="675"><figcaption>Five starter worlds you get with <code>vastu new</code>, and a city gate that an AI agent built from a one-line request by following the Mestri guide.</figcaption></figure>
+  <section id="uae" aria-labelledby="uae-title">
+    <h2 id="uae-title">UAE first</h2>
+    <p class="intro">We start with one building type in one place. <a href="https://github.com/elephantclock/vastu/tree/main/docs/uae-requirements">docs/uae-requirements</a> holds 757 requirements extracted from 24 public documents, each with page and clause: Abu Dhabi DMT and ADM, DoE, Estidama, Ras Al Khaimah, Dubai Municipality, DDA and Trakhees, Aldar and Sharjah.</p>
+    <p class="intro">We chose the UAE because permit authorities there are moving toward BIM submissions and automated checks, and a machine-readable building suits that. This is our reading of public documents. No authority has endorsed or reviewed Vastu.</p>
+  </section>
+
+  <section class="roadmap" id="roadmap" aria-labelledby="roadmap-title">
+    <h2 id="roadmap-title">Roadmap</h2>
+    <p class="intro">One building first, then compounds, communities and cities.</p>
+    <ol class="milestones">
+      <li><span class="m">1</span><div><h3>Building</h3><p>Rooms, walls, openings, drawings, IFC, quantities and rule checks, for a villa.</p><span class="state">Done</span></div></li>
+      <li class="now"><span class="m">2</span><div><h3>Structure</h3><p>Grid, footings, beams, reinforcement.</p><span class="state">Next</span></div></li>
+      <li><span class="m">3</span><div><h3>Services</h3><p>Plumbing and drainage, electrical, fire alarm, HVAC routing.</p><span class="state">Planned</span></div></li>
+      <li><span class="m">4</span><div><h3>Worker outputs and 4D</h3><p>Setting-out, bar bending schedules, task cards in crew languages, and a build sequence over time.</p><span class="state">Planned</span></div></li>
+      <li><span class="m">5</span><div><h3>Cost and manpower</h3><p>Material cost and labour from the quantities. Designed, not built.</p><span class="state">Planned</span></div></li>
+      <li><span class="m">6</span><div><h3>Permit set for one real villa</h3><p>An engineer-reviewed permit set for a real project.</p><span class="state">Planned</span></div></li>
+      <li><span class="m">7</span><div><h3>Compounds</h3><p>Several buildings on shared land.</p><span class="state">Planned</span></div></li>
+      <li><span class="m">8</span><div><h3>Communities</h3><p>Streets, plots and shared services.</p><span class="state">Planned</span></div></li>
+      <li><span class="m">9</span><div><h3>Cities</h3><p>Districts and networks.</p><span class="state">Planned</span></div></li>
+    </ol>
+    <p class="later">Detail: <a href="https://github.com/elephantclock/vastu/blob/main/docs/ROADMAP.md">ROADMAP.md</a> and <a href="https://github.com/elephantclock/vastu/blob/main/docs/BUILDINGS.md">BUILDINGS.md</a>.</p>
   </section>
 
   <section class="how" id="try" aria-labelledby="try-title">
     <h2 id="try-title">Try it</h2>
-    <p class="intro">Vastu is not packaged yet. You can build it from source with the stable Rust toolchain; it needs no other tools.</p>
-    <figure class="source wide">
+    <p class="intro">Vastu is not packaged yet. Build it from source with the stable Rust toolchain; nothing else is needed.</p>
+    <figure class="source wide code-block">
 <pre><code>git clone https://github.com/elephantclock/vastu
 cd vastu
 cargo install --path crates/vastu-cli
 
-vastu new river-village       <span class="c"># a starter world in ./river-village</span>
-cd river-village
-vastu build                   <span class="c"># compile the world</span>
-vastu check                   <span class="c"># measure it against its assertions</span>
-vastu view --open             <span class="c"># walk through it in your browser</span>
-vastu share --out village.html  <span class="c"># one offline file to send anyone</span></code></pre>
+cd examples/villa
+vastu check                     <span class="c"># design asserts and rule packs</span>
+vastu drawings                  <span class="c"># 17-sheet PDF set, SVG and DXF per sheet</span>
+vastu export --format ifc       <span class="c"># IFC4 model</span>
+vastu boq                       <span class="c"># bill of quantities, CSV and XLSX</span>
+vastu view                      <span class="c"># walk through it in a browser (WebGPU)</span></code></pre>
     </figure>
-    <p class="later">Other commands: <code>preview</code> renders images (with or without a GPU), <code>watch</code> rebuilds as you edit, <code>replay</code> makes a build timelapse, <code>export</code> writes glTF for Blender, Godot or Unreal, and <code>explain</code> describes any error code.</p>
   </section>
 
-  <section class="roadmap" id="roadmap" aria-labelledby="roadmap-title">
-    <h2 id="roadmap-title">Roadmap to the first lovable release</h2>
-    <p class="intro">Milestones M0 to M5 are built and on the main branch. Next comes hardening: every operating system, phones, and a first packaged release.</p>
-    <ol class="milestones">
-      <li><span class="m">M0</span><div><h3>Skeleton</h3><p>Workspace, CI, pure-Rust gate, <code>schema</code> / <code>validate</code> / <code>doctor</code>.</p><span class="state">Built</span></div></li>
-      <li><span class="m">M1</span><div><h3>Geometry and builds</h3><p>Arches, domes, towers, robust booleans, cached build graph, glTF export.</p><span class="state">Built</span></div></li>
-      <li><span class="m">M2</span><div><h3>Terrain, water, trees</h3><p>Heightfields, rivers, procedural trees that keep their leaves at every distance.</p><span class="state">Built</span></div></li>
-      <li><span class="m">M3</span><div><h3>Renderer and preview</h3><p>wgpu lighting, shadows, sky and water; image regression.</p><span class="state">Built</span></div></li>
-      <li><span class="m">M4</span><div><h3>Viewer and sharing</h3><p>Browser walkthrough, live reload under a second, one-file sharing.</p><span class="state">Built</span></div></li>
-      <li><span class="m">M5</span><div><h3>Lovable polish</h3><p>Look presets, templates, build timelapse, the Mestri guide.</p><span class="state">Built</span></div></li>
-      <li class="now"><span class="m">M6</span><div><h3>Hardening</h3><p>Cross-platform builds, phones and tablets, an Unreal adapter and the first release.</p><span class="state">Next</span></div></li>
-    </ol>
-    <p class="later"><strong>Buildings track: drawings, IFC and quantities are built.</strong> A two-storey villa can now produce a 17-sheet PDF set (with SVG and DXF per sheet) via <code>vastu drawings</code>, an IFC model via <code>vastu export --format ifc</code>, and a bill of quantities via <code>vastu boq</code>. Plumbing, electrical and HVAC are next. Drawings need review by a licensed engineer before permit or construction use. <a href="https://github.com/elephantclock/vastu/blob/main/docs/BUILDINGS.md">Track design</a></p>
-    <p class="later">After that: exact CAD, cities, quality tiers for phones, a live runtime, a game layer and multiplayer worlds. <a href="https://github.com/elephantclock/vastu/blob/main/docs/ROADMAP.md">Full roadmap</a></p>
+  <section class="status" id="status" aria-labelledby="status-title">
+    <h2 id="status-title">Status and limits</h2>
+    <p class="intro">What works today is the building: the villa, its drawings, IFC, quantities and rule checks. What does not exist yet:</p>
+    <ul class="limits">
+      <li>Structural design: grid, footings, beams and reinforcement. This is next.</li>
+      <li>Routed pipes, cables and ducts.</li>
+      <li>Worker outputs: setting-out, bar bending schedules and task cards in crew languages.</li>
+      <li>The cost and manpower module. It is designed, not built.</li>
+      <li>Review by a licensed engineer. None has happened yet.</li>
+      <li>Interiors are basic.</li>
+    </ul>
+    <p class="disclaimer inline"><strong>Vastu output is not for construction.</strong> Drawings, models and quantities need review and stamping by a licensed engineer. Rule packs are advisory and unverified; no code compliance is claimed.</p>
+  </section>
+
+  <section class="proto" id="made" aria-labelledby="made-title">
+    <h2 id="made-title">Also builds heritage and landscapes</h2>
+    <p class="intro">Vastu began as a world compiler, and that part still works: terrain, rivers, trees, domes and arches, with five starter templates. The Taj Mahal example passes 17 measured checks.</p>
+    <div class="taj">
+      <figure>
+        <video id="clip" src="assets/vastu-replay.mp4" poster="assets/vastu-replay-poster.jpg" muted loop playsinline preload="metadata" aria-label="Build timelapse of the Taj Mahal example: the river fills, the mausoleum and garden rise, arches are cut and trees grow"></video>
+        <figcaption>The Taj example builds itself in 15 seconds with <code>vastu replay</code>.</figcaption>
+      </figure>
+      <figure><img src="assets/vastu-taj-front.jpg" alt="The Taj Mahal example at golden hour, seen along the water channel between rows of cypress trees" loading="lazy" width="1600" height="900"><figcaption>2.5 million triangles, rendered in about 70 ms.</figcaption></figure>
+      <figure><img src="assets/vastu-taj-aerial.jpg" alt="Aerial view of the Taj example: the river, the walled four-part garden and the mausoleum on its plinth" loading="lazy" width="1600" height="900"><figcaption>The whole site from above.</figcaption></figure>
+    </div>
+    <p class="actions-light"><a class="btn dark" href="demo/taj.html">Walk through the Taj in your browser</a> <span class="note">13 MB, works offline once loaded.</span></p>
   </section>
 
   <section class="join" id="join" aria-labelledby="join-title">
     <h2 id="join-title">Build it with us, using the AI agent you already have</h2>
-    <p class="intro">Every task is sized for one agent session, with clear acceptance tests. Free tiers and local models are welcome; a human reviews every merge.</p>
+    <p class="intro">Every task is sized for one agent session, with clear acceptance tests. Free tiers and local models are welcome; a human reviews every merge. <strong>Mestri</strong>, the master mason, is the builder agent: the guide any AI coding agent follows to build with Vastu.</p>
     <ol class="steps">
       <li><h3>Pick a task</h3><p>Choose an issue labelled <a href="https://github.com/elephantclock/vastu/issues?q=is%3Aopen+label%3Aagent-ready"><code>agent-ready</code></a> and comment that you're on it.</p></li>
       <li><h3>Brief your agent</h3><p>Point it at <a href="https://github.com/elephantclock/vastu/blob/main/AGENTS.md"><code>AGENTS.md</code></a>: the rules, commands and definition of done.</p></li>
       <li><h3>Open a pull request</h3><p>Tests pass, the pure-Rust gate passes, and you note which agent helped.</p></li>
     </ol>
-    <p class="also">Not writing code? Test on hardware we don't have, write worlds that break things, or critique the look. Say hello in <a href="https://github.com/elephantclock/vastu/discussions">Discussions</a>.</p>
+    <p class="also">Not writing code? Engineers can check our rules against the real codes, and anyone can write buildings that break things. Say hello in <a href="https://github.com/elephantclock/vastu/discussions">Discussions</a>.</p>
   </section>
 
   <section class="story" aria-labelledby="story-title">
     <div class="story-inner">
       <h2 id="story-title">Built the way the Elephant Clock was built</h2>
       <p>In the 12th century, Ismail al-Jazari designed the Elephant Clock from ideas that came from Greek, Indian, Persian, African, Egyptian and Chinese makers. It worked because many traditions fit together precisely.</p>
-      <p>Vastu takes the same view: open, exact, and made by many people, now each working alongside their own AI agents. <a href="https://elephantclock.ae">ElephantClock</a>, an AI technology company in Abu Dhabi, stewards the project.</p>
+      <p>Vastu takes the same view: open, exact, and made by many people, each working alongside their own AI agents. <a href="https://elephantclock.ae">ElephantClock</a>, an AI technology company in Abu Dhabi, stewards the project. Contact: <a href="mailto:info@elephantclock.ae">info@elephantclock.ae</a>.</p>
     </div>
   </section>
 </main>
 
 <footer class="foot">
-  <p>Vastu is free and open source under MIT or Apache-2.0.</p>
+  <p>Vastu is free and open source under MIT or Apache-2.0. Output is not for construction; see the disclaimer above.</p>
   <p><a href="https://github.com/elephantclock/vastu">Source</a> <a href="https://github.com/elephantclock/vastu/blob/main/CODE_OF_CONDUCT.md">Code of conduct</a> <a href="https://elephantclock.ae">elephantclock.ae</a></p>
 </footer>
 
 <script>
-  // Play the fly-through only if the visitor hasn't asked for reduced motion.
+  // Play the Taj timelapse only if the visitor hasn't asked for reduced motion.
   const v = document.getElementById('clip');
   if (v && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
     v.play().catch(() => {});

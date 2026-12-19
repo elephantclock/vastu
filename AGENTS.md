@@ -1,6 +1,6 @@
 # AGENTS.md: rules for AI agents contributing to Vastu
 
-You are an AI coding agent working on **Vastu**, a pure-Rust, agent-native world compiler.
+You are an AI coding agent working on **Vastu**, an open engineering compiler for construction: a building described as text becomes a checked 3D model, drawings, IFC (BIM), quantities and rule-check results, in pure Rust.
 Read this file fully before changing anything. The design is in `docs/DESIGN.md`; the roadmap is in `docs/ROADMAP.md`.
 
 > Building worlds *with* Vastu (not building Vastu itself)? Use the **Mestri** guide: `agents/mestri/MESTRI.md`.

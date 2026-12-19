@@ -14,7 +14,7 @@
   </g>
   <rect x="300" y="88" width="60" height="5" rx="2.5" fill="#C29B40"/>
   <text x="300" y="168" font-family="Helvetica, Arial, sans-serif" font-size="78" font-weight="700" fill="#FFFFFF">Vastu</text>
-  <text x="300" y="214" font-family="Helvetica, Arial, sans-serif" font-size="26" fill="#E8DCC6">Describe a place. <tspan fill="#C29B40" font-weight="700">Walk through it in seconds.</tspan></text>
-  <text x="300" y="252" font-family="Helvetica, Arial, sans-serif" font-size="20" fill="#E8DCC6" opacity="0.85">The pure-Rust world compiler for AI agents · built with Mestri, the builder agent</text>
+  <text x="300" y="214" font-family="Helvetica, Arial, sans-serif" font-size="26" fill="#E8DCC6">Describe a building. <tspan fill="#C29B40" font-weight="700">Get drawings, BIM and quantities.</tspan></text>
+  <text x="300" y="252" font-family="Helvetica, Arial, sans-serif" font-size="20" fill="#E8DCC6" opacity="0.85">An open engineering compiler for construction · built with Mestri, the builder agent</text>
   <text x="1170" y="300" text-anchor="end" font-family="Helvetica, Arial, sans-serif" font-size="15" fill="#C29B40">elephantclock.ae</text>
 </svg>
