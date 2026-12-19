@@ -244,6 +244,7 @@ fn villa() -> Building {
             thickness: 0.24,
             top,
             material: "Concrete".into(),
+            on_grade: false,
         });
     }
     b

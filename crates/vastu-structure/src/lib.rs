@@ -46,9 +46,20 @@ pub struct DesignError {
 pub const COLUMN_ACROSS: f64 = 0.25;
 pub const COLUMN_ALONG_MIN: f64 = 0.40;
 pub const BEAM_WIDTH: f64 = 0.25;
+/// Ground beam width under 300 mm external walls; ground beams follow their wall's
+/// thickness (see `ground_beam_width`) with [`GROUND_BEAM_WIDTH_MIN`] as the floor.
 pub const GROUND_BEAM_WIDTH: f64 = 0.30;
+pub const GROUND_BEAM_WIDTH_MIN: f64 = 0.25;
 pub const BEAM_DEPTH_MIN: f64 = 0.40;
 pub const GROUND_BEAM_DEPTH_MIN: f64 = 0.50;
+/// Minimum pad thickness (practice for villa pads with 75 mm cover and two bar layers).
+pub const FOOTING_MIN_THICKNESS: f64 = 0.40;
+/// Minimum slab-on-grade thickness (practice for residential ground slabs).
+pub const SOG_MIN_THICKNESS: f64 = 0.125;
+/// Largest bar spacing in a slab-on-grade mesh, mm (practice for crack control).
+pub const SOG_MAX_SPACING: f64 = 200.0;
+/// Edge cover of the slab-on-grade mesh, metres (practice).
+pub const SOG_EDGE_COVER: f64 = 0.05;
 /// Ground beams stop this far below finished ground, metres.
 pub const GROUND_BEAM_COVER: f64 = 0.05;
 
@@ -108,7 +119,7 @@ pub fn design(b: &Building, input: &Structure) -> Result<(Structure, Vec<Finding
         let dem = loads::take_down(b, &storeys, &st.loads, &st);
         if st.auto {
             size_columns(b, &storeys, site, &mut st, &dem, &nodes);
-            size_beams(b, &storeys, &mut st, &dem);
+            size_beams(b, &storeys, site, &mut st, &dem);
             size_footings(&mut st, &dem, site);
         }
     }
@@ -382,10 +393,12 @@ fn mat(st: &Structure) -> Mat<'_> {
     }
 }
 
-/// Clear height between lateral restraints: from the floor slab soffit (slab on grade or
-/// the ground beams for the lowest segment) to the underside of the deepest beam framing
-/// into the column top.
-fn clear_height(
+/// Lower lateral restraint of a column segment, absolute metres. Upper segments: their
+/// base (the floor they stand on). The lowest segment: the ground beams (top at ground
+/// level − [`GROUND_BEAM_COVER`]) or the soffit of its storey's floor slab when that slab is
+/// marked `on_grade`, whichever is higher. A floor slab not marked `on_grade` (a screed or
+/// paving on fill) is not taken as a restraint.
+fn lower_restraint(
     b: &Building,
     storeys: &[Storey],
     site: &bim::Site,
@@ -396,30 +409,48 @@ fn clear_height(
         .columns
         .iter()
         .any(|o| o.line == c.line && o.base < c.base - 1e-9);
-    let lower = if lowest {
-        storeys
-            .iter()
-            .find(|s| s.level == c.level)
-            .and_then(|s| s.floor)
-            .map(|f| frame::slab_top(b, &b.slabs[f]) - b.slabs[f].thickness)
-            .unwrap_or(site.ground_level - GROUND_BEAM_COVER)
-            .max(c.base)
-    } else {
-        c.base
-    };
-    let beam_depth = st
-        .beams
+    if !lowest {
+        return c.base;
+    }
+    let ground_beams = site.ground_level - GROUND_BEAM_COVER;
+    storeys
         .iter()
-        .filter(|m| {
-            (m.top - c.top).abs() < 0.05 && {
-                let (cb, ch) = section_dims(c);
-                let reach = cb.max(ch) / 2.0 + 0.01;
-                geom::dist(m.start, c.at) <= reach || geom::dist(m.end, c.at) <= reach
-            }
+        .find(|s| s.level == c.level)
+        .and_then(|s| s.floor)
+        .map(|f| &b.slabs[f])
+        .filter(|f| f.on_grade)
+        .map_or(ground_beams, |f| {
+            (frame::slab_top(b, f) - f.thickness).max(ground_beams)
         })
+        .max(c.base)
+}
+
+/// Deepest beam framing into the top of column `c`, metres.
+fn top_beam_depth(st: &Structure, c: &bim::Column) -> f64 {
+    st.beams
+        .iter()
+        .filter(|m| (m.top - c.top).abs() < 0.05 && frames_into(m, c))
         .map(|m| m.h)
-        .fold(0.0, f64::max);
-    (c.top - lower - beam_depth).max(0.0)
+        .fold(0.0, f64::max)
+}
+
+/// Does beam `m` end at column `c` (within its half section)?
+fn frames_into(m: &bim::Beam, c: &bim::Column) -> bool {
+    let (cb, ch) = section_dims(c);
+    let reach = cb.max(ch) / 2.0 + 0.01;
+    geom::dist(m.start, c.at) <= reach || geom::dist(m.end, c.at) <= reach
+}
+
+/// Clear height between lateral restraints: from the lower restraint
+/// ([`lower_restraint`]) to the underside of the deepest beam framing into the column top.
+fn clear_height(
+    b: &Building,
+    storeys: &[Storey],
+    site: &bim::Site,
+    st: &Structure,
+    c: &bim::Column,
+) -> f64 {
+    (c.top - lower_restraint(b, storeys, site, st, c) - top_beam_depth(st, c)).max(0.0)
 }
 
 /// Column sizes. Across the wall (per line): the smallest 25 mm step from 0.25 m that
@@ -639,12 +670,37 @@ fn below(b: &Building, storeys: &[Storey], beam: &bim::Beam) -> Option<Below> {
     })
 }
 
+/// Ground beam width: the thickest base-storey wall it carries, rounded up to 50 mm, at
+/// least [`GROUND_BEAM_WIDTH_MIN`] (practice: a tie beam is at least as wide as its wall).
+fn ground_beam_width(storeys: &[Storey], beam: &bim::Beam) -> f64 {
+    let span = beam.span().max(1e-9);
+    let u = geom::scale(geom::sub(beam.end, beam.start), 1.0 / span);
+    let mid = geom::scale(geom::add(beam.start, beam.end), 0.5);
+    let t = storeys
+        .iter()
+        .filter(|s| s.level == beam.level)
+        .flat_map(|s| s.framed.iter())
+        .filter(|w| {
+            geom::cross(u, geom::sub(w.b, w.a)).abs() < 1e-6 * geom::dist(w.a, w.b).max(1.0)
+                && geom::seg_dist(mid, w.a, w.b) <= geom::TOL
+        })
+        .map(|w| w.thickness)
+        .fold(0.0, f64::max);
+    ceil_to(t, 0.05).max(GROUND_BEAM_WIDTH_MIN)
+}
+
 /// Beam sizes. Depth from L/16 (at least 0.40 m, ground beams 0.50 m), deepened in 50 mm
 /// steps for flexure and shear. Where a ceiling or an opening head below leaves less
 /// room, the downstand is reduced; with less than 50 mm of downstand room the beam is
 /// concealed in the slab (20 mm shallower than it, so no face meets the soffit). Reduced
 /// and concealed beams widen in 50 mm steps (to 0.60 m) instead of deepening.
-fn size_beams(b: &Building, storeys: &[Storey], st: &mut Structure, dem: &Demand) {
+fn size_beams(
+    b: &Building,
+    storeys: &[Storey],
+    site: &bim::Site,
+    st: &mut Structure,
+    dem: &Demand,
+) {
     let mut sizes = vec![];
     {
         let m = mat(st);
@@ -658,11 +714,28 @@ fn size_beams(b: &Building, storeys: &[Storey], st: &mut Structure, dem: &Demand
                 &st.loads,
             );
             let (min, width) = if class == ElementClass::GroundBeam {
-                (GROUND_BEAM_DEPTH_MIN, GROUND_BEAM_WIDTH)
+                (GROUND_BEAM_DEPTH_MIN, ground_beam_width(storeys, beam))
             } else {
                 (BEAM_DEPTH_MIN, BEAM_WIDTH)
             };
             let mut h = min.max(ceil_to(beam.span() / members::SPAN_DEPTH_BEAM, 0.05));
+            // A column too slender for its wall-limited width is braced by deeper beams:
+            // the clear height k·lu/r ≤ 40 allows sets the depth of the beams at its top.
+            if class == ElementClass::Beam {
+                for c in st
+                    .columns
+                    .iter()
+                    .filter(|c| (c.top - beam.top).abs() < 0.05 && frames_into(beam, c))
+                {
+                    let (cb, ch) = section_dims(c);
+                    let lu_max =
+                        members::SLENDER_LIMIT * 0.3 * cb.min(ch) / members::K_EFFECTIVE;
+                    let need = c.top - lower_restraint(b, storeys, site, st, c) - lu_max;
+                    if need > h + 1e-9 {
+                        h = ceil_to(need, 0.05);
+                    }
+                }
+            }
             let mut w = width;
             let mut capped = false;
             if let Some(under) = below(b, storeys, beam)
@@ -817,7 +890,7 @@ fn size_pad(
     } else {
         (span(0, |c| c.dx), span(1, |c| c.dy))
     };
-    let mut t = 0.4;
+    let mut t = FOOTING_MIN_THICKNESS;
     let (mut l, mut w, mut at) = (l0, w0, centre);
     for _ in 0..20 {
         let qnet = (q - gc * t - gs * (df - t).max(0.0)).max(q * 0.1);
@@ -844,15 +917,23 @@ fn size_pad(
             }
             at = inside_plot(centre, l, w, site);
         }
+        // Thickness: the least, in 50 mm steps from the minimum, that passes punching,
+        // one-way shear and flexure of the cantilever (no rigid-pad depth rule).
         let proj = overhang(cols, at, l, w);
-        let mut need = (0.4f64).max(ceil_to(proj / 2.0, 0.05));
-        let d = need - cover - 0.016;
-        let punch = cols
-            .iter()
-            .map(|c| members::punching(c.nu, c.dx, c.dy, d, l * w * c.nu / nu.max(1e-9), fc))
-            .fold(0.0, f64::max);
-        if punch > 1.0 {
-            need = need.max(t + 0.05);
+        let qu = nu / (l * w);
+        let mut need = FOOTING_MIN_THICKNESS;
+        while need < 2.0 - 1e-9 {
+            let d = need - cover - 0.016;
+            let punch = cols
+                .iter()
+                .map(|c| members::punching(c.nu, c.dx, c.dy, d, l * w * c.nu / nu.max(1e-9), fc))
+                .fold(0.0, f64::max);
+            let shear = members::oneway_shear(qu, proj, d, fc);
+            let (k, _) = members::flexure(qu * proj * proj / 2.0, 1.0, d, fc);
+            if punch <= 1.0 && shear <= 1.0 && k <= members::K_LIMIT {
+                break;
+            }
+            need = mm(need + 0.05);
         }
         if (need - t).abs() < 1e-9 {
             break;
@@ -997,15 +1078,21 @@ impl Checker<'_> {
         layer: &str,
     ) {
         let n = self.rebar.iter().filter(|r| r.host == host).count() + 1;
+        // Runs longer than a stock bar are made of lapped pieces.
+        let (pieces, piece) = members::lapped(len_mm, d);
         self.rebar.push(bim::RebarSet {
             mark: format!("{host}-{tag}{n}"),
             host: host.into(),
             diameter_mm: d,
             shape_code: shape.into(),
-            count: count.max(1),
+            count: count.max(1) * pieces,
             spacing_mm: spacing,
-            cut_length_mm: members::cut(len_mm),
-            layer: layer.into(),
+            cut_length_mm: members::cut(piece),
+            layer: if pieces > 1 {
+                format!("{layer} ({pieces} pieces lapped {}d)", members::LAP_D)
+            } else {
+                layer.into()
+            },
         });
     }
 
@@ -1159,18 +1246,39 @@ impl Checker<'_> {
                     "vertical (lap 50d above floor)",
                 );
             }
-            let s = geom::floor_to(
-                (16.0 * d as f64).min(48.0 * 8.0).min(b.min(h) * 1000.0),
+            // Links: ≤ min(16 db, 48 dt, least dimension) along the column (ACI 318
+            // principle); at each end over l0 = max(largest dimension, lu/6, 450 mm) and
+            // through the beam-column joint at ≤ min(8 db, 24 dt, least/2, 300 mm)
+            // (practice: intermediate-frame detailing, ACI 318 §18.4 principle).
+            let least = b.min(h) * 1000.0;
+            let s_mid = geom::floor_to((16.0 * d as f64).min(48.0 * 8.0).min(least), 25.0);
+            let s_end = geom::floor_to(
+                (8.0 * d as f64).min(24.0 * 8.0).min(least / 2.0).min(300.0),
                 25.0,
+            );
+            let l0 = (b.max(h) * 1000.0).max(lu * 1000.0 / 6.0).max(450.0);
+            let joint = top_beam_depth(st, c) * 1000.0;
+            let z = members::links(height, 2.0 * l0 + joint, s_end, s_mid);
+            let link = members::link_length(b * 1000.0 - 2.0 * cover, h * 1000.0 - 2.0 * cover, 8)
+                as f64;
+            self.bars(
+                &c.id,
+                "l",
+                8,
+                "51",
+                z.n_end,
+                Some(z.s_end),
+                link,
+                "links, end zones and joint",
             );
             self.bars(
                 &c.id,
                 "l",
                 8,
                 "51",
-                (height / s).floor() as u32 + 1,
-                Some(s as u32),
-                members::link_length(b * 1000.0 - 2.0 * cover, h * 1000.0 - 2.0 * cover, 8) as f64,
+                z.n_mid,
+                Some(z.s_mid),
+                link,
                 "links",
             );
         }
@@ -1279,19 +1387,51 @@ impl Checker<'_> {
                     "top (hangers)",
                 );
             }
-            let s = geom::floor_to(s * 1000.0, 25.0).max(100.0);
+            // Links: shear spacing ≤ d/2 (ACI 318 principle). Floor and roof beams also get
+            // closer links over 2h from each support at ≤ min(d/4, 8 db, 24 dt, 300 mm)
+            // (practice: intermediate-frame detailing, ACI 318 §18.4 principle).
+            let s_mid = geom::floor_to(s * 1000.0, 25.0).max(100.0);
+            let (s_end, zones) = if class == ElementClass::GroundBeam {
+                (s_mid, 0.0)
+            } else {
+                (
+                    geom::floor_to(
+                        (dd * 1000.0 / 4.0)
+                            .min(8.0 * bar as f64)
+                            .min(24.0 * 8.0)
+                            .min(300.0),
+                        25.0,
+                    )
+                    .max(75.0),
+                    4.0 * beam.h * 1000.0,
+                )
+            };
+            let z = members::links(span * 1000.0, zones, s_end, s_mid);
+            let link = members::link_length(
+                beam.b * 1000.0 - 2000.0 * cover,
+                beam.h * 1000.0 - 2000.0 * cover,
+                8,
+            ) as f64;
+            if zones > 0.0 {
+                self.bars(
+                    &beam.id,
+                    "l",
+                    8,
+                    "51",
+                    z.n_end,
+                    Some(z.s_end),
+                    link,
+                    "links (2 legs), end zones",
+                );
+            }
             self.bars(
                 &beam.id,
                 "l",
                 8,
                 "51",
-                (span * 1000.0 / s).floor() as u32 + 1,
-                Some(s as u32),
-                members::link_length(
-                    beam.b * 1000.0 - 2000.0 * cover,
-                    beam.h * 1000.0 - 2000.0 * cover,
-                    8,
-                ) as f64,
+                z.n_mid,
+                Some(z.s_mid),
+                link,
                 "links (2 legs)",
             );
         }
@@ -1481,6 +1621,16 @@ impl Checker<'_> {
                     "cantilever {proj:.2} m at the column face, m = qu·a²/2 = {moment:.1} kNm/m"
                 ),
             ));
+            self.push(check(
+                &f.id,
+                "oneway_shear",
+                members::oneway_shear(qu, proj, d, fc),
+                1.0,
+                "Vu/φVc",
+                &format!(
+                    "one-way shear at d from the column face, Vu = qu·(a − d), Vc = 0.17√f'c d (ACI 318 principle), a = {proj:.2} m"
+                ),
+            ));
             let as_req = members::steel(moment, z, fy).max(m.rho_min_slab() * t * 1e6);
             let (bar, s) = members::mesh(as_req, (3.0 * t * 1000.0).min(300.0));
             self.bars(
@@ -1529,142 +1679,426 @@ impl Checker<'_> {
             m.fy(),
             m.cover(ElementClass::Slab),
         );
+        let as_min_ratio = m.rho_min_slab();
         for si in loads::suspended(self.b, self.storeys) {
             let slab = &self.b.slabs[si];
             let Some(below) = self.storeys.iter().find(|s| s.ceiling == Some(si)) else {
                 continue;
             };
-            let mut rooms: Vec<&bim::Room> = below
-                .rooms
-                .iter()
-                .map(|&r| &self.b.rooms[r])
-                .filter(|r| {
-                    r.room_use != bim::RoomUse::Stair
-                        && frame::on_slab(geom::centroid(&r.boundary), slab)
-                })
-                .collect();
-            rooms.sort_by(|a, b| a.id.cmp(&b.id));
             let beams = loads::beams_under(self.b, st, si);
-            for r in rooms {
-                let (dx, dy) = panel(&r.boundary, slab, &beams);
+            let h = slab.thickness;
+            let as_min = as_min_ratio * h * 1e6;
+            let mut used: BTreeSet<String> = BTreeSet::new();
+            for bay in bays(self.b, self.storeys, &st.loads, si, below, &beams) {
+                let (dx, dy) = (bay.hi[0] - bay.lo[0], bay.hi[1] - bay.lo[1]);
                 let (lx, ly) = (dx.min(dy), dx.max(dy));
                 let (mut dir, req) = members::slab_thickness(lx, ly, BEAM_WIDTH, fy);
                 if dir == bim::SpanDirection::OneWayX && dy < dx {
                     dir = bim::SpanDirection::OneWayY;
                 }
                 let req = ceil_to(req, 0.005);
-                let id = format!("s_{}_{}", slab.id, r.id);
+                let name = bay.room.clone().unwrap_or_else(|| "bay".into());
+                let mut id = format!("s_{}_{name}", slab.id);
+                let mut k = 2;
+                while used.contains(&id) {
+                    id = format!("s_{}_{name}_{k}", slab.id);
+                    k += 1;
+                }
+                used.insert(id.clone());
                 self.slabs.push(bim::SlabDesign {
                     id: id.clone(),
                     slab: slab.id.clone(),
-                    panel: Some(r.id.clone()),
+                    panel: bay.room.clone(),
                     span_direction: dir,
                     short_span: mm(lx),
                     long_span: mm(ly),
                     required_thickness: mm(req),
-                    thickness: slab.thickness,
+                    thickness: h,
                 });
                 self.push(check(
                     &id,
                     "span_depth",
                     req,
-                    slab.thickness,
+                    h,
                     "m",
                     "required thickness: one-way ln/24, two-way ln(0.8 + fy/1400)/(36 + 9β), at least 125 mm (ACI 318 principle; GS-091)",
                 ));
-                let w = loads::area_load(
-                    self.b,
-                    self.storeys,
-                    &st.loads,
-                    si,
-                    geom::centroid(&r.boundary),
-                )
-                .uls(&st.loads);
+                let w = bay.w_uls;
+                // Share of the load spanning x and y: Rankine–Grashof for two-way panels,
+                // all of it on the short span for one-way panels.
                 let alpha = if dir == bim::SpanDirection::TwoWay {
                     members::short_share(lx, ly)
                 } else {
                     1.0
                 };
-                let mx = alpha * w * lx * lx / 10.0;
-                let my = (1.0 - alpha) * w * ly * ly / 10.0;
-                let d = slab.thickness - cover - 0.006;
-                let (k, z) = members::flexure(mx, 1.0, d, fc);
-                self.push(check(&id, "flexure", k, members::K_LIMIT, "K", &format!("short span m = α·w·lx²/10 = {mx:.1} kNm/m, α = {alpha:.2} (Rankine–Grashof)")));
-                let as_min = m.rho_min_slab() * slab.thickness * 1e6;
-                let max_s = (3.0 * slab.thickness * 1000.0).min(300.0);
-                let (bx, sx) = members::mesh(members::steel(mx, z, fy).max(as_min), max_s);
-                let (_, zy) = members::flexure(my, 1.0, d - 0.012, fc);
-                let (by, sy) = members::mesh(members::steel(my, zy, fy).max(as_min), max_s);
-                // Bars spanning the short direction first.
-                let (short_len, long_len) = (lx, ly);
+                let share = |along_x: bool| {
+                    if (dx <= dy) == along_x {
+                        alpha
+                    } else {
+                        1.0 - alpha
+                    }
+                };
+                let d_main = h - cover - 0.006;
+                // Per direction (x then y): span, sagging coefficient (wL²/10 with a
+                // continuous edge, wL²/8 between two discontinuous ones) and moments.
+                let mut max_k: f64 = 0.0;
+                let mut bottom_as = [0.0; 2];
+                let mut steel_for = |mu: f64, d: f64| -> f64 {
+                    let (k, z) = members::flexure(mu, 1.0, d, fc);
+                    max_k = max_k.max(k);
+                    members::steel(mu, z, fy)
+                };
+                let spans = [dx, dy];
+                let cont = [
+                    bay.continuous[0] || bay.continuous[1],
+                    bay.continuous[2] || bay.continuous[3],
+                ];
+                let max_s = (2.0 * h * 1000.0).min(300.0);
+                let mut sets = vec![];
+                for axis in 0..2 {
+                    let l = spans[axis];
+                    let coef = if cont[axis] { 10.0 } else { 8.0 };
+                    let mu = share(axis == 0) * w * l * l / coef;
+                    // The second layer sits one bar deeper.
+                    let d = if (dx <= dy) == (axis == 0) {
+                        d_main
+                    } else {
+                        d_main - 0.012
+                    };
+                    let need = steel_for(mu, d).max(as_min);
+                    bottom_as[axis] = need;
+                    let (bar, s) = members::mesh(need, max_s);
+                    let rows = (bay.area / spans[1 - axis] * 1000.0 / s as f64).floor() as u32 + 1;
+                    sets.push((
+                        "b",
+                        bar,
+                        "00",
+                        rows,
+                        s,
+                        l * 1000.0 + 2.0 * 10.0 * bar as f64,
+                        format!("bottom, spanning {}", ["x", "y"][axis]),
+                    ));
+                }
+                // Top steel at each bay edge with a beam: continuous edges for the hogging
+                // moment share·w·l²/10 over 0.3 l (ACI 318 detailing principle), discontinuous
+                // edges at least 25 % of the span steel over 0.2 l (partial fixity, BS EN
+                // 1992 9.3.1.2 principle); each with distribution bars of 20 % of it at
+                // ≤ 300 mm (BS EN 1992 9.3.1.1 principle).
+                for (e, name) in ["x0", "x1", "y0", "y1"].iter().enumerate() {
+                    if !bay.beam[e] {
+                        continue;
+                    }
+                    let axis = e / 2;
+                    let l = spans[axis];
+                    let along = bay.area / l;
+                    let (need, reach, shape, extra) = if bay.continuous[e] {
+                        let mu = share(axis == 0) * w * l * l / 10.0;
+                        (
+                            steel_for(mu, d_main).max(as_min),
+                            0.3 * l,
+                            "00",
+                            BEAM_WIDTH / 2.0,
+                        )
+                    } else {
+                        (0.25 * bottom_as[axis], 0.2 * l, "11", BEAM_WIDTH - cover)
+                    };
+                    let (bar, s) = members::mesh(need, max_s);
+                    sets.push((
+                        "t",
+                        bar,
+                        shape,
+                        (along * 1000.0 / s as f64).floor() as u32 + 1,
+                        s,
+                        (reach + extra) * 1000.0 + if shape == "11" { 12.0 * bar as f64 } else { 0.0 },
+                        format!(
+                            "top, {} edge {name}",
+                            if bay.continuous[e] { "continuous" } else { "discontinuous" }
+                        ),
+                    ));
+                    let provided = 1000.0 * members::bar_area(bar) / s as f64;
+                    let (db, ds) = members::mesh(0.2 * provided, 300.0);
+                    sets.push((
+                        "d",
+                        db,
+                        "00",
+                        (reach * 1000.0 / ds as f64).floor() as u32 + 1,
+                        ds,
+                        along * 1000.0,
+                        format!("top distribution, edge {name}"),
+                    ));
+                }
+                // Corners where two discontinuous edges meet: top bars both ways over l/5
+                // for the largest span steel (ACI 318 corner reinforcement principle).
+                if dir == bim::SpanDirection::TwoWay {
+                    let exterior = |e: usize| bay.beam[e] && !bay.continuous[e];
+                    let corners = [(0, 2), (0, 3), (1, 2), (1, 3)]
+                        .iter()
+                        .filter(|(a, b)| exterior(*a) && exterior(*b))
+                        .count() as u32;
+                    if corners > 0 {
+                        let side = ly / 5.0;
+                        let (bar, s) =
+                            members::mesh(bottom_as[0].max(bottom_as[1]), max_s);
+                        let rows = (side * 1000.0 / s as f64).floor() as u32 + 1;
+                        sets.push((
+                            "c",
+                            bar,
+                            "00",
+                            2 * corners * rows,
+                            s,
+                            side * 1000.0,
+                            "top, exterior corners both ways".into(),
+                        ));
+                    }
+                }
+                self.push(check(
+                    &id,
+                    "flexure",
+                    max_k,
+                    members::K_LIMIT,
+                    "K",
+                    &format!(
+                        "largest of the sagging and hogging moments, w = {w:.1} kN/m², share α = {alpha:.2} on the short span (Rankine–Grashof), m = share·w·l²/10 (8 between discontinuous edges)"
+                    ),
+                ));
+                for (tag, bar, shape, count, s, len, layer) in sets {
+                    self.bars(&id, tag, bar, shape, count, Some(s), len, &layer);
+                }
+            }
+        }
+        // Slabs on grade: one mesh each way near the top, at least the shrinkage and
+        // temperature ratio, spacing ≤ 200 mm (practice for crack control).
+        for slab in self.b.slabs.iter().filter(|s| s.on_grade) {
+            let holes: f64 = slab.holes.iter().map(|h| bim::polygon_area(h).abs()).sum();
+            let area = (bim::polygon_area(&slab.outline).abs() - holes).max(0.0);
+            let (lo, hi) = geom::bounds(&slab.outline);
+            let (dx, dy) = (hi[0] - lo[0], hi[1] - lo[1]);
+            let id = format!("s_{}", slab.id);
+            self.slabs.push(bim::SlabDesign {
+                id: id.clone(),
+                slab: slab.id.clone(),
+                panel: None,
+                span_direction: bim::SpanDirection::TwoWay,
+                short_span: mm(dx.min(dy)),
+                long_span: mm(dx.max(dy)),
+                required_thickness: SOG_MIN_THICKNESS,
+                thickness: slab.thickness,
+            });
+            self.push(check_min(
+                &id,
+                "thickness",
+                slab.thickness,
+                SOG_MIN_THICKNESS,
+                "m",
+                "slab on grade at least 125 mm (practice for residential ground slabs)",
+            ));
+            let need = as_min_ratio * slab.thickness * 1e6;
+            let (bar, s) = members::mesh(need, SOG_MAX_SPACING);
+            let edge = SOG_EDGE_COVER * 1000.0;
+            for (axis, span) in [(0, dx), (1, dy)] {
                 self.bars(
                     &id,
-                    "b",
-                    bx,
+                    "m",
+                    bar,
                     "00",
-                    (long_len * 1000.0 / sx as f64).floor() as u32 + 1,
-                    Some(sx),
-                    short_len * 1000.0 + 2.0 * 10.0 * bx as f64,
-                    "bottom, short span",
-                );
-                self.bars(
-                    &id,
-                    "b",
-                    by,
-                    "00",
-                    (short_len * 1000.0 / sy as f64).floor() as u32 + 1,
-                    Some(sy),
-                    long_len * 1000.0 + 2.0 * 10.0 * by as f64,
-                    "bottom, long span",
+                    (area / span * 1000.0 / s as f64).floor() as u32 + 1,
+                    Some(s),
+                    span * 1000.0 - 2.0 * edge,
+                    &format!(
+                        "mesh {}, one layer near the top (slab on grade)",
+                        ["x", "y"][axis]
+                    ),
                 );
             }
         }
     }
 }
 
-/// Panel spans (x, y) for a room: the beam-bounded bay containing most of the room.
-/// The room is sampled on a 0.5 m grid (on the slab, outside holes); at each sample the
-/// bay runs to the nearest beam in each of the four directions (the room's extent where
-/// no beam is hit). The most frequent bay wins; ties go to the larger bay.
-fn panel(boundary: &[P2], slab: &bim::Slab, beams: &[&bim::Beam]) -> (f64, f64) {
-    let (lo, hi) = geom::bounds(boundary);
-    let mut counts: BTreeMap<(i64, i64), usize> = BTreeMap::new();
-    let step = 0.5;
+/// A beam-bounded bay of a suspended slab, found from 0.25 m samples of the slab.
+struct Bay {
+    lo: P2,
+    hi: P2,
+    /// Net slab area of the bay (samples on the slab, outside holes), m².
+    area: f64,
+    /// Room of the storey below holding most of the bay.
+    room: Option<String>,
+    /// Largest factored area load over the bay, kN/m².
+    w_uls: f64,
+    /// Edges x0, x1, y0, y1: bounded by a beam ...
+    beam: [bool; 4],
+    /// ... and the slab continues beyond that beam (continuous edge).
+    continuous: [bool; 4],
+}
+
+const BAY_STEP: f64 = 0.25;
+/// Bays narrower than this are slab edges over the supporting beams, not panels, metres.
+const BAY_MIN: f64 = 0.6;
+
+/// The unique beam-bounded bays of slab `si`: samples with the same four limits from
+/// [`bay_edges`] (beams, slab edges and hole edges) form one bay, counted once whatever
+/// rooms it spans.
+fn bays(
+    b: &Building,
+    storeys: &[Storey],
+    loads: &bim::Loads,
+    si: usize,
+    below: &Storey,
+    beams: &[&bim::Beam],
+) -> Vec<Bay> {
+    struct Acc {
+        n: usize,
+        rooms: BTreeMap<String, usize>,
+        w: f64,
+        sum: P2,
+        hit: [bool; 4],
+    }
+    let slab = &b.slabs[si];
+    let (lo, hi) = geom::bounds(&slab.outline);
+    let stops = stops(slab, beams);
     let (nx, ny) = (
-        ((hi[0] - lo[0]) / step).ceil() as usize,
-        ((hi[1] - lo[1]) / step).ceil() as usize,
+        ((hi[0] - lo[0]) / BAY_STEP).ceil() as usize,
+        ((hi[1] - lo[1]) / BAY_STEP).ceil() as usize,
     );
-    for i in 0..nx {
-        for j in 0..ny {
+    let mut groups: BTreeMap<[i64; 4], Acc> = BTreeMap::new();
+    for j in 0..ny {
+        for i in 0..nx {
             let p = [
-                lo[0] + (i as f64 + 0.5) * step,
-                lo[1] + (j as f64 + 0.5) * step,
+                lo[0] + (i as f64 + 0.5) * BAY_STEP,
+                lo[1] + (j as f64 + 0.5) * BAY_STEP,
             ];
-            if geom::inside(p, boundary) && frame::on_slab(p, slab) {
-                let (dx, dy) = bay(p, lo, hi, beams);
-                *counts
-                    .entry(((dx * 1000.0).round() as i64, (dy * 1000.0).round() as i64))
-                    .or_default() += 1;
+            if !frame::on_slab(p, slab) {
+                continue;
+            }
+            let (e, hit) = bay_edges(p, lo, hi, &stops);
+            if edge_strip(&e, &hit, &stops) {
+                continue;
+            }
+            let key = e.map(|v| (v * 1000.0).round() as i64);
+            let acc = groups.entry(key).or_insert(Acc {
+                n: 0,
+                rooms: BTreeMap::new(),
+                w: 0.0,
+                sum: [0.0, 0.0],
+                hit,
+            });
+            acc.n += 1;
+            acc.sum = geom::add(acc.sum, p);
+            acc.w = acc
+                .w
+                .max(loads::area_load(b, storeys, loads, si, p).uls(loads));
+            if let Some(r) = below
+                .rooms
+                .iter()
+                .map(|&r| &b.rooms[r])
+                .find(|r| geom::inside(p, &r.boundary))
+            {
+                *acc.rooms.entry(r.id.clone()).or_default() += 1;
             }
         }
     }
-    counts
-        .into_iter()
-        .max_by(|(a, n), (b, m)| n.cmp(m).then((a.0 * a.1).cmp(&(b.0 * b.1))))
-        .map_or_else(
-            || bay(geom::centroid(boundary), lo, hi, beams),
-            |((x, y), _)| (x as f64 / 1000.0, y as f64 / 1000.0),
-        )
+    let mut out = vec![];
+    for (key, acc) in groups {
+        let e = key.map(|v| v as f64 / 1000.0);
+        let (blo, bhi) = ([e[0], e[2]], [e[1], e[3]]);
+        if bhi[0] - blo[0] < BAY_MIN || bhi[1] - blo[1] < BAY_MIN {
+            continue;
+        }
+        let c = geom::scale(acc.sum, 1.0 / acc.n as f64);
+        let probe = [
+            [blo[0] - 0.3, c[1]],
+            [bhi[0] + 0.3, c[1]],
+            [c[0], blo[1] - 0.3],
+            [c[0], bhi[1] + 0.3],
+        ];
+        let continuous: [bool; 4] =
+            std::array::from_fn(|k| acc.hit[k] && frame::on_slab(probe[k], slab));
+        let room = acc
+            .rooms
+            .iter()
+            .max_by(|a, b| a.1.cmp(b.1).then(b.0.cmp(a.0)))
+            .map(|(r, _)| r.clone());
+        out.push(Bay {
+            lo: blo,
+            hi: bhi,
+            area: acc.n as f64 * BAY_STEP * BAY_STEP,
+            room,
+            w_uls: acc.w,
+            beam: acc.hit,
+            continuous,
+        });
+    }
+    out.sort_by(|a, c| {
+        (a.lo[1], a.lo[0], a.hi[1], a.hi[0])
+            .partial_cmp(&(c.lo[1], c.lo[0], c.hi[1], c.hi[0]))
+            .expect("finite")
+    });
+    out
 }
 
-fn bay(c: P2, lo: P2, hi: P2, beams: &[&bim::Beam]) -> (f64, f64) {
-    let hit = |axis: usize, sign: f64, fallback: f64| -> f64 {
+/// Is the bay `e` a slab edge strip: does a beam run inside it within 0.4 m of one of its
+/// free (slab or hole edge) sides? Such samples lie over the supporting beam and wall.
+fn edge_strip(e: &[f64; 4], beam: &[bool; 4], stops: &[Stop]) -> bool {
+    (0..4).any(|k| {
+        if beam[k] {
+            return false;
+        }
+        let axis = k / 2; // the side is the line axis-coordinate = e[k]
+        let along = 1 - axis;
+        let (blo, bhi) = (e[2 * along], e[2 * along + 1]);
+        stops.iter().any(|m| {
+            m.beam
+                && (m.a[axis] - m.b[axis]).abs() < 1e-9
+                && (m.a[axis] - e[k]).abs() <= 0.4
+                && m.a[axis] > e[2 * axis] + 1e-6
+                && m.a[axis] < e[2 * axis + 1] - 1e-6
+                && m.a[along].max(m.b[along]) > blo + 0.05
+                && m.a[along].min(m.b[along]) < bhi - 0.05
+        })
+    })
+}
+
+/// A line that bounds bays: a beam (a support) or a slab or hole edge (a free edge).
+struct Stop {
+    a: P2,
+    b: P2,
+    beam: bool,
+}
+
+fn stops(slab: &bim::Slab, beams: &[&bim::Beam]) -> Vec<Stop> {
+    let mut out: Vec<Stop> = beams
+        .iter()
+        .map(|m| Stop {
+            a: m.start,
+            b: m.end,
+            beam: true,
+        })
+        .collect();
+    for poly in std::iter::once(&slab.outline).chain(slab.holes.iter()) {
+        let n = poly.len();
+        for i in 0..n {
+            out.push(Stop {
+                a: poly[i],
+                b: poly[(i + 1) % n],
+                beam: false,
+            });
+        }
+    }
+    out
+}
+
+/// Limits [x0, x1, y0, y1] of the bay around `c` and whether each is a beam. The first
+/// axis runs to the nearest stop crossing the ray through `c` (more than 50 mm away); the
+/// other axis to the nearest stop parallel to the first that overlaps the band found
+/// (so a beam that only partly bounds the bay still divides it). Both orders are tried
+/// and the bay with the shorter long side wins (then the smaller area). The slab's
+/// bounding box closes any side with no stop.
+fn bay_edges(c: P2, lo: P2, hi: P2, stops: &[Stop]) -> ([f64; 4], [bool; 4]) {
+    let ray = |axis: usize, sign: f64| -> Option<(f64, bool)> {
         let other = 1 - axis;
-        beams
+        stops
             .iter()
             .filter_map(|m| {
-                let (a, b) = (m.start, m.end);
-                let (ao, bo) = (a[other], b[other]);
+                let (ao, bo) = (m.a[other], m.b[other]);
                 if (ao - bo).abs() < 1e-9 {
                     return None; // parallel to the ray
                 }
@@ -1672,16 +2106,66 @@ fn bay(c: P2, lo: P2, hi: P2, beams: &[&bim::Beam]) -> (f64, f64) {
                 if !(-1e-6..=1.0 + 1e-6).contains(&t) {
                     return None;
                 }
-                let x = a[axis] + t * (b[axis] - a[axis]);
-                ((x - c[axis]) * sign > 0.05).then_some(x)
+                let x = m.a[axis] + t * (m.b[axis] - m.a[axis]);
+                ((x - c[axis]) * sign > 0.05).then_some((x, m.beam))
             })
-            .min_by(|x, y| ((x - c[axis]) * sign).total_cmp(&((y - c[axis]) * sign)))
-            .unwrap_or(fallback)
+            .min_by(|x, y| {
+                ((x.0 - c[axis]) * sign)
+                    .total_cmp(&((y.0 - c[axis]) * sign))
+                    .then(y.1.cmp(&x.1))
+            })
     };
-    (
-        hit(0, 1.0, hi[0]) - hit(0, -1.0, lo[0]),
-        hit(1, 1.0, hi[1]) - hit(1, -1.0, lo[1]),
-    )
+    // Stops parallel to `along` that overlap the band (lo, hi) in `along`.
+    let band = |along: usize, sign: f64, (blo, bhi): (f64, f64)| -> Option<(f64, bool)> {
+        let other = 1 - along;
+        stops
+            .iter()
+            .filter_map(|m| {
+                if (m.a[other] - m.b[other]).abs() > 1e-9 {
+                    return None;
+                }
+                let (s0, s1) = (m.a[along].min(m.b[along]), m.a[along].max(m.b[along]));
+                if s1 <= blo + 0.05 || s0 >= bhi - 0.05 {
+                    return None;
+                }
+                let x = m.a[other];
+                ((x - c[other]) * sign > 0.05).then_some((x, m.beam))
+            })
+            .min_by(|x, y| {
+                ((x.0 - c[other]) * sign)
+                    .total_cmp(&((y.0 - c[other]) * sign))
+                    .then(y.1.cmp(&x.1))
+            })
+    };
+    let fallback = [lo[0], hi[0], lo[1], hi[1]];
+    let pick = |r: Option<(f64, bool)>, k: usize| r.unwrap_or((fallback[k], false));
+    let rect = |first: usize| -> ([f64; 4], [bool; 4]) {
+        let second = 1 - first;
+        let (a0, a1) = (pick(ray(first, -1.0), 2 * first), pick(ray(first, 1.0), 2 * first + 1));
+        let (b0, b1) = (
+            pick(band(first, -1.0, (a0.0, a1.0)), 2 * second),
+            pick(band(first, 1.0, (a0.0, a1.0)), 2 * second + 1),
+        );
+        let mut e = [0.0; 4];
+        let mut beam = [false; 4];
+        for (k, v) in [(2 * first, a0), (2 * first + 1, a1), (2 * second, b0), (2 * second + 1, b1)]
+        {
+            e[k] = v.0;
+            beam[k] = v.1;
+        }
+        (e, beam)
+    };
+    let size = |e: &[f64; 4]| {
+        let (dx, dy) = (e[1] - e[0], e[3] - e[2]);
+        (dx.max(dy), dx * dy)
+    };
+    let (x, y) = (rect(0), rect(1));
+    let (sx, sy) = (size(&x.0), size(&y.0));
+    if sy.0 < sx.0 - 1e-9 || ((sy.0 - sx.0).abs() <= 1e-9 && sy.1 < sx.1 - 1e-9) {
+        y
+    } else {
+        x
+    }
 }
 
 fn class_name(c: ElementClass) -> &'static str {

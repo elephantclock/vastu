@@ -148,6 +148,7 @@ fn house() -> Building {
             thickness: 0.2,
             top: 0.0,
             material: "concrete".into(),
+            on_grade: false,
         }],
         roofs: vec![Roof {
             id: "roof".into(),

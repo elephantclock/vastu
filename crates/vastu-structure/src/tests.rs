@@ -27,6 +27,7 @@ fn bay(width: f64, depth: f64) -> Building {
         thickness,
         top,
         material: "concrete".into(),
+        on_grade: false,
     };
     Building {
         id: "bay".into(),

@@ -136,6 +136,7 @@ pub fn two_room() -> Building {
                 thickness: 0.20,
                 top: 0.0,
                 material: "Concrete".into(),
+                on_grade: false,
             },
             Slab {
                 id: "ceiling".into(),
@@ -145,6 +146,7 @@ pub fn two_room() -> Building {
                 thickness: 0.20,
                 top: 3.0,
                 material: "Concrete".into(),
+                on_grade: false,
             },
         ],
         ..Building::default()

@@ -60,6 +60,7 @@ fn small() -> Building {
             thickness: 0.2,
             top: 0.0,
             material: "concrete".into(),
+            on_grade: false,
         }],
         doors: vec![Door {
             id: "d1".into(),
@@ -353,6 +354,7 @@ fn one_bay() -> Building {
             thickness: 0.2,
             top: 0.0,
             material: "concrete".into(),
+            on_grade: false,
         }],
         structure: Some(st),
         ..Default::default()

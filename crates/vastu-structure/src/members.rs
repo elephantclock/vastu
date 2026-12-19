@@ -223,3 +223,55 @@ pub fn slab_thickness(lx: f64, ly: f64, support_width: f64, fy: f64) -> (bim::Sp
 pub fn short_share(lx: f64, ly: f64) -> f64 {
     ly.powi(4) / (lx.powi(4) + ly.powi(4))
 }
+
+/// Stock bar length; longer runs are made of lapped pieces, mm (practice: 12 m bars).
+pub const STOCK_MM: f64 = 12_000.0;
+/// Tension lap length in bar diameters (practice for C30–C40 and fy 460).
+pub const LAP_D: f64 = 50.0;
+
+/// Split a run of `len_mm` into stock-length pieces lapped by [`LAP_D`]·d: returns the
+/// number of pieces and the cut length of each (all equal).
+pub fn lapped(len_mm: f64, d: u32) -> (u32, f64) {
+    if len_mm <= STOCK_MM {
+        return (1, len_mm);
+    }
+    let lap = LAP_D * d as f64;
+    let n = ((len_mm - lap) / (STOCK_MM - lap)).ceil().max(2.0);
+    (n as u32, (len_mm + (n - 1.0) * lap) / n)
+}
+
+/// Link layout along a member: `n` links in the end zones at `s_end` and the rest at
+/// `s_mid` (mm). Zone lengths and member length in mm.
+pub struct Links {
+    pub s_end: u32,
+    pub n_end: u32,
+    pub s_mid: u32,
+    pub n_mid: u32,
+}
+
+/// Links for a member `len` long with `zones` mm of end zones in total (both ends and any
+/// joint), spaced `s_end` there and `s_mid` elsewhere, the first link 50 mm from each end.
+pub fn links(len: f64, zones: f64, s_end: f64, s_mid: f64) -> Links {
+    let zones = zones.min(len);
+    let s_end = s_end.min(s_mid);
+    let n_end = if zones > 0.0 {
+        ((zones / s_end).ceil() as u32).max(2)
+    } else {
+        0
+    };
+    let rest = (len - zones - 100.0).max(0.0);
+    let n_mid = (rest / s_mid).ceil() as u32 + 1;
+    Links {
+        s_end: s_end as u32,
+        n_end,
+        s_mid: s_mid as u32,
+        n_mid,
+    }
+}
+
+/// One-way (beam) shear utilisation of a pad at d from the column face, per metre width:
+/// Vu = qu·(a − d), φVc = 0.75·0.17·√f'c·d (ACI 318 principle).
+pub fn oneway_shear(qu: f64, proj: f64, d: f64, fc: f64) -> f64 {
+    let vu = qu * (proj - d).max(0.0);
+    vu / (0.75 * 0.17 * fc.sqrt() * d * 1000.0)
+}

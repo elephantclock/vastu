@@ -210,6 +210,15 @@ pub struct Slab {
     pub thickness: f64,
     pub top: f64,
     pub material: String,
+    /// Cast on the ground (slab on grade, bearing on compacted fill) rather than spanning
+    /// between beams or walls. Structural design gives it a crack-control mesh only and
+    /// takes it as the lower lateral restraint of the columns through it.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub on_grade: bool,
+}
+
+fn is_false(v: &bool) -> bool {
+    !*v
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -730,6 +739,55 @@ pub struct Site {
     #[serde(default)]
     pub ground_level: f64,
     pub soil: Soil,
+    /// Plot edges that face a street: edge `i` runs from `plot[i]` to `plot[i + 1]` (the
+    /// last edge closes the polygon). Empty when not known.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub street_edges: Vec<usize>,
+    /// The buildings on the plot and their planning role. Elements are assigned to a
+    /// building by plan position inside its outline. Empty when not classified (then the
+    /// whole model is one principal building).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub buildings: Vec<SiteBuilding>,
+}
+
+/// Planning role of a building on the plot.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum BuildingRole {
+    /// The main dwelling; the plot setbacks apply to it.
+    #[default]
+    Principal,
+    /// An ancillary building with a secondary function (majlis, service block, utility
+    /// room, garage); the accessory-building provisions apply to it.
+    Accessory,
+}
+
+/// What an accessory building is for (planning codes give rows per use).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum BuildingUse {
+    #[default]
+    Dwelling,
+    Majlis,
+    Service,
+    Utility,
+    Garage,
+    Other,
+}
+
+/// One building on the plot: a plan outline (external wall faces) with its role.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct SiteBuilding {
+    pub id: Id,
+    #[serde(default)]
+    pub name: String,
+    #[serde(default)]
+    pub role: BuildingRole,
+    #[serde(default, rename = "use")]
+    pub building_use: BuildingUse,
+    /// Closed plan polygon (no repeated last point) enclosing the building's walls, slabs
+    /// and roofs.
+    pub outline: Vec<P2>,
 }
 
 /// Ground conditions used by foundation design. From the approved geotechnical report

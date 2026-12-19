@@ -33,7 +33,9 @@ tables! {
     }
     Slab {
         id: String, level: String, outline: Vec<Xy>, #[serde(default)] holes: Vec<Vec<Xy>>,
-        thickness: f64, #[serde(default)] top: f64, material: Option<String>
+        thickness: f64, #[serde(default)] top: f64, material: Option<String>,
+        /// Cast on the ground (slab on grade) instead of spanning between beams.
+        #[serde(default, skip_serializing_if = "std::ops::Not::not")] on_grade: bool
     }
     Roof { id: String, level: String, outline: Vec<Xy>, thickness: Option<f64>, kind: RoofKind, material: Option<String> }
     Stair {
@@ -308,6 +310,7 @@ impl SceneModel {
                 top: s.top,
                 thickness: s.thickness,
                 material: material(s.material, "concrete"),
+                on_grade: s.on_grade,
             });
         }
         for r in self.roof.iter().cloned() {

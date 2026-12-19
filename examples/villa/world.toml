@@ -595,7 +595,7 @@ id = "w_stair_g"
 wall = "ext_g_3"
 offset = 11.75
 width = 1
-height = 1.6
+height = 1.4
 sill = 2.2
 operation = "fixed"
 panes = 1
@@ -1053,7 +1053,7 @@ id = "w_stair_f"
 wall = "ext_f_3"
 offset = 11.75
 width = 1
-height = 1.5
+height = 1.3
 sill = 2.1
 operation = "fixed"
 panes = 1
@@ -1419,7 +1419,7 @@ id = "d_intake"
 wall = "ext_u_3"
 offset = 3.55
 width = 1
-height = 2.2
+height = 2.1
 operation = "single_right"
 frame_material = "aluminium"
 leaf_material = "aluminium"
@@ -1429,7 +1429,7 @@ id = "d_waste"
 wall = "ext_u_3"
 offset = 1.2
 width = 1.2
-height = 2.2
+height = 2.1
 operation = "double"
 frame_material = "aluminium"
 leaf_material = "aluminium"
@@ -1441,8 +1441,9 @@ leaf_material = "aluminium"
 id = "slab_ground"
 level = "ground"
 outline = [[2.95, 5.95], [23.05, 5.95], [23.05, 20.05], [2.95, 20.05]]
-thickness = 0.25
+thickness = 0.15
 material = "concrete"
+on_grade = true
 
 [[stair]]
 id = "main_stair"
@@ -1461,7 +1462,7 @@ material = "marble_floor"
 id = "slab_first"
 level = "first"
 outline = [[3.15, 6.15], [22.85, 6.15], [22.85, 19.85], [3.15, 19.85]]
-thickness = 0.25
+thickness = 0.2
 holes = [[[9.865, 15], [11.1, 15], [11.1, 17.03], [12.335, 17.03], [12.335, 19.7], [9.865, 19.7]]]
 
 [[stair]]
@@ -1483,7 +1484,7 @@ material = "marble_floor"
 id = "roof_deck"
 level = "roof"
 outline = [[3.15, 6.15], [22.85, 6.15], [22.85, 19.85], [3.15, 19.85]]
-thickness = 0.25
+thickness = 0.2
 holes = [[[9.865, 15], [11.1, 15], [11.1, 16.74], [12.335, 16.74], [12.335, 19.7], [9.865, 19.7]]]
 
 [[roof]]
@@ -1508,7 +1509,7 @@ outline = [[9.4, 13.3], [12.8, 13.3], [12.8, 20], [9.4, 20]]
 id = "annex_roof"
 level = "annex"
 top = 4.25
-thickness = 0.25
+thickness = 0.2
 material = "render"
 outline = [[0, 0], [9, 0], [9, 4.5], [0, 4.5]]
 
@@ -1533,8 +1534,8 @@ outline = [[25, 0], [30, 0], [30, 2.6], [25, 2.6]]
 [[slab]]
 id = "villa_plinth"
 level = "site"
-top = 0.65
-thickness = 0.7
+top = 0.75
+thickness = 0.8
 material = "sandstone"
 outline = [[2.95, 5.95], [23.05, 5.95], [23.05, 20.05], [2.95, 20.05]]
 
