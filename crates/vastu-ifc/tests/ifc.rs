@@ -262,6 +262,10 @@ fn check_syntax(text: &str) -> BTreeMap<String, usize> {
                         | "IFCWALL"
                         | "IFCWALLTYPE"
                         | "IFCSLAB"
+                        | "IFCCOLUMN"
+                        | "IFCBEAM"
+                        | "IFCFOOTING"
+                        | "IFCGRID"
                         | "IFCROOF"
                         | "IFCSTAIR"
                         | "IFCDOOR"
@@ -406,7 +410,119 @@ fn villa_exports_cleanly() {
     assert_eq!(n["IFCWINDOW"], b.windows.len());
     assert_eq!(n["IFCOPENINGELEMENT"], b.doors.len() + b.windows.len());
     assert_eq!(n["IFCSTAIR"], b.stairs.len());
+    let st = b.structure.as_ref().expect("villa has a structure");
+    assert_eq!(n["IFCCOLUMN"], st.columns.len());
+    assert_eq!(n["IFCBEAM"], st.beams.len());
+    assert_eq!(n["IFCFOOTING"], st.footings.len());
+    assert_eq!(n["IFCGRID"], 1);
+    assert_eq!(n["IFCGRIDAXIS"], st.grid.len());
+    assert!(text.contains("Pset_VastuReinforcement"));
+    assert!(text.contains(".BASESLAB."));
     assert!(n["IFCWALL"] >= b.walls.len());
     assert_eq!(text, write_ifc(&b, &IfcOptions::default()).unwrap());
     let _ = fs::remove_dir_all(cache);
+}
+
+#[test]
+fn one_bay_structure_in_ifc() {
+    use vastu_bim::*;
+    let mut b = small();
+    b.site = Some(Site {
+        plot: vec![[-5.0, -5.0], [15.0, -5.0], [15.0, 12.0], [-5.0, 12.0]],
+        plot_number: Some("P1".into()),
+        ground_level: 4.35,
+        ..Default::default()
+    });
+    let col = |id: &str, at: P2| Column {
+        id: id.into(),
+        line: id.into(),
+        level: "first".into(),
+        at,
+        grid: None,
+        base: 3.2,
+        top: 6.4,
+        section: Section::Rect { b: 0.3, h: 0.4 },
+        rotation_deg: 90.0,
+    };
+    b.structure = Some(Structure {
+        grid: vec![
+            GridAxis {
+                name: "A".into(),
+                direction: GridDirection::X,
+                offset: 0.0,
+            },
+            GridAxis {
+                name: "1".into(),
+                direction: GridDirection::Y,
+                offset: 0.0,
+            },
+        ],
+        columns: vec![col("c1", [0.0, 0.0]), col("c2", [6.0, 0.0])],
+        beams: vec![Beam {
+            id: "b1".into(),
+            kind: BeamKind::Floor,
+            level: "first".into(),
+            start: [0.0, 0.0],
+            end: [6.0, 0.0],
+            top: 6.4,
+            b: 0.3,
+            h: 0.5,
+            supports: vec![],
+        }],
+        footings: vec![
+            Footing {
+                id: "f1".into(),
+                shape: FootingShape::Isolated { l: 1.6, w: 1.6 },
+                at: [0.0, 0.0],
+                thickness: 0.5,
+                bottom: -1.5,
+                supports: vec!["c1".into()],
+            },
+            Footing {
+                id: "f2".into(),
+                shape: FootingShape::Strip {
+                    path: vec![[0.0, 0.0], [6.0, 0.0]],
+                    width: 0.8,
+                },
+                at: [0.0, 0.0],
+                thickness: 0.4,
+                bottom: -1.5,
+                supports: vec![],
+            },
+        ],
+        rebar: vec![RebarSet {
+            mark: "c1-b1".into(),
+            host: "c1".into(),
+            diameter_mm: 16,
+            shape_code: "00".into(),
+            count: 8,
+            spacing_mm: None,
+            cut_length_mm: 3000,
+            layer: "main".into(),
+        }],
+        ..Default::default()
+    });
+    let text = write_ifc(&b, &IfcOptions::default()).unwrap();
+    let n = check_syntax(&text);
+    assert_eq!(n["IFCCOLUMN"], 2);
+    assert_eq!(n["IFCBEAM"], 1);
+    assert_eq!(n["IFCFOOTING"], 2);
+    assert!(text.contains(".PAD_FOOTING.") && text.contains(".STRIP_FOOTING."));
+    assert!(
+        text.contains(".BASESLAB."),
+        "ground slab becomes a base slab"
+    );
+    assert!(text.contains("'P1'") && text.contains(",4.35,'P1'"));
+    // 8 x 3.0 m of 16 mm bar = 24 m x 1.578 kg/m = 37.87 kg
+    assert!(
+        text.contains("IFCREAL(37.87"),
+        "{}",
+        text.lines()
+            .find(|l| l.contains("TotalMassKg"))
+            .unwrap_or("")
+    );
+    assert_eq!(text, write_ifc(&b, &IfcOptions::default()).unwrap());
+    // a reinforcement host that is not a member is rejected
+    b.structure.as_mut().unwrap().rebar[0].host = "nope".into();
+    assert!(write_ifc(&b, &IfcOptions::default()).is_err());
 }

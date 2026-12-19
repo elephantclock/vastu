@@ -194,7 +194,7 @@ impl<'a> Writer<'a> {
             let p1 = self.s.add(
                 "IFCPROPERTYSINGLEVALUE",
                 &format!(
-                    "'CompressiveStrengthMPa',$,IFCREAL({}),$",
+                    "'Fck_MPa',$,IFCREAL({}),$",
                     self.s.r(c.fck_mpa)
                 ),
             );
