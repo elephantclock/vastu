@@ -71,7 +71,14 @@ Vastu is the opposite by design:
 
 The [Taj example](examples/taj/world.toml) passes 17 measured checks and renders 2.5 million triangles in about 70 ms on an Apple M2 Max. The [Mestri field test](examples/mestri/FINDINGS.md) had an AI agent build three new worlds from one-line requests using only the guide; its findings shaped the latest fixes.
 
-**Next track: buildings with engineering plans.** Realistic homes and buildings with architectural, plumbing, electrical and HVAC drawings, quantities and IFC / DXF / PDF export, checked against rule packs. First target: a G+1 villa. See [BUILDINGS.md](docs/BUILDINGS.md).
+**Buildings track (phases A and B built).** Realistic homes with architectural drawings, quantities and IFC / DXF / PDF export, checked against rule packs. The G+1 villa in [`examples/villa`](examples/villa) is the test project. Run these from `examples/villa`:
+
+- `vastu drawings` writes the 12-sheet PDF set, plus an SVG and a DXF per sheet, to `.vastu/drawings`.
+- `vastu export --format ifc --out villa.ifc` writes an IFC4 model for BIM viewers.
+- `vastu boq --format csv,xlsx` writes the bill of quantities. These are estimates only.
+- `vastu check` runs the generic rule pack. Add `--strict-rules` to make rule failures fail the check.
+
+Drawings and quantities need review and stamping by a licensed engineer before any permit or construction use. Plumbing, electrical and HVAC are next. See [BUILDINGS.md](docs/BUILDINGS.md).
 
 Live status: **[project board](https://github.com/users/elephantclock/projects/1)** · plan: **[ROADMAP](docs/ROADMAP.md)** · error codes: **[ERRORS](docs/ERRORS.md)**.
 
