@@ -1,5 +1,8 @@
-# Dar Al Yasmin | metres, north along +Y. Street frontage to the south.
-include = ["site.toml", "interiors.toml"]
+# Dar Al Yasmin: the VILLA-SPEC section 2 reference villa (Abu Dhabi, G+1+roof).
+# Plot 30 x 25 m, origin at the south-west plot corner, +y north, street to the south.
+# Finished plot level 0.00; road -0.15; villa FFL +0.90; majlis annex +0.30; service block +0.15.
+# Generated layout: rooms sit on wall centrelines; partitions are 200 block + plaster (0.23 m).
+include = ["site.toml", "interiors.toml", "services.toml"]
 
 [world]
 name = "Dar Al Yasmin"
@@ -7,35 +10,53 @@ look = "midday"
 seed = 18
 
 [look]
-sun = { azimuth = 145, elevation = 41 }
-exposure = 1.18
+sun = { azimuth = 140, elevation = 46 }
+exposure = 1.12
 
 [rules]
-packs = ["generic"]
+packs = ["generic", "uae-ad-villa"]
 
+[[level]]
+id = "site"
+name = "Site"
+elevation = 0
+height = 2.4
+
+[[level]]
+id = "service"
+name = "Service block"
+elevation = 0.15
+height = 3.3
+
+[[level]]
+id = "annex"
+name = "Majlis annex"
+elevation = 0.3
+height = 4
 
 [[level]]
 id = "ground"
 name = "Ground floor"
-elevation = 0
-height = 3.6
+elevation = 0.9
+height = 4
 
 [[level]]
 id = "first"
 name = "First floor"
-elevation = 3.6
-height = 3.4
+elevation = 4.9
+height = 3.8
 
 [[level]]
 id = "roof"
-name = "Roof terrace"
-elevation = 7
-height = 2.8
+name = "Roof"
+elevation = 8.7
+height = 3.2
 
-# Exterior paths run counterclockwise. Layers read from inside to outside.
+# Wall types. Layers read from inside to outside.
+
 [[wall_type]]
 id = "external"
-name = "Insulated block, sand render"
+name = "External 200 block, 60 insulation, sand render"
 external = true
 layers = [
   { material = "plaster", thickness = 0.02, function = "finish" },
@@ -46,10 +67,10 @@ layers = [
 
 [[wall_type]]
 id = "partition"
-name = "Plastered internal block"
+name = "200 block partition, plastered both faces"
 layers = [
   { material = "plaster", thickness = 0.015, function = "finish" },
-  { material = "block", thickness = 0.12, function = "structure" },
+  { material = "block", thickness = 0.20, function = "structure" },
   { material = "plaster", thickness = 0.015, function = "finish" },
 ]
 
@@ -59,602 +80,528 @@ layers = [
 id = "ext_g"
 type = "external"
 level = "ground"
-path = [[0, 0], [18, 0], [18, 14], [0, 14]]
+path = [[3.15, 6.15], [22.85, 6.15], [22.85, 19.85], [3.15, 19.85]]
 closed = true
 
 [[wall]]
-id = "g_x44_1"
+id = "g_x525"
 level = "ground"
 type = "partition"
-from = [4.4, 5.3]
-to = [4.4, 9.4]
+from = [5.25, 11.15]
+to = [5.25, 14.35]
 
 [[wall]]
-id = "g_x64_1"
+id = "g_x745"
 level = "ground"
 type = "partition"
-from = [6.4, 0]
-to = [6.4, 14]
+from = [7.45, 11.15]
+to = [7.45, 14.35]
 
 [[wall]]
-id = "g_x94_1"
+id = "g_x975"
 level = "ground"
 type = "partition"
-from = [9.4, 7.4]
-to = [9.4, 14]
+from = [9.75, 6.15]
+to = [9.75, 19.85]
 
 [[wall]]
-id = "g_x116_1"
+id = "g_x1245"
 level = "ground"
 type = "partition"
-from = [11.6, 0]
-to = [11.6, 14]
+from = [12.45, 14.35]
+to = [12.45, 19.85]
 
 [[wall]]
-id = "g_x136_1"
+id = "g_x1415"
 level = "ground"
 type = "partition"
-from = [13.6, 10.4]
-to = [13.6, 14]
+from = [14.15, 6.15]
+to = [14.15, 11.15]
 
 [[wall]]
-id = "g_x159_1"
+id = "g_x1705"
 level = "ground"
 type = "partition"
-from = [15.9, 0]
-to = [15.9, 5.3]
+from = [17.05, 6.15]
+to = [17.05, 19.85]
 
 [[wall]]
-id = "g_x163_1"
+id = "g_x1925"
 level = "ground"
 type = "partition"
-from = [16.3, 10.4]
-to = [16.3, 14]
+from = [19.25, 11.15]
+to = [19.25, 14.35]
 
 [[wall]]
-id = "g_y27_1"
+id = "g_x1965"
 level = "ground"
 type = "partition"
-from = [15.9, 2.7]
-to = [18, 2.7]
+from = [19.65, 14.35]
+to = [19.65, 16.55]
 
 [[wall]]
-id = "g_y53_1"
+id = "g_y875"
 level = "ground"
 type = "partition"
-from = [0, 5.3]
-to = [18, 5.3]
+from = [14.15, 8.75]
+to = [17.05, 8.75]
 
 [[wall]]
-id = "g_y74_1"
+id = "g_y1115"
 level = "ground"
 type = "partition"
-from = [4.4, 7.4]
-to = [11.6, 7.4]
+from = [3.15, 11.15]
+to = [22.85, 11.15]
 
 [[wall]]
-id = "g_y94_1"
+id = "g_y1435a"
 level = "ground"
 type = "partition"
-from = [0, 9.4]
-to = [6.4, 9.4]
+from = [3.15, 14.35]
+to = [9.75, 14.35]
 
 [[wall]]
-id = "g_y104_1"
+id = "g_y1435b"
 level = "ground"
 type = "partition"
-from = [11.6, 10.4]
-to = [18, 10.4]
+from = [12.45, 14.35]
+to = [22.85, 14.35]
 
 [[wall]]
-id = "g_y122_1"
+id = "g_y1655"
 level = "ground"
 type = "partition"
-from = [11.6, 12.2]
-to = [13.6, 12.2]
-
-[[wall]]
-id = "g_y126_1"
-level = "ground"
-type = "partition"
-from = [6.4, 12.6]
-to = [9.4, 12.6]
+from = [17.05, 16.55]
+to = [22.85, 16.55]
 
 [[room]]
-id = "majlis"
-name = "Majlis"
+id = "formal_living"
+name = "Formal living (women's majlis)"
 level = "ground"
-use = "majlis"
-boundary = [[0, 0], [6.4, 0], [6.4, 5.3], [0, 5.3]]
-ceiling_height = 3.29
+use = "living"
+boundary = [[3.15, 6.15], [9.75, 6.15], [9.75, 11.15], [3.15, 11.15]]
+ceiling_height = 3
 floor_finish = "marble_floor"
 
 [[room]]
-id = "entrance"
-name = "Entrance"
+id = "foyer"
+name = "Entrance foyer"
 level = "ground"
 use = "entrance"
-boundary = [[6.4, 0], [11.6, 0], [11.6, 5.3], [6.4, 5.3]]
-ceiling_height = 3.29
+boundary = [[9.75, 6.15], [14.15, 6.15], [14.15, 11.15], [9.75, 11.15]]
+ceiling_height = 3
 floor_finish = "marble_floor"
 
 [[room]]
-id = "guest_bedroom"
-name = "Guest Bedroom"
-level = "ground"
-use = "bedroom"
-boundary = [[11.6, 0], [15.9, 0], [15.9, 5.3], [11.6, 5.3]]
-ceiling_height = 3.29
-
-[[room]]
-id = "guest_bath"
-name = "Guest Bath"
+id = "parents_bath"
+name = "Parents' bathroom (step-free)"
 level = "ground"
 use = "bathroom"
-boundary = [[15.9, 0], [18, 0], [18, 2.7], [15.9, 2.7]]
-ceiling_height = 3.29
+boundary = [[14.15, 6.15], [17.05, 6.15], [17.05, 8.75], [14.15, 8.75]]
+ceiling_height = 2.7
 
 [[room]]
-id = "store"
+id = "parents_lobby"
+name = "Parents' suite lobby"
+level = "ground"
+use = "corridor"
+boundary = [[14.15, 8.75], [17.05, 8.75], [17.05, 11.15], [14.15, 11.15]]
+ceiling_height = 3
+floor_finish = "marble_floor"
+
+[[room]]
+id = "parents_bedroom"
+name = "Parents' bedroom"
+level = "ground"
+use = "bedroom"
+boundary = [[17.05, 6.15], [22.85, 6.15], [22.85, 11.15], [17.05, 11.15]]
+ceiling_height = 3
+
+[[room]]
+id = "powder"
+name = "Powder room"
+level = "ground"
+use = "wc"
+boundary = [[3.15, 11.15], [5.25, 11.15], [5.25, 14.35], [3.15, 14.35]]
+ceiling_height = 2.7
+
+[[room]]
+id = "store_g"
 name = "Store"
 level = "ground"
 use = "store"
-boundary = [[15.9, 2.7], [18, 2.7], [18, 5.3], [15.9, 5.3]]
-ceiling_height = 3.29
+boundary = [[5.25, 11.15], [7.45, 11.15], [7.45, 14.35], [5.25, 14.35]]
+ceiling_height = 2.7
+
+[[room]]
+id = "lift"
+name = "Lift shaft (future lift)"
+level = "ground"
+use = { other = "lift" }
+boundary = [[7.45, 11.15], [9.75, 11.15], [9.75, 14.35], [7.45, 14.35]]
+
+[[room]]
+id = "hall_g"
+name = "Hall and stair"
+level = "ground"
+use = "lobby"
+boundary = [[9.75, 11.15], [17.05, 11.15], [17.05, 14.35], [12.45, 14.35], [12.45, 19.85], [9.75, 19.85]]
+floor_finish = "marble_floor"
+
+[[room]]
+id = "maid_bath"
+name = "Maid's bathroom"
+level = "ground"
+use = "bathroom"
+boundary = [[17.05, 11.15], [19.25, 11.15], [19.25, 14.35], [17.05, 14.35]]
+ceiling_height = 2.7
+
+[[room]]
+id = "maid_room"
+name = "Maid's room"
+level = "ground"
+use = "maid_room"
+boundary = [[19.25, 11.15], [22.85, 11.15], [22.85, 14.35], [19.25, 14.35]]
+ceiling_height = 2.8
+
+[[room]]
+id = "family_living"
+name = "Family living"
+level = "ground"
+use = "family"
+boundary = [[3.15, 14.35], [9.75, 14.35], [9.75, 19.85], [3.15, 19.85]]
+ceiling_height = 3
+floor_finish = "marble_floor"
 
 [[room]]
 id = "dining"
 name = "Dining"
 level = "ground"
 use = "dining"
-boundary = [[0, 5.3], [4.4, 5.3], [4.4, 9.4], [0, 9.4]]
-ceiling_height = 3.29
-
-[[room]]
-id = "guest_wc"
-name = "Guest WC"
-level = "ground"
-use = "wc"
-boundary = [[4.4, 5.3], [6.4, 5.3], [6.4, 7.4], [4.4, 7.4]]
-ceiling_height = 3.29
-
-[[room]]
-id = "passage"
-name = "Passage"
-level = "ground"
-use = "corridor"
-boundary = [[4.4, 7.4], [6.4, 7.4], [6.4, 9.4], [4.4, 9.4]]
-ceiling_height = 3.29
-
-[[room]]
-id = "hall"
-name = "Hall"
-level = "ground"
-use = "lobby"
-boundary = [[6.4, 5.3], [11.6, 5.3], [11.6, 7.4], [6.4, 7.4]]
-ceiling_height = 3.29
+boundary = [[12.45, 14.35], [17.05, 14.35], [17.05, 19.85], [12.45, 19.85]]
+ceiling_height = 3
 floor_finish = "marble_floor"
 
 [[room]]
-id = "family_living"
-name = "Family Living"
-level = "ground"
-use = "living"
-boundary = [[0, 9.4], [6.4, 9.4], [6.4, 14], [0, 14]]
-ceiling_height = 3.29
-
-[[room]]
-id = "kitchen"
-name = "Kitchen"
-level = "ground"
-use = "kitchen"
-boundary = [[11.6, 5.3], [18, 5.3], [18, 10.4], [11.6, 10.4]]
-ceiling_height = 3.29
-
-[[room]]
 id = "pantry"
-name = "Pantry"
+name = "Preparation pantry"
 level = "ground"
 use = "pantry"
-boundary = [[11.6, 10.4], [13.6, 10.4], [13.6, 12.2], [11.6, 12.2]]
-ceiling_height = 3.29
+boundary = [[17.05, 14.35], [19.65, 14.35], [19.65, 16.55], [17.05, 16.55]]
+ceiling_height = 2.8
 
 [[room]]
 id = "laundry"
 name = "Laundry"
 level = "ground"
 use = "laundry"
-boundary = [[11.6, 12.2], [13.6, 12.2], [13.6, 14], [11.6, 14]]
-ceiling_height = 3.29
+boundary = [[19.65, 14.35], [22.85, 14.35], [22.85, 16.55], [19.65, 16.55]]
+ceiling_height = 2.8
 
 [[room]]
-id = "maids_room"
-name = "Maid\u2019s room"
+id = "kitchen"
+name = "Kitchen"
 level = "ground"
-use = "maid_room"
-boundary = [[13.6, 10.4], [16.3, 10.4], [16.3, 14], [13.6, 14]]
-ceiling_height = 3.29
-
-[[room]]
-id = "maids_bath"
-name = "Maid\u2019s bathroom"
-level = "ground"
-use = "bathroom"
-boundary = [[16.3, 10.4], [18, 10.4], [18, 14], [16.3, 14]]
-ceiling_height = 3.29
-
-[[room]]
-id = "stair_g"
-name = "Stair G"
-level = "ground"
-use = "stair"
-boundary = [[6.4, 7.4], [9.4, 7.4], [9.4, 12.6], [6.4, 12.6]]
-
-[[room]]
-id = "landing_g"
-name = "Landing G"
-level = "ground"
-use = "lobby"
-boundary = [[9.4, 7.4], [11.6, 7.4], [11.6, 14], [9.4, 14]]
-ceiling_height = 3.29
-floor_finish = "marble_floor"
-
-[[room]]
-id = "linen_g"
-name = "Linen G"
-level = "ground"
-use = "store"
-boundary = [[6.4, 12.6], [9.4, 12.6], [9.4, 14], [6.4, 14]]
-ceiling_height = 3.29
+use = "kitchen"
+boundary = [[17.05, 16.55], [22.85, 16.55], [22.85, 19.85], [17.05, 19.85]]
+ceiling_height = 3
 
 [[door]]
 id = "main_entrance"
 wall = "ext_g_1"
-offset = 9
+offset = 8.8
 width = 1.8
-height = 2.7
+height = 2.8
 operation = "double"
-opens_into = "entrance"
+opens_into = "foyer"
+frame_material = "aluminium"
+leaf_material = "wood_door"
 
 [[door]]
-id = "d_majlis"
-wall = "g_x64_1"
-offset = 2.8
-width = 1.4
-height = 2.3
+id = "d_formal_living"
+wall = "g_x975"
+offset = 2.5
+width = 1.6
+height = 2.4
 operation = "double"
-opens_into = "majlis"
+opens_into = "formal_living"
 
 [[door]]
-id = "d_guest_bedroom"
-wall = "g_x116_1"
+id = "d_foyer_hall"
+wall = "g_y1115"
+offset = 8.8
+width = 1.8
+height = 2.4
+operation = "double"
+opens_into = "hall_g"
+
+[[door]]
+id = "d_powder"
+wall = "g_y1115"
+offset = 1.05
+width = 0.9
+height = 2.4
+operation = "single_left"
+opens_into = "powder"
+
+[[door]]
+id = "d_store_g"
+wall = "g_y1435a"
+offset = 3.2
+width = 0.9
+height = 2.4
+operation = "single_left"
+opens_into = "store_g"
+
+[[door]]
+id = "d_lift"
+wall = "g_x975"
+offset = 6.6
+width = 1
+height = 2.4
+operation = "single_right"
+opens_into = "lift"
+
+[[door]]
+id = "d_parents_lobby"
+wall = "g_y1115"
+offset = 12.45
+width = 1
+height = 2.4
+operation = "single_left"
+opens_into = "parents_lobby"
+
+[[door]]
+id = "d_parents_bath"
+wall = "g_y875"
+offset = 1.45
+width = 0.9
+height = 2.4
+operation = "single_left"
+opens_into = "parents_bath"
+
+[[door]]
+id = "d_parents_bedroom"
+wall = "g_x1705"
 offset = 3.8
 width = 1
-height = 2.3
-operation = "single_left"
-opens_into = "guest_bedroom"
+height = 2.4
+operation = "single_right"
+opens_into = "parents_bedroom"
 
 [[door]]
-id = "d_guest_bath"
-wall = "g_x159_1"
-offset = 1.5
+id = "d_maid_room"
+wall = "g_y1435b"
+offset = 8.8
+width = 1
+height = 2.4
+operation = "single_left"
+opens_into = "maid_room"
+
+[[door]]
+id = "d_maid_bath"
+wall = "g_x1925"
+offset = 1.6
 width = 0.9
-height = 2.3
+height = 2.4
 operation = "single_left"
-opens_into = "guest_bath"
-
-[[door]]
-id = "d_store"
-wall = "g_x159_1"
-offset = 4
-width = 0.9
-height = 2.3
-operation = "single_left"
-opens_into = "store"
-
-[[door]]
-id = "d_guest_wc"
-wall = "g_y53_1"
-offset = 5.4
-width = 0.9
-height = 2.3
-operation = "single_left"
-opens_into = "guest_wc"
-
-[[door]]
-id = "d_hall"
-wall = "g_y53_1"
-offset = 9
-width = 2
-height = 2.3
-operation = "double"
-opens_into = "hall"
-
-[[door]]
-id = "d_guest_wc_side"
-wall = "g_x64_1"
-offset = 6.35
-width = 0.9
-height = 2.3
-operation = "single_left"
-opens_into = "guest_wc"
-
-[[door]]
-id = "d_dining"
-wall = "g_x44_1"
-offset = 3.1
-width = 1.1
-height = 2.3
-operation = "single_left"
-opens_into = "dining"
+opens_into = "maid_bath"
 
 [[door]]
 id = "d_family_living"
-wall = "g_y94_1"
-offset = 5.4
-width = 1.3
-height = 2.3
-operation = "single_left"
+wall = "g_x975"
+offset = 9.3
+width = 1.6
+height = 2.4
+operation = "double"
 opens_into = "family_living"
 
 [[door]]
-id = "d_dining_side"
-wall = "g_y94_1"
-offset = 2.2
-width = 1.8
-height = 2.3
+id = "d_dining"
+wall = "g_y1435b"
+offset = 2.3
+width = 1.6
+height = 2.4
 operation = "double"
 opens_into = "dining"
 
 [[door]]
 id = "d_kitchen"
-wall = "g_x116_1"
-offset = 6.35
-width = 1.2
-height = 2.3
+wall = "g_x1705"
+offset = 12.05
+width = 1
+height = 2.4
 operation = "single_left"
 opens_into = "kitchen"
 
 [[door]]
 id = "d_pantry"
-wall = "g_y104_1"
-offset = 1.0
-width = 0.9
-height = 2.3
+wall = "g_y1655"
+offset = 1.3
+width = 1
+height = 2.4
 operation = "single_left"
 opens_into = "pantry"
 
 [[door]]
 id = "d_laundry"
-wall = "g_x116_1"
-offset = 13
-width = 0.9
-height = 2.3
-operation = "single_left"
+wall = "g_y1655"
+offset = 4.2
+width = 1
+height = 2.4
+operation = "single_right"
 opens_into = "laundry"
 
 [[door]]
-id = "d_maids_room"
-wall = "g_y104_1"
-offset = 3.3
-width = 0.95
-height = 2.3
-operation = "single_left"
-opens_into = "maids_room"
-
-[[door]]
-id = "d_maids_bath"
-wall = "g_x163_1"
-offset = 1.6
-width = 0.9
-height = 2.3
-operation = "single_left"
-opens_into = "maids_bath"
-
-[[door]]
-id = "d_passage"
-wall = "g_x64_1"
-offset = 8.1
-width = 0.95
-height = 2.3
-operation = "single_left"
-opens_into = "passage"
-
-[[door]]
-id = "d_stair_g"
-wall = "g_y74_1"
-offset = 3.5
-width = 1.5
-height = 2.3
-operation = "double"
-opens_into = "stair_g"
-
-[[door]]
-id = "d_landing_g"
-wall = "g_y74_1"
-offset = 6.1
-width = 1.4
-height = 2.3
-operation = "double"
-opens_into = "landing_g"
-
-[[door]]
-id = "d_linen_g"
-wall = "g_y126_1"
-offset = 1.5
-width = 0.9
-height = 2.3
-operation = "single_left"
-opens_into = "linen_g"
-
-[[window]]
-id = "w_g1_1"
-wall = "ext_g_1"
-offset = 3.2
-width = 3.8
-height = 2.15
-sill = 0.52
-operation = "sliding"
-panes = 3
-
-[[window]]
-id = "w_g1_2"
-wall = "ext_g_1"
-offset = 13.75
-width = 2.65
-height = 2.15
-sill = 0.52
-operation = "sliding"
-panes = 3
-
-[[window]]
-id = "w_g1_3"
-wall = "ext_g_1"
-offset = 16.95
-width = 0.87
-height = 0.95
-sill = 1.5
-operation = "casement"
-panes = 1
-
-[[window]]
-id = "w_g2_1"
+id = "d_service_yard"
 wall = "ext_g_2"
-offset = 1.45
+offset = 9.3
 width = 1
-height = 0.95
-sill = 1.5
-operation = "casement"
-panes = 1
+height = 2.4
+operation = "single_left"
+opens_into = "laundry"
+frame_material = "aluminium"
+leaf_material = "aluminium"
 
 [[window]]
-id = "w_g2_2"
-wall = "ext_g_2"
-offset = 4
-width = 1
-height = 0.95
-sill = 1.5
-operation = "casement"
-panes = 1
-
-[[window]]
-id = "w_g2_3"
-wall = "ext_g_2"
-offset = 6.35
-width = 1
-height = 0.95
-sill = 1.5
-operation = "casement"
-panes = 1
-
-[[window]]
-id = "w_g2_4"
-wall = "ext_g_2"
-offset = 8.9
-width = 1.6
-height = 0.95
-sill = 1.5
-operation = "casement"
-panes = 1
-
-[[window]]
-id = "w_g2_5"
-wall = "ext_g_2"
-offset = 12
-width = 1.5
-height = 0.95
-sill = 1.5
-operation = "casement"
-panes = 1
-
-[[window]]
-id = "w_g3_1"
-wall = "ext_g_3"
-offset = 3
-width = 1.9
-height = 2.15
-sill = 0.52
-operation = "sliding"
-panes = 3
-
-[[window]]
-id = "w_g3_2"
-wall = "ext_g_3"
-offset = 7.5
-width = 1.1
-height = 0.95
-sill = 1.5
-operation = "casement"
-panes = 1
-
-[[window]]
-id = "w_g3_3"
-wall = "ext_g_3"
-offset = 14.8
-width = 3.8
-height = 2.15
-sill = 0.52
-operation = "sliding"
-panes = 3
-
-[[window]]
-id = "w_g4_1"
+id = "w_formal_1"
 wall = "ext_g_4"
-offset = 2.2
-width = 2.5
-height = 2.15
-sill = 0.52
-operation = "sliding"
-panes = 3
-
-[[window]]
-id = "w_g4_2"
-wall = "ext_g_4"
-offset = 5.6
-width = 1.15
-height = 0.95
-sill = 1.5
-operation = "casement"
-panes = 1
-
-[[window]]
-id = "w_g4_3"
-wall = "ext_g_4"
-offset = 7.7
-width = 1.05
-height = 0.95
-sill = 1.5
-operation = "casement"
-panes = 1
-
-[[window]]
-id = "w_g4_4"
-wall = "ext_g_4"
-offset = 11.4
-width = 2.65
-height = 2.15
-sill = 0.52
-operation = "sliding"
-panes = 3
-
-[[stair]]
-id = "main_stair"
-kind = "dog_leg"
-from = "ground"
-to = "first"
-origin = [8.55, 8.3]
-direction = 90
+offset = 12.25
 width = 1.2
-risers = 20
-going = 0.285
-landing_depth = 1.2
+height = 2.2
+sill = 0.8
+operation = "casement"
+panes = 2
 
-[[slab]]
-id = "slab_ground"
-level = "ground"
-outline = [[0, 0], [18, 0], [18, 14], [0, 14]]
-thickness = 0.25
-holes = []
+[[window]]
+id = "w_formal_2"
+wall = "ext_g_4"
+offset = 10.15
+width = 1.2
+height = 2.2
+sill = 0.8
+operation = "casement"
+panes = 2
+
+[[window]]
+id = "w_foyer_l"
+wall = "ext_g_1"
+offset = 7.3
+width = 0.5
+height = 2.6
+sill = 0.2
+operation = "fixed"
+panes = 1
+
+[[window]]
+id = "w_foyer_r"
+wall = "ext_g_1"
+offset = 10.3
+width = 0.5
+height = 2.6
+sill = 0.2
+operation = "fixed"
+panes = 1
+
+[[window]]
+id = "w_parents_bath"
+wall = "ext_g_1"
+offset = 12.45
+width = 1
+height = 0.6
+sill = 1.8
+operation = "top_hung"
+panes = 1
+
+[[window]]
+id = "w_parents_s"
+wall = "ext_g_1"
+offset = 16.8
+width = 1.4
+height = 2.2
+sill = 0.8
+operation = "casement"
+panes = 2
+
+[[window]]
+id = "w_parents_e"
+wall = "ext_g_2"
+offset = 2.5
+width = 1
+height = 1.6
+sill = 1.4
+operation = "casement"
+panes = 2
+
+[[window]]
+id = "w_maid"
+wall = "ext_g_2"
+offset = 6.6
+width = 1
+height = 1.4
+sill = 1.2
+operation = "sliding"
+panes = 2
+
+[[window]]
+id = "w_kitchen_n"
+wall = "ext_g_3"
+offset = 2.35
+width = 2
+height = 1.2
+sill = 1.1
+operation = "sliding"
+panes = 3
+
+[[window]]
+id = "w_kitchen_e"
+wall = "ext_g_2"
+offset = 12.05
+width = 1.2
+height = 1.2
+sill = 1.1
+operation = "casement"
+panes = 2
+
+[[window]]
+id = "w_dining"
+wall = "ext_g_3"
+offset = 8.1
+width = 1.8
+height = 2.4
+sill = 0.6
+operation = "sliding"
+panes = 3
+
+[[window]]
+id = "w_stair_g"
+wall = "ext_g_3"
+offset = 11.75
+width = 1
+height = 1.6
+sill = 2.2
+operation = "fixed"
+panes = 1
+
+[[window]]
+id = "w_family"
+wall = "ext_g_3"
+offset = 16.4
+width = 3
+height = 2.4
+sill = 0
+operation = "sliding"
+panes = 4
+
+[[window]]
+id = "w_powder"
+wall = "ext_g_4"
+offset = 7.1
+width = 0.6
+height = 0.6
+sill = 1.8
+operation = "top_hung"
+panes = 1
 
 # First floor
 
@@ -662,624 +609,957 @@ holes = []
 id = "ext_f"
 type = "external"
 level = "first"
-path = [[0, 0], [18, 0], [18, 14], [0, 14]]
+path = [[3.15, 6.15], [22.85, 6.15], [22.85, 19.85], [3.15, 19.85]]
 closed = true
 
 [[wall]]
-id = "f_x35_1"
+id = "f_x595"
 level = "first"
 type = "partition"
-from = [3.5, 5.3]
-to = [3.5, 9.5]
+from = [5.95, 11.15]
+to = [5.95, 14.35]
 
 [[wall]]
-id = "f_x64_1"
+id = "f_x815"
 level = "first"
 type = "partition"
-from = [6.4, 0]
-to = [6.4, 14]
+from = [8.15, 6.15]
+to = [8.15, 11.15]
 
 [[wall]]
-id = "f_x94_1"
+id = "f_x975"
 level = "first"
 type = "partition"
-from = [9.4, 7.4]
-to = [9.4, 14]
+from = [9.75, 14.35]
+to = [9.75, 19.85]
 
 [[wall]]
-id = "f_x116_1"
+id = "f_x1245"
 level = "first"
 type = "partition"
-from = [11.6, 0]
-to = [11.6, 14]
+from = [12.45, 14.35]
+to = [12.45, 19.85]
 
 [[wall]]
-id = "f_x159_1"
+id = "f_x1275"
 level = "first"
 type = "partition"
-from = [15.9, 0]
-to = [15.9, 5.3]
+from = [12.75, 6.15]
+to = [12.75, 11.15]
 
 [[wall]]
-id = "f_x159_2"
+id = "f_x1530"
 level = "first"
 type = "partition"
-from = [15.9, 7.4]
-to = [15.9, 14]
+from = [15.3, 6.15]
+to = [15.3, 11.15]
 
 [[wall]]
-id = "f_y53_1"
+id = "f_x1785"
 level = "first"
 type = "partition"
-from = [0, 5.3]
-to = [6.4, 5.3]
+from = [17.85, 6.15]
+to = [17.85, 19.85]
 
 [[wall]]
-id = "f_y53_2"
+id = "f_y915"
 level = "first"
 type = "partition"
-from = [11.6, 5.3]
-to = [18, 5.3]
+from = [12.75, 9.15]
+to = [17.85, 9.15]
 
 [[wall]]
-id = "f_y74_1"
+id = "f_y1115"
 level = "first"
 type = "partition"
-from = [0, 7.4]
-to = [18, 7.4]
+from = [3.15, 11.15]
+to = [22.85, 11.15]
 
 [[wall]]
-id = "f_y95_1"
+id = "f_y1265"
 level = "first"
 type = "partition"
-from = [0, 9.5]
-to = [6.4, 9.5]
+from = [17.85, 12.65]
+to = [22.85, 12.65]
 
 [[wall]]
-id = "f_y126_1"
+id = "f_y1435a"
 level = "first"
 type = "partition"
-from = [6.4, 12.6]
-to = [9.4, 12.6]
+from = [3.15, 14.35]
+to = [9.75, 14.35]
 
-[[room]]
-id = "master"
-name = "Master bedroom"
+[[wall]]
+id = "f_y1435b"
 level = "first"
-use = "master_bedroom"
-boundary = [[0, 0], [6.4, 0], [6.4, 5.3], [0, 5.3]]
-ceiling_height = 3.09
+type = "partition"
+from = [12.45, 14.35]
+to = [17.85, 14.35]
 
-[[room]]
-id = "master_bath"
-name = "Master Bath"
+[[wall]]
+id = "f_y1615"
 level = "first"
-use = "bathroom"
-boundary = [[0, 5.3], [3.5, 5.3], [3.5, 7.4], [0, 7.4]]
-ceiling_height = 3.09
-
-[[room]]
-id = "walk_in_wardrobe"
-name = "Walk In Wardrobe"
-level = "first"
-use = "store"
-boundary = [[3.5, 5.3], [6.4, 5.3], [6.4, 7.4], [3.5, 7.4]]
-ceiling_height = 3.09
-
-[[room]]
-id = "family_lounge"
-name = "Family Lounge"
-level = "first"
-use = "family"
-boundary = [[6.4, 0], [11.6, 0], [11.6, 7.4], [6.4, 7.4]]
-ceiling_height = 3.09
-floor_finish = "marble_floor"
+type = "partition"
+from = [17.85, 16.15]
+to = [22.85, 16.15]
 
 [[room]]
 id = "bedroom_2"
 name = "Bedroom 2"
 level = "first"
 use = "bedroom"
-boundary = [[0, 9.5], [6.4, 9.5], [6.4, 14], [0, 14]]
-ceiling_height = 3.09
-
-[[room]]
-id = "bath_2"
-name = "Bath 2"
-level = "first"
-use = "bathroom"
-boundary = [[0, 7.4], [3.5, 7.4], [3.5, 9.5], [0, 9.5]]
-ceiling_height = 3.09
-
-[[room]]
-id = "vestibule"
-name = "Vestibule"
-level = "first"
-use = "lobby"
-boundary = [[3.5, 7.4], [6.4, 7.4], [6.4, 9.5], [3.5, 9.5]]
-ceiling_height = 3.09
-floor_finish = "marble_floor"
+boundary = [[3.15, 6.15], [8.15, 6.15], [8.15, 11.15], [3.15, 11.15]]
+ceiling_height = 2.8
+floor_finish = "wood"
 
 [[room]]
 id = "bedroom_3"
 name = "Bedroom 3"
 level = "first"
 use = "bedroom"
-boundary = [[11.6, 0], [15.9, 0], [15.9, 5.3], [11.6, 5.3]]
-ceiling_height = 3.09
+boundary = [[8.15, 6.15], [12.75, 6.15], [12.75, 11.15], [8.15, 11.15]]
+ceiling_height = 2.8
+floor_finish = "wood"
 
 [[room]]
 id = "bath_3"
-name = "Bath 3"
+name = "Bathroom 3"
 level = "first"
 use = "bathroom"
-boundary = [[15.9, 0], [18, 0], [18, 5.3], [15.9, 5.3]]
-ceiling_height = 3.09
+boundary = [[12.75, 6.15], [15.3, 6.15], [15.3, 9.15], [12.75, 9.15]]
+ceiling_height = 2.7
 
 [[room]]
-id = "gallery"
-name = "Gallery"
+id = "dressing_3"
+name = "Dressing 3"
 level = "first"
 use = "corridor"
-boundary = [[11.6, 5.3], [18, 5.3], [18, 7.4], [11.6, 7.4]]
-ceiling_height = 3.09
+boundary = [[12.75, 9.15], [15.3, 9.15], [15.3, 11.15], [12.75, 11.15]]
+ceiling_height = 2.7
+floor_finish = "wood"
+
+[[room]]
+id = "bath_4"
+name = "Bathroom 4"
+level = "first"
+use = "bathroom"
+boundary = [[15.3, 6.15], [17.85, 6.15], [17.85, 9.15], [15.3, 9.15]]
+ceiling_height = 2.7
+
+[[room]]
+id = "dressing_4"
+name = "Dressing 4"
+level = "first"
+use = "corridor"
+boundary = [[15.3, 9.15], [17.85, 9.15], [17.85, 11.15], [15.3, 11.15]]
+ceiling_height = 2.7
+floor_finish = "wood"
 
 [[room]]
 id = "bedroom_4"
 name = "Bedroom 4"
 level = "first"
 use = "bedroom"
-boundary = [[11.6, 7.4], [15.9, 7.4], [15.9, 14], [11.6, 14]]
-ceiling_height = 3.09
+boundary = [[17.85, 6.15], [22.85, 6.15], [22.85, 11.15], [17.85, 11.15]]
+ceiling_height = 2.8
+floor_finish = "wood"
 
 [[room]]
-id = "bath_4"
-name = "Bath 4"
+id = "bath_2"
+name = "Bathroom 2"
 level = "first"
 use = "bathroom"
-boundary = [[15.9, 7.4], [18, 7.4], [18, 14], [15.9, 14]]
-ceiling_height = 3.09
+boundary = [[3.15, 11.15], [5.95, 11.15], [5.95, 14.35], [3.15, 14.35]]
+ceiling_height = 2.7
 
 [[room]]
-id = "stair_f"
-name = "Stair F"
+id = "hall_f"
+name = "Upper hall and stair"
 level = "first"
-use = "stair"
-boundary = [[6.4, 7.4], [9.4, 7.4], [9.4, 12.6], [6.4, 12.6]]
-
-[[room]]
-id = "landing_f"
-name = "Landing F"
-level = "first"
-use = "lobby"
-boundary = [[9.4, 7.4], [11.6, 7.4], [11.6, 14], [9.4, 14]]
-ceiling_height = 3.09
+use = "corridor"
+boundary = [[5.95, 11.15], [17.85, 11.15], [17.85, 14.35], [12.45, 14.35], [12.45, 19.85], [9.75, 19.85], [9.75, 14.35], [5.95, 14.35]]
 floor_finish = "marble_floor"
 
 [[room]]
-id = "linen_f"
-name = "Linen F"
+id = "linen"
+name = "Linen store"
 level = "first"
 use = "store"
-boundary = [[6.4, 12.6], [9.4, 12.6], [9.4, 14], [6.4, 14]]
-ceiling_height = 3.09
+boundary = [[17.85, 11.15], [22.85, 11.15], [22.85, 12.65], [17.85, 12.65]]
+ceiling_height = 2.7
 
-[[door]]
-id = "d_master"
-wall = "f_x64_1"
-offset = 3.9
-width = 1.1
-height = 2.3
-operation = "single_left"
-opens_into = "master"
+[[room]]
+id = "master_wardrobe"
+name = "Master walk-in wardrobe"
+level = "first"
+use = "store"
+boundary = [[17.85, 12.65], [22.85, 12.65], [22.85, 16.15], [17.85, 16.15]]
+ceiling_height = 2.7
+floor_finish = "wood"
 
-[[door]]
-id = "d_master_bath"
-wall = "f_y53_1"
-offset = 1.7
-width = 0.95
-height = 2.3
-operation = "single_left"
-opens_into = "master_bath"
+[[room]]
+id = "master_bath"
+name = "Master bathroom"
+level = "first"
+use = "bathroom"
+boundary = [[17.85, 16.15], [22.85, 16.15], [22.85, 19.85], [17.85, 19.85]]
+ceiling_height = 2.7
+floor_finish = "marble_floor"
 
-[[door]]
-id = "d_walk_in_wardrobe"
-wall = "f_y53_1"
-offset = 4.9
-width = 1
-height = 2.3
-operation = "single_left"
-opens_into = "walk_in_wardrobe"
+[[room]]
+id = "family_lounge"
+name = "Family lounge"
+level = "first"
+use = "family"
+boundary = [[3.15, 14.35], [9.75, 14.35], [9.75, 19.85], [3.15, 19.85]]
+ceiling_height = 2.8
+floor_finish = "marble_floor"
 
-[[door]]
-id = "d_vestibule"
-wall = "f_x64_1"
-offset = 8.1
-width = 0.95
-height = 2.3
-operation = "single_left"
-opens_into = "vestibule"
+[[room]]
+id = "master"
+name = "Master bedroom"
+level = "first"
+use = "master_bedroom"
+boundary = [[12.45, 14.35], [17.85, 14.35], [17.85, 19.85], [12.45, 19.85]]
+ceiling_height = 2.8
+floor_finish = "wood"
 
 [[door]]
 id = "d_bedroom_2"
-wall = "f_y95_1"
-offset = 5
+wall = "f_y1115"
+offset = 3.9
 width = 1
-height = 2.3
+height = 2.4
 operation = "single_left"
 opens_into = "bedroom_2"
 
 [[door]]
 id = "d_bath_2"
-wall = "f_y95_1"
-offset = 1.8
+wall = "f_y1115"
+offset = 1.4
 width = 0.9
-height = 2.3
+height = 2.4
 operation = "single_left"
 opens_into = "bath_2"
 
 [[door]]
-id = "d_gallery"
-wall = "f_x116_1"
-offset = 6.3
-width = 1.4
-height = 2.3
-operation = "double"
-opens_into = "gallery"
-
-[[door]]
 id = "d_bedroom_3"
-wall = "f_y53_2"
-offset = 1.9
+wall = "f_y1115"
+offset = 6.05
 width = 1
-height = 2.3
-operation = "single_left"
+height = 2.4
+operation = "single_right"
 opens_into = "bedroom_3"
 
 [[door]]
+id = "d_dressing_3"
+wall = "f_x1275"
+offset = 4
+width = 1
+height = 2.4
+operation = "single_left"
+opens_into = "dressing_3"
+
+[[door]]
 id = "d_bath_3"
-wall = "f_x159_1"
-offset = 3.5
+wall = "f_y915"
+offset = 1.25
 width = 0.9
-height = 2.3
+height = 2.4
 operation = "single_left"
 opens_into = "bath_3"
 
 [[door]]
-id = "d_bedroom_4"
-wall = "f_y74_1"
-offset = 13.5
+id = "d_dressing_4"
+wall = "f_y1115"
+offset = 13.4
 width = 1
-height = 2.3
+height = 2.4
 operation = "single_left"
+opens_into = "dressing_4"
+
+[[door]]
+id = "d_bedroom_4"
+wall = "f_x1785"
+offset = 4
+width = 1
+height = 2.4
+operation = "single_right"
 opens_into = "bedroom_4"
 
 [[door]]
 id = "d_bath_4"
-wall = "f_x159_2"
-offset = 1.6
+wall = "f_y915"
+offset = 3.8
 width = 0.9
-height = 2.3
+height = 2.4
 operation = "single_left"
 opens_into = "bath_4"
 
 [[door]]
-id = "d_stair_f"
-wall = "f_y74_1"
-offset = 7.9
-width = 1.5
-height = 2.3
-operation = "double"
-opens_into = "stair_f"
-
-[[door]]
-id = "d_landing_f"
-wall = "f_y74_1"
-offset = 10.5
-width = 1.4
-height = 2.3
-operation = "double"
-opens_into = "landing_f"
-
-[[door]]
-id = "d_linen_f"
-wall = "f_y126_1"
-offset = 1.5
+id = "d_linen"
+wall = "f_x1785"
+offset = 5.75
 width = 0.9
-height = 2.3
+height = 2.4
 operation = "single_left"
-opens_into = "linen_f"
+opens_into = "linen"
 
-[[window]]
-id = "w_f1_1"
-wall = "ext_f_1"
-offset = 3.2
-width = 3.8
-height = 2.15
-sill = 0.52
-operation = "sliding"
-panes = 3
+[[door]]
+id = "d_master"
+wall = "f_y1435b"
+offset = 4.15
+width = 1.2
+height = 2.4
+operation = "single_left"
+opens_into = "master"
 
-[[window]]
-id = "w_f1_2"
-wall = "ext_f_1"
-offset = 13.75
-width = 2.65
-height = 2.15
-sill = 0.52
-operation = "sliding"
-panes = 3
-
-[[window]]
-id = "w_f1_3"
-wall = "ext_f_1"
-offset = 16.95
-width = 0.87
-height = 0.95
-sill = 1.5
-operation = "casement"
-panes = 1
-
-[[window]]
-id = "w_f1_4"
-wall = "ext_f_1"
-offset = 9
-width = 3.05
-height = 2.15
-sill = 0.52
-operation = "sliding"
-panes = 3
-
-[[window]]
-id = "w_f2_1"
-wall = "ext_f_2"
-offset = 1.45
+[[door]]
+id = "d_master_wardrobe"
+wall = "f_x1785"
+offset = 9.25
 width = 1
-height = 0.95
-sill = 1.5
-operation = "casement"
-panes = 1
+height = 2.4
+operation = "single_left"
+opens_into = "master_wardrobe"
 
-[[window]]
-id = "w_f2_2"
-wall = "ext_f_2"
-offset = 4
+[[door]]
+id = "d_master_bath"
+wall = "f_x1785"
+offset = 12.25
 width = 1
-height = 0.95
-sill = 1.5
-operation = "casement"
-panes = 1
+height = 2.4
+operation = "single_left"
+opens_into = "master_bath"
 
-[[window]]
-id = "w_f2_3"
-wall = "ext_f_2"
-offset = 6.35
-width = 1
-height = 0.95
-sill = 1.5
-operation = "casement"
-panes = 1
-
-[[window]]
-id = "w_f2_4"
-wall = "ext_f_2"
-offset = 8.9
+[[door]]
+id = "d_family_lounge"
+wall = "f_y1435a"
+offset = 4.95
 width = 1.6
-height = 0.95
+height = 2.4
+operation = "double"
+opens_into = "family_lounge"
+
+[[window]]
+id = "w_bed2_s"
+wall = "ext_f_1"
+offset = 2.5
+width = 1.4
+height = 2
+sill = 0.9
+operation = "casement"
+panes = 2
+
+[[window]]
+id = "w_bed2_w"
+wall = "ext_f_4"
+offset = 11.2
+width = 1.2
+height = 1
 sill = 1.5
 operation = "casement"
+panes = 2
+
+[[window]]
+id = "w_bed3_s"
+wall = "ext_f_1"
+offset = 7.3
+width = 1.4
+height = 2
+sill = 0.9
+operation = "casement"
+panes = 2
+
+[[window]]
+id = "w_bath3"
+wall = "ext_f_1"
+offset = 10.85
+width = 0.8
+height = 0.8
+sill = 1.6
+operation = "top_hung"
 panes = 1
 
 [[window]]
-id = "w_f2_5"
+id = "w_bath4"
+wall = "ext_f_1"
+offset = 13.4
+width = 0.8
+height = 0.8
+sill = 1.6
+operation = "top_hung"
+panes = 1
+
+[[window]]
+id = "w_bed4_s"
+wall = "ext_f_1"
+offset = 17.2
+width = 1.4
+height = 2
+sill = 0.9
+operation = "casement"
+panes = 2
+
+[[window]]
+id = "w_bed4_e"
 wall = "ext_f_2"
-offset = 12
-width = 1.5
-height = 0.95
+offset = 2.5
+width = 1
+height = 1
 sill = 1.5
 operation = "casement"
+panes = 2
+
+[[window]]
+id = "w_bath2"
+wall = "ext_f_4"
+offset = 7.1
+width = 0.6
+height = 0.8
+sill = 1.6
+operation = "top_hung"
 panes = 1
 
 [[window]]
-id = "w_f3_1"
+id = "w_lounge"
 wall = "ext_f_3"
-offset = 3
-width = 1.9
-height = 2.15
-sill = 0.52
+offset = 16.4
+width = 2.4
+height = 2
+sill = 0.9
 operation = "sliding"
 panes = 3
 
 [[window]]
-id = "w_f3_2"
+id = "w_stair_f"
 wall = "ext_f_3"
-offset = 7.5
-width = 1.1
-height = 0.95
-sill = 1.5
-operation = "casement"
+offset = 11.75
+width = 1
+height = 1.5
+sill = 2.1
+operation = "fixed"
 panes = 1
 
 [[window]]
-id = "w_f3_3"
+id = "w_master"
 wall = "ext_f_3"
-offset = 14.8
-width = 3.8
-height = 2.15
-sill = 0.52
-operation = "sliding"
-panes = 3
-
-[[window]]
-id = "w_f4_1"
-wall = "ext_f_4"
-offset = 2.2
-width = 2.5
-height = 2.15
-sill = 0.52
-operation = "sliding"
-panes = 3
-
-[[window]]
-id = "w_f4_2"
-wall = "ext_f_4"
-offset = 5.6
-width = 1.15
-height = 0.95
-sill = 1.5
-operation = "casement"
-panes = 1
-
-[[window]]
-id = "w_f4_3"
-wall = "ext_f_4"
 offset = 7.7
-width = 1.05
-height = 0.95
-sill = 1.5
+width = 2.4
+height = 2
+sill = 0.9
+operation = "sliding"
+panes = 3
+
+[[window]]
+id = "w_master_bath_n"
+wall = "ext_f_3"
+offset = 2.5
+width = 1.2
+height = 0.8
+sill = 1.6
+operation = "top_hung"
+panes = 2
+
+[[window]]
+id = "w_master_bath_e"
+wall = "ext_f_2"
+offset = 11.85
+width = 1
+height = 0.8
+sill = 1.6
+operation = "top_hung"
+panes = 1
+
+# Roof stair head
+
+[[wall]]
+id = "ext_r"
+type = "external"
+level = "roof"
+path = [[9.75, 13.65], [12.45, 13.65], [12.45, 19.85], [9.75, 19.85]]
+closed = true
+height = 3
+
+[[room]]
+id = "stair_head"
+name = "Stair head lobby"
+level = "roof"
+use = "stair"
+boundary = [[9.75, 13.65], [12.45, 13.65], [12.45, 19.85], [9.75, 19.85]]
+
+[[door]]
+id = "roof_access"
+wall = "ext_r_1"
+offset = 1.35
+width = 1
+height = 2.4
+operation = "single_right"
+frame_material = "aluminium"
+leaf_material = "wood_door"
+
+# Majlis annex
+
+[[wall]]
+id = "ext_a"
+type = "external"
+level = "annex"
+path = [[0.15, 0.15], [8.85, 0.15], [8.85, 4.35], [0.15, 4.35]]
+closed = true
+
+[[wall]]
+id = "a_x655"
+level = "annex"
+type = "partition"
+from = [6.55, 0.15]
+to = [6.55, 4.35]
+
+[[wall]]
+id = "a_y195"
+level = "annex"
+type = "partition"
+from = [6.55, 1.95]
+to = [8.85, 1.95]
+
+[[room]]
+id = "majlis"
+name = "Men's majlis"
+level = "annex"
+use = "majlis"
+boundary = [[0.15, 0.15], [6.55, 0.15], [6.55, 4.35], [0.15, 4.35]]
+ceiling_height = 3.2
+floor_finish = "marble_floor"
+
+[[room]]
+id = "majlis_wc"
+name = "Majlis WC and wash"
+level = "annex"
+use = "wc"
+boundary = [[6.55, 0.15], [8.85, 0.15], [8.85, 1.95], [6.55, 1.95]]
+ceiling_height = 2.7
+
+[[room]]
+id = "majlis_pantry"
+name = "Majlis pantry"
+level = "annex"
+use = "pantry"
+boundary = [[6.55, 1.95], [8.85, 1.95], [8.85, 4.35], [6.55, 4.35]]
+ceiling_height = 2.7
+
+[[door]]
+id = "d_majlis"
+wall = "ext_a_3"
+offset = 5.5
+width = 1.6
+height = 2.6
+operation = "double"
+opens_into = "majlis"
+
+[[door]]
+id = "d_majlis_wc"
+wall = "a_x655"
+offset = 0.9
+width = 0.9
+height = 2.4
+operation = "single_left"
+opens_into = "majlis_wc"
+
+[[door]]
+id = "d_majlis_pantry"
+wall = "a_x655"
+offset = 3
+width = 1
+height = 2.4
+operation = "single_right"
+opens_into = "majlis_pantry"
+
+[[door]]
+id = "d_majlis_pantry_out"
+wall = "ext_a_3"
+offset = 1.15
+width = 1
+height = 2.4
+operation = "single_left"
+opens_into = "majlis_pantry"
+frame_material = "aluminium"
+leaf_material = "aluminium"
+
+[[window]]
+id = "w_majlis_st1"
+wall = "ext_a_1"
+offset = 1.2
+width = 1.2
+height = 1
+sill = 1.9
+operation = "fixed"
+panes = 2
+
+[[window]]
+id = "w_majlis_st2"
+wall = "ext_a_1"
+offset = 3.2
+width = 1.2
+height = 1
+sill = 1.9
+operation = "fixed"
+panes = 2
+
+[[window]]
+id = "w_majlis_st3"
+wall = "ext_a_1"
+offset = 5.2
+width = 1.2
+height = 1
+sill = 1.9
+operation = "fixed"
+panes = 2
+
+[[window]]
+id = "w_majlis_n1"
+wall = "ext_a_3"
+offset = 7.6
+width = 0.8
+height = 1.8
+sill = 0.7
 operation = "casement"
 panes = 1
 
 [[window]]
-id = "w_f4_4"
-wall = "ext_f_4"
-offset = 11.4
-width = 2.65
-height = 2.15
-sill = 0.52
+id = "w_majlis_n2"
+wall = "ext_a_3"
+offset = 3.4
+width = 0.8
+height = 1.8
+sill = 0.7
+operation = "casement"
+panes = 1
+
+[[window]]
+id = "w_majlis_wc"
+wall = "ext_a_2"
+offset = 0.9
+width = 0.5
+height = 0.5
+sill = 1.9
+operation = "top_hung"
+panes = 1
+
+# Service block
+
+[[wall]]
+id = "ext_s"
+type = "external"
+level = "service"
+path = [[26.15, 6.15], [29.85, 6.15], [29.85, 17.85], [26.15, 17.85]]
+closed = true
+
+[[wall]]
+id = "s_y965"
+level = "service"
+type = "partition"
+from = [26.15, 9.65]
+to = [29.85, 9.65]
+
+[[wall]]
+id = "s_y1175"
+level = "service"
+type = "partition"
+from = [26.15, 11.75]
+to = [29.85, 11.75]
+
+[[wall]]
+id = "s_y1415"
+level = "service"
+type = "partition"
+from = [26.15, 14.15]
+to = [29.85, 14.15]
+
+[[room]]
+id = "driver_room"
+name = "Driver's room"
+level = "service"
+use = "maid_room"
+boundary = [[26.15, 6.15], [29.85, 6.15], [29.85, 9.65], [26.15, 9.65]]
+ceiling_height = 2.8
+floor_finish = "tiles_floor"
+
+[[room]]
+id = "driver_bath"
+name = "Driver's bathroom"
+level = "service"
+use = "bathroom"
+boundary = [[26.15, 9.65], [29.85, 9.65], [29.85, 11.75], [26.15, 11.75]]
+ceiling_height = 2.6
+
+[[room]]
+id = "service_store"
+name = "General store"
+level = "service"
+use = "store"
+boundary = [[26.15, 11.75], [29.85, 11.75], [29.85, 14.15], [26.15, 14.15]]
+ceiling_height = 2.8
+
+[[room]]
+id = "pump_room"
+name = "Pump and garden store"
+level = "service"
+use = "plant"
+boundary = [[26.15, 14.15], [29.85, 14.15], [29.85, 17.85], [26.15, 17.85]]
+ceiling_height = 2.8
+
+[[door]]
+id = "d_driver_room"
+wall = "ext_s_4"
+offset = 9.25
+width = 1
+height = 2.4
+operation = "single_left"
+opens_into = "driver_room"
+
+[[door]]
+id = "d_driver_bath"
+wall = "s_y965"
+offset = 2.45
+width = 0.9
+height = 2.4
+operation = "single_left"
+opens_into = "driver_bath"
+
+[[door]]
+id = "d_service_store"
+wall = "ext_s_4"
+offset = 4.9
+width = 1
+height = 2.4
+operation = "single_left"
+opens_into = "service_store"
+
+[[door]]
+id = "d_pump_room"
+wall = "ext_s_4"
+offset = 1.85
+width = 1.2
+height = 2.4
+operation = "double"
+opens_into = "pump_room"
+
+[[window]]
+id = "w_driver"
+wall = "ext_s_4"
+offset = 10.65
+width = 1
+height = 1.4
+sill = 1
 operation = "sliding"
-panes = 3
+panes = 2
+
+[[window]]
+id = "w_driver_bath"
+wall = "ext_s_4"
+offset = 7.15
+width = 0.5
+height = 0.6
+sill = 1.7
+operation = "top_hung"
+panes = 1
+
+# Front-fence utility rooms
+
+[[wall]]
+id = "ext_u"
+type = "external"
+level = "site"
+path = [[25.15, 0.15], [29.85, 0.15], [29.85, 2.45], [25.15, 2.45]]
+closed = true
+height = 2.25
+
+[[wall]]
+id = "u_x2745"
+level = "site"
+type = "partition"
+from = [27.45, 0.15]
+to = [27.45, 2.45]
+height = 2.25
+
+[[room]]
+id = "intake"
+name = "Electrical intake room"
+level = "site"
+use = "plant"
+boundary = [[25.15, 0.15], [27.45, 0.15], [27.45, 2.45], [25.15, 2.45]]
+ceiling_height = 2.1
+
+[[room]]
+id = "waste"
+name = "Waste store"
+level = "site"
+use = "store"
+boundary = [[27.45, 0.15], [29.85, 0.15], [29.85, 2.45], [27.45, 2.45]]
+ceiling_height = 2.1
+
+[[door]]
+id = "d_intake"
+wall = "ext_u_3"
+offset = 3.55
+width = 1
+height = 2.2
+operation = "single_right"
+frame_material = "aluminium"
+leaf_material = "aluminium"
+
+[[door]]
+id = "d_waste"
+wall = "ext_u_3"
+offset = 1.2
+width = 1.2
+height = 2.2
+operation = "double"
+frame_material = "aluminium"
+leaf_material = "aluminium"
+
+# Slabs. The ground slab projects 50 mm past the wall faces as the plinth coping.
+
+[[slab]]
+id = "slab_ground"
+level = "ground"
+outline = [[2.95, 5.95], [23.05, 5.95], [23.05, 20.05], [2.95, 20.05]]
+thickness = 0.25
+material = "limestone"
+
+[[stair]]
+id = "main_stair"
+kind = "dog_leg"
+from = "ground"
+to = "first"
+origin = [11.7, 15]
+direction = 90
+width = 1.2
+risers = 24
+going = 0.29
+landing_depth = 1.2
+material = "marble_floor"
+
+[[slab]]
+id = "slab_first"
+level = "first"
+outline = [[3.15, 6.15], [22.85, 6.15], [22.85, 19.85], [3.15, 19.85]]
+thickness = 0.25
+holes = [[[9.865, 15], [11.1, 15], [11.1, 17.03], [12.335, 17.03], [12.335, 19.7], [9.865, 19.7]]]
 
 [[stair]]
 id = "roof_stair"
 kind = "dog_leg"
 from = "first"
 to = "roof"
-origin = [8.55, 8.3]
+origin = [11.7, 15]
 direction = 90
 width = 1.2
-risers = 20
-going = 0.285
+risers = 22
+going = 0.29
 landing_depth = 1.2
+material = "marble_floor"
 
-[[slab]]
-id = "slab_first"
-level = "first"
-outline = [[0, 0], [18, 0], [18, 14], [0, 14]]
-thickness = 0.25
-holes = [[[6.6, 8.3], [9.23, 8.3], [9.23, 12.43], [6.6, 12.43]]]
-
-# Roof access and plant
+# Roof: 1:60 fall to the south outlets, 1.80 m parapet (roof within 10 m of the neighbour walls).
 
 [[slab]]
 id = "roof_deck"
 level = "roof"
-outline = [[0, 0], [18, 0], [18, 14], [0, 14]]
-holes = [[[6.6, 8.3], [9.23, 8.3], [9.23, 12.43], [6.6, 12.43]]]
+outline = [[3.15, 6.15], [22.85, 6.15], [22.85, 19.85], [3.15, 19.85]]
 thickness = 0.25
+holes = [[[9.865, 15], [11.1, 15], [11.1, 16.74], [12.335, 16.74], [12.335, 19.7], [9.865, 19.7]]]
 
 [[roof]]
 id = "roof"
 level = "roof"
-outline = [[0, 0], [18, 0], [18, 14], [0, 14]]
+outline = [[3.15, 6.15], [22.85, 6.15], [22.85, 19.85], [3.15, 19.85]]
 thickness = 0.055
-kind = { kind = "flat", fall = 0.006, parapet_height = 1.1 }
-
-[[wall]]
-id = "head"
-level = "roof"
-type = "external"
-path = [[6.4, 7.4], [9.4, 7.4], [9.4, 12.6], [6.4, 12.6]]
-closed = true
-
-[[room]]
-id = "stair_head"
-name = "Stair head room"
-level = "roof"
-use = "stair"
-boundary = [[6.4, 7.4], [9.4, 7.4], [9.4, 12.6], [6.4, 12.6]]
-
-[[door]]
-id = "roof_access"
-wall = "head_1"
-offset = 1.5
-width = 1.15
-height = 2.3
-operation = "single_right"
+material = "roof_membrane"
+kind = { kind = "flat", fall = 0.0167, parapet_height = 1.8 }
 
 [[slab]]
 id = "head_cover"
-top = 2.8
+level = "roof"
+top = 3.2
+thickness = 0.2
 material = "render"
-level = "roof"
-outline = [[6.2, 7.2], [9.6, 7.2], [9.6, 12.8], [6.2, 12.8]]
-thickness = 0.18
+outline = [[9.4, 13.3], [12.8, 13.3], [12.8, 20], [9.4, 20]]
 
+# Annex, service block and utility roofs (flat slabs; fence-line roofs drain inward).
 
-[[equipment]]
-id = "ac_0"
-level = "roof"
-kind = { kind = "ac_outdoor", cooling_kw = 7 }
-position = [12.0, 11, 0.14]
+[[slab]]
+id = "annex_roof"
+level = "annex"
+top = 4.25
+thickness = 0.25
+material = "render"
+outline = [[0, 0], [9, 0], [9, 4.5], [0, 4.5]]
 
-[[equipment]]
-id = "ac_1"
-level = "roof"
-kind = { kind = "ac_outdoor", cooling_kw = 7 }
-position = [13.5, 11, 0.14]
+[[slab]]
+id = "service_roof"
+level = "service"
+top = 3.5
+thickness = 0.2
+material = "render"
+outline = [[25.8, 5.8], [30, 5.8], [30, 18.2], [25.8, 18.2]]
 
-[[equipment]]
-id = "ac_2"
-level = "roof"
-kind = { kind = "ac_outdoor", cooling_kw = 7 }
-position = [15.0, 11, 0.14]
+[[slab]]
+id = "utility_roof"
+level = "site"
+top = 2.4
+thickness = 0.15
+material = "render"
+outline = [[25, 0], [30, 0], [30, 2.6], [25, 2.6]]
 
-[[equipment]]
-id = "tank_roof"
-level = "roof"
-kind = { kind = "water_tank", litres = 3000 }
-position = [4.5, 10, 0.14]
+# Site slabs: plinths and the carport pad (also the site plan outlines).
 
-[[equipment]]
-id = "db_ground"
-level = "ground"
-kind = { kind = "distribution_board", ways = 24, main_rating_a = 100 }
-position = [7, 5.48, 1.5]
+[[slab]]
+id = "villa_plinth"
+level = "site"
+top = 0.65
+thickness = 0.7
+material = "sandstone"
+outline = [[2.95, 5.95], [23.05, 5.95], [23.05, 20.05], [2.95, 20.05]]
 
-[[device]]
-id = "s_majlis"
-room = "majlis"
-kind = { kind = "socket", amps = 13, gangs = 2 }
-position = [2.8, 5.21]
-height = 0.3
+[[slab]]
+id = "annex_plinth"
+level = "site"
+top = 0.3
+thickness = 0.35
+material = "sandstone"
+outline = [[0, 0], [9, 0], [9, 4.55], [0, 4.55]]
 
-[[circuit]]
-id = "c_majlis"
-board = "db_ground"
-way = 3
-purpose = "sockets"
-protective_device_a = 20
-devices = ["s_majlis"]
+[[slab]]
+id = "service_plinth"
+level = "site"
+top = 0.15
+thickness = 0.2
+material = "sandstone"
+outline = [[25.95, 5.95], [30, 5.95], [30, 18.05], [25.95, 18.05]]
 
-[[fixture]]
-id = "wc_master"
-kind = "wc"
-room = "master_bath"
-position = [0.75, 6.9]
-rotation = 0
+[[slab]]
+id = "utility_plinth"
+level = "site"
+top = 0
+thickness = 0.05
+material = "concrete"
+outline = [[25, 0], [30, 0], [30, 2.6], [25, 2.6]]
 
-[[system]]
-id = "cold_water"
-kind = "cold_water"
-source = "tank_roof"
-route = "auto"
+[[slab]]
+id = "carport_pad"
+level = "site"
+top = 0.012
+thickness = 0.1
+material = "pavers"
+outline = [[14.25, 0.24], [22.25, 0.24], [22.25, 5.75], [14.25, 5.75]]
+
+# Drawing sheets.
 
 [[sheet]]
 id = "A-100"
 title = "Site plan"
 paper = "A1"
 scale = 100
-view = { kind = "plan", level = "ground", cut_height = 1.2 }
+view = { kind = "plan", level = "site", cut_height = 1.2 }
 
 [[sheet]]
 id = "A-101"
@@ -1303,11 +1583,39 @@ scale = 50
 view = { kind = "plan", level = "roof", cut_height = 1.2 }
 
 [[sheet]]
+id = "A-104"
+title = "Majlis annex plan"
+paper = "A2"
+scale = 50
+view = { kind = "plan", level = "annex", cut_height = 1.2 }
+
+[[sheet]]
+id = "A-105"
+title = "Service block plan"
+paper = "A2"
+scale = 50
+view = { kind = "plan", level = "service", cut_height = 1.2 }
+
+[[sheet]]
+id = "A-106"
+title = "Front-fence utility rooms plan"
+paper = "A3"
+scale = 50
+view = { kind = "plan", level = "site", cut_height = 1.2 }
+
+[[sheet]]
 id = "A-201"
 title = "Section A-A through stair"
 paper = "A1"
 scale = 50
-view = { kind = "section", from = [9.15, -1], to = [9.15, 15] }
+view = { kind = "section", from = [11.1, -1], to = [11.1, 26] }
+
+[[sheet]]
+id = "A-202"
+title = "Section B-B through living and kitchen"
+paper = "A1"
+scale = 50
+view = { kind = "section", from = [24, 17.5], to = [2, 17.5] }
 
 [[sheet]]
 id = "A-301"
@@ -1358,109 +1666,160 @@ paper = "A3"
 scale = 50
 view = { kind = "schedule", of = "windows" }
 
-[[camera]]
-id = "front"
-position = [16, -25, 7.5]
-target = [9, 1.5, 3.35]
-fov = 37
+[[sheet]]
+id = "P-601"
+title = "Sanitary fixture schedule"
+paper = "A3"
+scale = 50
+view = { kind = "schedule", of = "fixtures" }
+
+# Cameras. The _cutaway suffix clips still previews at target Z.
 
 [[camera]]
-# The _cutaway suffix clips still previews at target Z.
+id = "front"
+position = [24.5, -19.5, 5.2]
+target = [12.4, 7.5, 4.3]
+fov = 40
+
+[[camera]]
 id = "aerial_cutaway"
-position = [14, -4, 29]
-target = [9, 7, 5.1]
-fov = 42
+position = [24, -6, 30]
+target = [13, 12.5, 7.4]
+fov = 44
 
 [[camera]]
 id = "majlis_interior"
-position = [5.87, 4.66, 1.62]
-target = [2.5, 1.9, 1.33]
-fov = 70
+position = [5.9, 3.85, 1.95]
+target = [1.2, 1, 1.35]
+fov = 72
 
 [[camera]]
 id = "master_interior"
-position = [5.84, 4.68, 5.22]
-target = [2.25, 1.96, 4.83]
-fov = 68
+position = [17.3, 14.85, 6.6]
+target = [13.4, 18.8, 5.6]
+fov = 74
 
-# Paired centreline spans bound the gross areas of these rectangular rooms.
+[[camera]]
+id = "roof_plant"
+position = [5.5, 4, 15.5]
+target = [17.5, 13.2, 9.3]
+fov = 50
 
-[[assert]]
-expr = "size_x(room/majlis) >= 6"
-message = "majlis: both dimensions must hold for at least 30 m\u00b2 gross."
+[[camera]]
+id = "rear_garden"
+position = [27.4, 24.3, 1.75]
+target = [10, 18, 4.4]
+fov = 62
 
-[[assert]]
-expr = "size_y(room/majlis) >= 5"
-message = "majlis: both dimensions must hold for at least 30 m\u00b2 gross."
-
-[[assert]]
-expr = "size_x(room/master) >= 5"
-message = "master: both dimensions must hold for at least 20 m\u00b2 gross."
-
-[[assert]]
-expr = "size_y(room/master) >= 4"
-message = "master: both dimensions must hold for at least 20 m\u00b2 gross."
+# Geometric assertions (spec section 2 design values).
 
 [[assert]]
-expr = "size_x(room/guest_bedroom) >= 4"
-message = "guest_bedroom: both dimensions must hold for at least 20 m\u00b2 gross."
+expr = "size_x(room/formal_living) >= 6.5"
+message = "Formal living about 6.3 x 4.7 m net (spec 6.0 x 5.0)."
 
 [[assert]]
-expr = "size_y(room/guest_bedroom) >= 5"
-message = "guest_bedroom: both dimensions must hold for at least 20 m\u00b2 gross."
+expr = "size_x(room/family_living) >= 6.5"
+message = "Family living 6.6 m on centrelines."
 
 [[assert]]
-expr = "size_x(room/family_living) >= 6"
-message = "family_living: both dimensions must hold for at least 27.0 m\u00b2 gross."
+expr = "size_y(room/family_living) >= 5.4"
+message = "Family living 5.5 m on centrelines."
 
 [[assert]]
-expr = "size_y(room/family_living) >= 4.5"
-message = "family_living: both dimensions must hold for at least 27.0 m\u00b2 gross."
+expr = "size_x(room/master) >= 5.3"
+message = "Master bedroom 5.4 x 5.5 m on centrelines."
 
 [[assert]]
-expr = "clear_width(main_entrance) >= 1.2"
+expr = "size_y(room/master) >= 5.4"
+message = "Master bedroom 5.4 x 5.5 m on centrelines."
 
 [[assert]]
-expr = "clear_width(d_majlis) >= 0.9"
+expr = "size_x(room/majlis) >= 6.3"
+message = "Men's majlis 6.4 x 4.2 m on centrelines."
 
 [[assert]]
-expr = "clear_width(d_master) >= 0.9"
+expr = "size_x(room/kitchen) >= 5.7"
+message = "Kitchen 5.8 m long."
 
 [[assert]]
-expr = "clear_width(d_bedroom_2) >= 0.9"
+expr = "top(room/foyer) >= 0.9"
+message = "Ground FFL at least +0.90 above the plot and road."
 
 [[assert]]
-expr = "clear_width(d_bedroom_3) >= 0.9"
+expr = "top(room/majlis) >= 0.3"
+message = "Majlis annex floor above the forecourt."
 
 [[assert]]
-expr = "clear_width(d_bedroom_4) >= 0.9"
+expr = "clear_width(main_entrance) >= 1.6"
+message = "Main door 1.6 m or wider, double leaf (spec 1.10 min)."
 
 [[assert]]
-expr = "clear_width(d_guest_bedroom) >= 0.9"
+expr = "clear_width(d_majlis) >= 1.6"
+message = "Majlis double door."
 
 [[assert]]
-expr = "clear_width(d_kitchen) >= 0.9"
+expr = "clear_width(d_master) >= 1.0"
+message = "Bedroom doors 1.00 m (RAK Table 49 proxy)."
 
 [[assert]]
-expr = "top(ceiling/majlis) >= 3.215"
+expr = "clear_width(d_bedroom_2) >= 1.0"
+message = "Bedroom doors 1.00 m."
 
 [[assert]]
-expr = "top(ceiling/master) >= 6.615"
+expr = "clear_width(d_parents_bedroom) >= 1.0"
+message = "Bedroom doors 1.00 m."
 
 [[assert]]
-expr = "size_z(stair/main_stair/tread_1) <= 0.18"
+expr = "clear_width(d_maid_room) >= 1.0"
+message = "Staff room doors 1.00 m."
 
 [[assert]]
-expr = "size_y(stair/main_stair/tread_1) >= 0.28"
+expr = "clear_width(d_driver_room) >= 1.0"
+message = "Staff room doors 1.00 m."
 
 [[assert]]
-expr = "size_z(stair/roof_stair/tread_1) <= 0.18"
+expr = "clear_width(d_kitchen) >= 1.0"
+message = "Kitchen door 1.00 m."
 
 [[assert]]
-expr = "size_y(stair/roof_stair/tread_1) >= 0.28"
+expr = "clear_width(d_pantry) >= 1.0"
+message = "Pantry counts as kitchen: 1.00 m."
 
 [[assert]]
-expr = "top(*) <= 10"
+expr = "clear_width(d_parents_bath) >= 0.9"
+message = "Bathroom doors 0.90 m."
+
+[[assert]]
+expr = "size_z(stair/main_stair/tread_1) <= 0.175"
+message = "Riser 4.0 / 24 = 0.167 m."
+
+[[assert]]
+expr = "size_y(stair/main_stair/tread_1) >= 0.29"
+message = "Going 0.29 m."
+
+[[assert]]
+expr = "size_z(stair/roof_stair/tread_1) <= 0.175"
+message = "Riser 3.8 / 22 = 0.173 m."
+
+[[assert]]
+expr = "size_y(stair/roof_stair/tread_1) >= 0.29"
+message = "Going 0.29 m."
+
+[[assert]]
+expr = "size_z(roof/roof/parapet_0) >= 1.8"
+message = "Parapet 1.80 m (within 10 m of a neighbour wall)."
+
+[[assert]]
+expr = "top(wall/fence_street_2) >= 2.4"
+message = "Boundary wall 2.40 m."
+
+[[assert]]
+expr = "top(wall/ext_u_1) <= 2.25"
+message = "Intake room does not rise above the 2.40 m fence."
+
+[[assert]]
+expr = "top(*) <= 14"
+message = "Far below the 18 m VR height limit."
 
 [[assert]]
 expr = "watertight(*)"

@@ -1,0 +1,3892 @@
+# Services as model elements (networks are not routed yet).
+# Sanitary fixtures in every wet room, kitchen and laundry appliances, small power, lighting,
+# data, fire detection (Hassantuk-connected panel), boards, meter, tanks, pumps, water heaters
+# and ducted AC. Counts follow VILLA-SPEC 5.7 (DoE Wiring Regulations 2020 rows) and 5.8 to 5.11.
+
+# Sanitary fixtures. Every bathroom and WC has a WC with shattaf, a basin, a floor drain;
+
+# bathrooms also have a shower (master: bath and two basins). Basins sit on vanity units.
+
+[[fixture]]
+id = "shower_parents"
+room = "parents_bath"
+kind = "shower"
+position = [16.48, 6.755]
+rotation = 0
+
+[[structure]]
+id = "shower_glass_parents_a"
+kind = "box"
+size = [0.01, 0.91, 1.93]
+position = [16.025, 6.755, 0.98]
+material = "glass"
+
+[[structure]]
+id = "shower_head_parents"
+kind = "box"
+size = [0.2, 0.05, 0.04]
+position = [16.48, 6.335, 2.96]
+material = "aluminium"
+
+[[fixture]]
+id = "wc_parents"
+room = "parents_bath"
+kind = "wc"
+position = [14.595, 7.45]
+rotation = 90
+
+[[fixture]]
+id = "shattaf_parents"
+room = "parents_bath"
+kind = "shattaf"
+position = [14.505, 7.45]
+rotation = 90
+
+[[structure]]
+id = "vanity_parents"
+kind = "box"
+size = [1, 0.56, 0.7]
+position = [15.15, 6.583, 0.91]
+material = "wood_door"
+
+[[structure]]
+id = "mirror_parents"
+kind = "box"
+size = [0.9, 0.016, 0.9]
+position = [15.15, 6.312, 2.01]
+material = "mirror"
+
+[[fixture]]
+id = "basin_parents"
+room = "parents_bath"
+kind = "basin"
+position = [15.15, 6.56]
+rotation = 180
+
+[[fixture]]
+id = "fd_parents"
+room = "parents_bath"
+kind = "floor_drain"
+position = [15.95, 7.6]
+rotation = 0
+
+[[fixture]]
+id = "shower_maid"
+room = "maid_bath"
+kind = "shower"
+position = [17.62, 13.78]
+rotation = 0
+
+[[structure]]
+id = "shower_glass_maid_a"
+kind = "box"
+size = [0.01, 0.91, 1.93]
+position = [18.085, 13.78, 0.98]
+material = "glass"
+
+[[structure]]
+id = "shower_head_maid"
+kind = "box"
+size = [0.2, 0.05, 0.04]
+position = [17.62, 14.2, 2.96]
+material = "aluminium"
+
+[[fixture]]
+id = "wc_maid"
+room = "maid_bath"
+kind = "wc"
+position = [17.495, 12.15]
+rotation = 90
+
+[[fixture]]
+id = "shattaf_maid"
+room = "maid_bath"
+kind = "shattaf"
+position = [17.405, 12.15]
+rotation = 90
+
+[[structure]]
+id = "vanity_maid"
+kind = "box"
+size = [0.9, 0.56, 0.7]
+position = [18.45, 11.548, 0.91]
+material = "wood_door"
+
+[[structure]]
+id = "mirror_maid"
+kind = "box"
+size = [0.8, 0.016, 0.9]
+position = [18.45, 11.277, 2.01]
+material = "mirror"
+
+[[fixture]]
+id = "basin_maid"
+room = "maid_bath"
+kind = "basin"
+position = [18.45, 11.525]
+rotation = 180
+
+[[fixture]]
+id = "fd_maid"
+room = "maid_bath"
+kind = "floor_drain"
+position = [18.35, 13.3]
+rotation = 0
+
+[[fixture]]
+id = "wc_powder"
+room = "powder"
+kind = "wc"
+position = [4.2, 13.905]
+rotation = 0
+
+[[fixture]]
+id = "shattaf_powder"
+room = "powder"
+kind = "shattaf"
+position = [4.2, 13.995]
+rotation = 0
+
+[[structure]]
+id = "vanity_powder"
+kind = "box"
+size = [0.56, 0.9, 0.7]
+position = [3.583, 12.55, 0.91]
+material = "wood_door"
+
+[[structure]]
+id = "mirror_powder"
+kind = "box"
+size = [0.016, 0.8, 0.9]
+position = [3.312, 12.55, 2.01]
+material = "mirror"
+
+[[fixture]]
+id = "basin_powder"
+room = "powder"
+kind = "basin"
+position = [3.56, 12.55]
+rotation = 90
+
+[[fixture]]
+id = "fd_powder"
+room = "powder"
+kind = "floor_drain"
+position = [4.7, 12.9]
+rotation = 0
+
+[[fixture]]
+id = "shower_bath_2"
+room = "bath_2"
+kind = "shower"
+position = [5.38, 13.78]
+rotation = 0
+
+[[structure]]
+id = "shower_glass_bath_2_a"
+kind = "box"
+size = [0.01, 0.91, 1.93]
+position = [4.925, 13.78, 4.98]
+material = "glass"
+
+[[structure]]
+id = "shower_head_bath_2"
+kind = "box"
+size = [0.2, 0.05, 0.04]
+position = [5.38, 14.2, 6.96]
+material = "aluminium"
+
+[[fixture]]
+id = "wc_bath_2"
+room = "bath_2"
+kind = "wc"
+position = [3.63, 13.55]
+rotation = 90
+
+[[fixture]]
+id = "shattaf_bath_2"
+room = "bath_2"
+kind = "shattaf"
+position = [3.54, 13.55]
+rotation = 90
+
+[[structure]]
+id = "vanity_bath_2"
+kind = "box"
+size = [0.56, 1, 0.7]
+position = [5.552, 12.2, 4.91]
+material = "wood_door"
+
+[[structure]]
+id = "mirror_bath_2"
+kind = "box"
+size = [0.016, 0.9, 0.9]
+position = [5.823, 12.2, 6.01]
+material = "mirror"
+
+[[fixture]]
+id = "basin_bath_2"
+room = "bath_2"
+kind = "basin"
+position = [5.575, 12.2]
+rotation = -90
+
+[[fixture]]
+id = "fd_bath_2"
+room = "bath_2"
+kind = "floor_drain"
+position = [4.4, 12.6]
+rotation = 0
+
+[[fixture]]
+id = "shower_bath_3"
+room = "bath_3"
+kind = "shower"
+position = [13.32, 6.755]
+rotation = 0
+
+[[structure]]
+id = "shower_glass_bath_3_a"
+kind = "box"
+size = [0.01, 0.91, 1.93]
+position = [13.785, 6.755, 4.98]
+material = "glass"
+
+[[structure]]
+id = "shower_head_bath_3"
+kind = "box"
+size = [0.2, 0.05, 0.04]
+position = [13.32, 6.335, 6.96]
+material = "aluminium"
+
+[[fixture]]
+id = "wc_bath_3"
+room = "bath_3"
+kind = "wc"
+position = [14.855, 6.95]
+rotation = -90
+
+[[fixture]]
+id = "shattaf_bath_3"
+room = "bath_3"
+kind = "shattaf"
+position = [14.945, 6.95]
+rotation = -90
+
+[[structure]]
+id = "vanity_bath_3"
+kind = "box"
+size = [0.56, 1, 0.7]
+position = [13.148, 8.3, 4.91]
+material = "wood_door"
+
+[[structure]]
+id = "mirror_bath_3"
+kind = "box"
+size = [0.016, 0.9, 0.9]
+position = [12.877, 8.3, 6.01]
+material = "mirror"
+
+[[fixture]]
+id = "basin_bath_3"
+room = "bath_3"
+kind = "basin"
+position = [13.125, 8.3]
+rotation = 90
+
+[[fixture]]
+id = "fd_bath_3"
+room = "bath_3"
+kind = "floor_drain"
+position = [14.05, 7.9]
+rotation = 0
+
+[[fixture]]
+id = "shower_bath_4"
+room = "bath_4"
+kind = "shower"
+position = [17.28, 6.755]
+rotation = 0
+
+[[structure]]
+id = "shower_glass_bath_4_a"
+kind = "box"
+size = [0.01, 0.91, 1.93]
+position = [16.825, 6.755, 4.98]
+material = "glass"
+
+[[structure]]
+id = "shower_head_bath_4"
+kind = "box"
+size = [0.2, 0.05, 0.04]
+position = [17.28, 6.335, 6.96]
+material = "aluminium"
+
+[[fixture]]
+id = "wc_bath_4"
+room = "bath_4"
+kind = "wc"
+position = [15.745, 6.95]
+rotation = 90
+
+[[fixture]]
+id = "shattaf_bath_4"
+room = "bath_4"
+kind = "shattaf"
+position = [15.655, 6.95]
+rotation = 90
+
+[[structure]]
+id = "vanity_bath_4"
+kind = "box"
+size = [0.56, 1, 0.7]
+position = [17.452, 8.3, 4.91]
+material = "wood_door"
+
+[[structure]]
+id = "mirror_bath_4"
+kind = "box"
+size = [0.016, 0.9, 0.9]
+position = [17.723, 8.3, 6.01]
+material = "mirror"
+
+[[fixture]]
+id = "basin_bath_4"
+room = "bath_4"
+kind = "basin"
+position = [17.475, 8.3]
+rotation = -90
+
+[[fixture]]
+id = "fd_bath_4"
+room = "bath_4"
+kind = "floor_drain"
+position = [16.55, 7.9]
+rotation = 0
+
+[[fixture]]
+id = "bath_master"
+room = "master_bath"
+kind = "bathtub"
+position = [21.6, 19.315]
+rotation = 90
+
+[[structure]]
+id = "bath_master_surround"
+kind = "box"
+size = [1.8, 0.817, 0.5]
+position = [21.6, 19.288, 4.91]
+material = "marble_floor"
+
+[[fixture]]
+id = "shower_master"
+room = "master_bath"
+kind = "shower"
+position = [22.245, 16.72]
+rotation = 0
+
+[[structure]]
+id = "shower_glass_master_a"
+kind = "box"
+size = [0.01, 0.91, 1.93]
+position = [21.79, 16.72, 4.98]
+material = "glass"
+
+[[structure]]
+id = "shower_head_master"
+kind = "box"
+size = [0.2, 0.05, 0.04]
+position = [22.245, 16.3, 6.96]
+material = "aluminium"
+
+[[fixture]]
+id = "wc_master"
+room = "master_bath"
+kind = "wc"
+position = [20.75, 16.595]
+rotation = 180
+
+[[fixture]]
+id = "shattaf_master"
+room = "master_bath"
+kind = "shattaf"
+position = [20.75, 16.505]
+rotation = 180
+
+[[structure]]
+id = "vanity_master"
+kind = "box"
+size = [1.9, 0.56, 0.7]
+position = [18.95, 16.548, 4.91]
+material = "wood_door"
+
+[[structure]]
+id = "mirror_master"
+kind = "box"
+size = [1.8, 0.016, 0.9]
+position = [18.95, 16.277, 6.01]
+material = "mirror"
+
+[[fixture]]
+id = "basin_master_1"
+room = "master_bath"
+kind = "basin"
+position = [18.5, 16.525]
+rotation = 180
+
+[[fixture]]
+id = "basin_master_2"
+room = "master_bath"
+kind = "basin"
+position = [19.4, 16.525]
+rotation = 180
+
+[[fixture]]
+id = "fd_master"
+room = "master_bath"
+kind = "floor_drain"
+position = [20, 17.7]
+rotation = 0
+
+[[structure]]
+id = "wc_screen_master"
+kind = "box"
+size = [0.05, 1.035, 2]
+position = [20.175, 16.782, 4.91]
+material = "glass"
+
+[[fixture]]
+id = "wc_majlis"
+room = "majlis_wc"
+kind = "wc"
+position = [8.37, 0.75]
+rotation = -90
+
+[[fixture]]
+id = "shattaf_majlis"
+room = "majlis_wc"
+kind = "shattaf"
+position = [8.46, 0.75]
+rotation = -90
+
+[[structure]]
+id = "vanity_majlis"
+kind = "box"
+size = [0.9, 0.56, 0.7]
+position = [7.55, 1.552, 0.31]
+material = "wood_door"
+
+[[structure]]
+id = "mirror_majlis"
+kind = "box"
+size = [0.8, 0.016, 0.9]
+position = [7.55, 1.823, 1.41]
+material = "mirror"
+
+[[fixture]]
+id = "basin_majlis"
+room = "majlis_wc"
+kind = "basin"
+position = [7.55, 1.575]
+rotation = 0
+
+[[fixture]]
+id = "fd_majlis"
+room = "majlis_wc"
+kind = "floor_drain"
+position = [7.55, 0.95]
+rotation = 0
+
+[[fixture]]
+id = "shower_driver"
+room = "driver_bath"
+kind = "shower"
+position = [29.245, 11.18]
+rotation = 0
+
+[[structure]]
+id = "shower_glass_driver_a"
+kind = "box"
+size = [0.01, 0.91, 1.93]
+position = [28.79, 11.18, 0.23]
+material = "glass"
+
+[[structure]]
+id = "shower_head_driver"
+kind = "box"
+size = [0.2, 0.05, 0.04]
+position = [29.245, 11.6, 2.21]
+material = "aluminium"
+
+[[fixture]]
+id = "wc_driver"
+room = "driver_bath"
+kind = "wc"
+position = [27.15, 11.305]
+rotation = 0
+
+[[fixture]]
+id = "shattaf_driver"
+room = "driver_bath"
+kind = "shattaf"
+position = [27.15, 11.395]
+rotation = 0
+
+[[structure]]
+id = "vanity_driver"
+kind = "box"
+size = [0.56, 0.8, 0.7]
+position = [26.583, 10.25, 0.16]
+material = "wood_door"
+
+[[structure]]
+id = "mirror_driver"
+kind = "box"
+size = [0.016, 0.7, 0.9]
+position = [26.312, 10.25, 1.26]
+material = "mirror"
+
+[[fixture]]
+id = "basin_driver"
+room = "driver_bath"
+kind = "basin"
+position = [26.56, 10.25]
+rotation = 90
+
+[[fixture]]
+id = "fd_driver"
+room = "driver_bath"
+kind = "floor_drain"
+position = [28.1, 10.55]
+rotation = 0
+
+[[fixture]]
+id = "sink_kitchen"
+room = "kitchen"
+kind = "kitchen_sink"
+position = [20.5, 19.39]
+rotation = 0
+
+[[fixture]]
+id = "dishwasher"
+room = "kitchen"
+kind = "dishwasher"
+position = [21.35, 19.38]
+rotation = 0
+
+[[fixture]]
+id = "fd_kitchen"
+room = "kitchen"
+kind = "floor_drain"
+position = [20.5, 18.5]
+rotation = 0
+
+[[fixture]]
+id = "washer_1"
+room = "laundry"
+kind = "washing_machine"
+position = [20.08, 14.95]
+rotation = 90
+
+[[fixture]]
+id = "washer_2"
+room = "laundry"
+kind = "washing_machine"
+position = [20.08, 15.65]
+rotation = 90
+
+[[fixture]]
+id = "sink_laundry"
+room = "laundry"
+kind = { other = "utility_sink" }
+position = [20.06, 16.05]
+rotation = 90
+
+[[structure]]
+id = "laundry_counter"
+kind = "box"
+size = [0.632, 0.682, 0.69]
+position = [20.084, 16.091, 0.91]
+material = "wood_door"
+
+[[structure]]
+id = "laundry_top"
+kind = "box"
+size = [0.632, 1.882, 0.04]
+position = [20.084, 15.491, 1.81]
+material = "marble_floor"
+
+[[fixture]]
+id = "fd_laundry"
+room = "laundry"
+kind = "floor_drain"
+position = [21.2, 15.45]
+rotation = 0
+
+[[fixture]]
+id = "sink_majlis_pantry"
+room = "majlis_pantry"
+kind = { other = "pantry_sink" }
+position = [8.4, 3.2]
+rotation = -90
+
+[[structure]]
+id = "majlis_pantry_counter"
+kind = "box"
+size = [0.547, 2.1, 0.69]
+position = [8.424, 3.15, 0.31]
+material = "wood_door"
+
+# Power: utility meter and main board in the intake room, one final board per floor.
+
+[[equipment]]
+id = "meter"
+level = "site"
+room = "intake"
+kind = { kind = "meter" }
+position = [25.65, 1, 1.5]
+rotation = 90
+
+[[equipment]]
+id = "mdb"
+level = "site"
+room = "intake"
+kind = { kind = "distribution_board", ways = 12, main_rating_a = 200 }
+position = [25.65, 1.85, 1.5]
+rotation = 90
+
+[[equipment]]
+id = "db_ground"
+level = "ground"
+room = "store_g"
+kind = { kind = "distribution_board", ways = 36, main_rating_a = 100 }
+position = [6.35, 11.355, 1.55]
+rotation = 0
+
+[[equipment]]
+id = "db_first"
+level = "first"
+room = "linen"
+kind = { kind = "distribution_board", ways = 36, main_rating_a = 100 }
+position = [20.35, 11.355, 1.55]
+rotation = 0
+
+[[equipment]]
+id = "db_annex"
+level = "annex"
+room = "majlis_pantry"
+kind = { kind = "distribution_board", ways = 12, main_rating_a = 63 }
+position = [7.7, 4.145, 1.55]
+rotation = 0
+
+[[equipment]]
+id = "db_service"
+level = "service"
+room = "service_store"
+kind = { kind = "distribution_board", ways = 12, main_rating_a = 63 }
+position = [28, 11.945, 1.55]
+rotation = 0
+
+# Fire detection: Hassantuk-connected panel by the entrance; ELV rack in the store.
+
+[[equipment]]
+id = "fire_alarm_panel"
+level = "ground"
+room = "hall_g"
+kind = { kind = "other", name = "fire_alarm_panel_hassantuk" }
+position = [13.6, 11.345, 1.5]
+rotation = 0
+
+[[equipment]]
+id = "elv_rack"
+level = "ground"
+room = "store_g"
+kind = { kind = "other", name = "elv_rack_nvr_router" }
+position = [5.6, 14.155, 1.3]
+rotation = 0
+
+# Water: 3,000 L underground tank, transfer pump, 2 x 2,500 L roof tanks, booster pump.
+
+[[equipment]]
+id = "tank_underground"
+level = "site"
+kind = { kind = "water_tank", litres = 3000 }
+position = [24.35, 8.95, -1.85]
+rotation = 0
+
+[[equipment]]
+id = "pump_transfer"
+level = "service"
+room = "pump_room"
+kind = { kind = "pump", kw = 0.75 }
+position = [26.65, 16.2, 0.36]
+rotation = 90
+
+[[equipment]]
+id = "pump_irrigation"
+level = "service"
+room = "pump_room"
+kind = { kind = "pump", kw = 0.37 }
+position = [26.65, 15.3, 0.36]
+rotation = 90
+
+[[equipment]]
+id = "ac_out_1"
+level = "roof"
+kind = { kind = "ac_outdoor", cooling_kw = 12.5 }
+position = [16.35, 10.02, 0.277]
+rotation = 0
+
+[[equipment]]
+id = "ac_out_5"
+level = "roof"
+kind = { kind = "ac_outdoor", cooling_kw = 12.5 }
+position = [16.35, 11.72, 0.305]
+rotation = 0
+
+[[equipment]]
+id = "ac_out_2"
+level = "roof"
+kind = { kind = "ac_outdoor", cooling_kw = 12.5 }
+position = [17.5, 10.02, 0.277]
+rotation = 0
+
+[[equipment]]
+id = "ac_out_6"
+level = "roof"
+kind = { kind = "ac_outdoor", cooling_kw = 12.5 }
+position = [17.5, 11.72, 0.305]
+rotation = 0
+
+[[equipment]]
+id = "ac_out_3"
+level = "roof"
+kind = { kind = "ac_outdoor", cooling_kw = 12.5 }
+position = [18.65, 10.02, 0.277]
+rotation = 0
+
+[[equipment]]
+id = "ac_out_7"
+level = "roof"
+kind = { kind = "ac_outdoor", cooling_kw = 12.5 }
+position = [18.65, 11.72, 0.305]
+rotation = 0
+
+[[equipment]]
+id = "ac_out_4"
+level = "roof"
+kind = { kind = "ac_outdoor", cooling_kw = 12.5 }
+position = [19.8, 10.02, 0.277]
+rotation = 0
+
+[[equipment]]
+id = "ac_out_8"
+level = "roof"
+kind = { kind = "ac_outdoor", cooling_kw = 12.5 }
+position = [19.8, 11.72, 0.305]
+rotation = 0
+
+[[equipment]]
+id = "tank_roof_1"
+level = "roof"
+kind = { kind = "water_tank", litres = 2500 }
+position = [16.6, 15.65, 0.379]
+rotation = 0
+
+[[equipment]]
+id = "tank_roof_2"
+level = "roof"
+kind = { kind = "water_tank", litres = 2500 }
+position = [18.35, 15.65, 0.379]
+rotation = 0
+
+[[equipment]]
+id = "pump_booster"
+level = "roof"
+kind = { kind = "pump", kw = 0.75 }
+position = [19.75, 15.65, 0.719]
+rotation = 90
+
+[[equipment]]
+id = "solar_heater_1"
+level = "roof"
+kind = { kind = "water_heater", litres = 300, kw = 0 }
+position = [16.9, 13.9, 0.911]
+rotation = 0
+
+[[equipment]]
+id = "solar_heater_2"
+level = "roof"
+kind = { kind = "water_heater", litres = 300, kw = 0 }
+position = [19.25, 13.9, 0.911]
+rotation = 0
+
+[[equipment]]
+id = "ac_out_annex"
+level = "annex"
+kind = { kind = "ac_outdoor", cooling_kw = 7 }
+position = [2.2, 3.4, 4.25]
+rotation = 0
+
+[[equipment]]
+id = "ac_out_service"
+level = "service"
+kind = { kind = "ac_outdoor", cooling_kw = 3.5 }
+position = [27.2, 16.8, 3.5]
+rotation = 0
+
+# Drainage: inspection chambers and the sewer connection chamber (below grade).
+
+[[equipment]]
+id = "mh_1"
+level = "site"
+kind = { kind = "manhole" }
+position = [24.6, 12.6, -0.36]
+rotation = 0
+
+[[equipment]]
+id = "mh_2"
+level = "site"
+kind = { kind = "manhole" }
+position = [1.3, 21.3, -0.36]
+rotation = 0
+
+[[equipment]]
+id = "mh_sewer"
+level = "site"
+kind = { kind = "manhole" }
+position = [23.6, 1.3, -0.36]
+rotation = 0
+
+[[equipment]]
+id = "gas_shutoff"
+level = "site"
+kind = { kind = "other", name = "lpg_manifold_shutoff" }
+position = [26.6, 20.3, 1]
+rotation = 0
+
+# Ducted AC indoor units in ceiling voids (first-floor units over wet rooms for maintenance).
+
+[[equipment]]
+id = "ac_in_formal_living"
+level = "ground"
+room = "formal_living"
+kind = { kind = "ac_indoor", cooling_kw = 7 }
+position = [6.4, 8.6, 3.375]
+rotation = 0
+
+[[equipment]]
+id = "ac_in_foyer"
+level = "ground"
+room = "foyer"
+kind = { kind = "ac_indoor", cooling_kw = 5.3 }
+position = [11.9, 9.6, 3.375]
+rotation = 0
+
+[[equipment]]
+id = "ac_in_hall_g"
+level = "ground"
+room = "store_g"
+kind = { kind = "ac_indoor", cooling_kw = 5.3 }
+position = [6.3, 12.6, 3.075]
+rotation = 0
+
+[[equipment]]
+id = "ac_in_parents_bedroom"
+level = "ground"
+room = "parents_bedroom"
+kind = { kind = "ac_indoor", cooling_kw = 5.3 }
+position = [19.9, 10.3, 3.375]
+rotation = 0
+
+[[equipment]]
+id = "ac_in_maid_room"
+level = "ground"
+room = "maid_room"
+kind = { kind = "ac_indoor", cooling_kw = 2.6 }
+position = [21, 13.6, 3.175]
+rotation = 0
+
+[[equipment]]
+id = "ac_in_family_living"
+level = "ground"
+room = "family_living"
+kind = { kind = "ac_indoor", cooling_kw = 7 }
+position = [6.4, 17, 3.375]
+rotation = 0
+
+[[equipment]]
+id = "ac_in_dining"
+level = "ground"
+room = "dining"
+kind = { kind = "ac_indoor", cooling_kw = 5.3 }
+position = [14.8, 17.1, 3.375]
+rotation = 0
+
+[[equipment]]
+id = "ac_in_kitchen"
+level = "ground"
+room = "kitchen"
+kind = { kind = "ac_indoor", cooling_kw = 5.3 }
+position = [19.9, 17.6, 3.375]
+rotation = 0
+
+[[equipment]]
+id = "ac_in_bedroom_2"
+level = "first"
+room = "bath_2"
+kind = { kind = "ac_indoor", cooling_kw = 4.4 }
+position = [4.5, 11.85, 3.075]
+rotation = 0
+
+[[equipment]]
+id = "ac_in_family_lounge"
+level = "first"
+room = "bath_2"
+kind = { kind = "ac_indoor", cooling_kw = 7 }
+position = [4.5, 13.65, 3.075]
+rotation = 0
+
+[[equipment]]
+id = "ac_in_bedroom_3"
+level = "first"
+room = "dressing_3"
+kind = { kind = "ac_indoor", cooling_kw = 4.4 }
+position = [14, 10.15, 3.075]
+rotation = 0
+
+[[equipment]]
+id = "ac_in_bedroom_4"
+level = "first"
+room = "dressing_4"
+kind = { kind = "ac_indoor", cooling_kw = 4.4 }
+position = [16.55, 10.15, 3.075]
+rotation = 0
+
+[[equipment]]
+id = "ac_in_master"
+level = "first"
+room = "master_wardrobe"
+kind = { kind = "ac_indoor", cooling_kw = 5.3 }
+position = [20.35, 14.4, 3.075]
+rotation = 0
+
+[[equipment]]
+id = "ac_in_hall_f"
+level = "first"
+room = "linen"
+kind = { kind = "ac_indoor", cooling_kw = 4.4 }
+position = [19, 11.9, 3.075]
+rotation = 0
+
+[[equipment]]
+id = "ac_in_majlis"
+level = "annex"
+room = "majlis"
+kind = { kind = "ac_indoor", cooling_kw = 7 }
+position = [3.35, 2.25, 3.575]
+rotation = 0
+
+[[equipment]]
+id = "ac_in_driver_room"
+level = "service"
+room = "driver_bath"
+kind = { kind = "ac_indoor", cooling_kw = 2.6 }
+position = [27.3, 10.7, 2.975]
+rotation = 0
+
+# Electric water heaters (80 L) above bathroom ceilings; solar heaters on the roof feed the first floor.
+
+[[equipment]]
+id = "wh_parents_bath"
+level = "ground"
+room = "parents_bath"
+kind = { kind = "water_heater", litres = 80, kw = 1.5 }
+position = [15.6, 7, 3.075]
+rotation = 0
+
+[[equipment]]
+id = "wh_maid_bath"
+level = "ground"
+room = "maid_bath"
+kind = { kind = "water_heater", litres = 80, kw = 1.5 }
+position = [18.2, 13.6, 3.075]
+rotation = 0
+
+[[equipment]]
+id = "wh_bath_2"
+level = "first"
+room = "bath_2"
+kind = { kind = "water_heater", litres = 80, kw = 1.5 }
+position = [3.9, 12.6, 3.075]
+rotation = 0
+
+[[equipment]]
+id = "wh_bath_3"
+level = "first"
+room = "bath_3"
+kind = { kind = "water_heater", litres = 80, kw = 1.5 }
+position = [13.4, 8.4, 3.075]
+rotation = 0
+
+[[equipment]]
+id = "wh_bath_4"
+level = "first"
+room = "bath_4"
+kind = { kind = "water_heater", litres = 80, kw = 1.5 }
+position = [17.1, 8.4, 3.075]
+rotation = 0
+
+[[equipment]]
+id = "wh_master_bath"
+level = "first"
+room = "master_bath"
+kind = { kind = "water_heater", litres = 80, kw = 1.5 }
+position = [18.7, 17.8, 3.075]
+rotation = 0
+
+[[equipment]]
+id = "wh_majlis_wc"
+level = "annex"
+room = "majlis_wc"
+kind = { kind = "water_heater", litres = 80, kw = 1.5 }
+position = [7.6, 1.2, 3.075]
+rotation = 0
+
+[[equipment]]
+id = "wh_driver_bath"
+level = "service"
+room = "driver_bath"
+kind = { kind = "water_heater", litres = 80, kw = 1.5 }
+position = [28.6, 10.2, 2.975]
+rotation = 0
+
+[[equipment]]
+id = "wh_kitchen"
+level = "ground"
+room = "pantry"
+kind = { kind = "water_heater", litres = 80, kw = 1.5 }
+position = [18.3, 15, 3.175]
+rotation = 0
+
+# Small power, lighting, switches, data and detectors per room.
+
+[[device]]
+id = "l_formal_living_1"
+room = "formal_living"
+kind = { kind = "light", watts = 18 }
+position = [4.884, 7.484]
+height = 2.965
+load_w = 100
+
+[[device]]
+id = "l_formal_living_2"
+room = "formal_living"
+kind = { kind = "light", watts = 18 }
+position = [4.884, 9.851]
+height = 2.965
+load_w = 100
+
+[[device]]
+id = "l_formal_living_3"
+room = "formal_living"
+kind = { kind = "light", watts = 18 }
+position = [8.051, 7.484]
+height = 2.965
+load_w = 100
+
+[[device]]
+id = "l_formal_living_4"
+room = "formal_living"
+kind = { kind = "light", watts = 18 }
+position = [8.051, 9.851]
+height = 2.965
+load_w = 100
+
+[[device]]
+id = "sd_formal_living"
+room = "formal_living"
+kind = { kind = "smoke_detector" }
+position = [6.917, 9.117]
+height = 2.953
+load_w = 0
+
+[[device]]
+id = "s_formal_living_1"
+room = "formal_living"
+kind = { kind = "socket", amps = 13, gangs = 2 }
+position = [3.828, 6.321]
+height = 0.45
+load_w = 200
+
+[[device]]
+id = "s_formal_living_2"
+room = "formal_living"
+kind = { kind = "socket", amps = 13, gangs = 2 }
+position = [5.94, 6.321]
+height = 0.45
+load_w = 200
+
+[[device]]
+id = "s_formal_living_3"
+room = "formal_living"
+kind = { kind = "socket", amps = 13, gangs = 2 }
+position = [8.051, 6.321]
+height = 0.45
+load_w = 200
+
+[[device]]
+id = "s_formal_living_4"
+room = "formal_living"
+kind = { kind = "socket", amps = 13, gangs = 2 }
+position = [5.94, 11.014]
+height = 0.45
+load_w = 200
+
+[[device]]
+id = "dp_formal_living_1"
+room = "formal_living"
+kind = { kind = "data_point" }
+position = [5.712, 11.014]
+height = 0.45
+load_w = 0
+
+[[device]]
+id = "dp_formal_living_2"
+room = "formal_living"
+kind = { kind = "data_point" }
+position = [7.823, 11.014]
+height = 0.45
+load_w = 0
+
+[[device]]
+id = "tv_formal_living"
+room = "formal_living"
+kind = { kind = "other", name = "tv_outlet" }
+position = [4.128, 6.321]
+height = 1.2
+load_w = 0
+
+[[device]]
+id = "l_foyer_1"
+room = "foyer"
+kind = { kind = "light", watts = 18 }
+position = [10.908, 7.484]
+height = 2.965
+load_w = 100
+
+[[device]]
+id = "l_foyer_2"
+room = "foyer"
+kind = { kind = "light", watts = 18 }
+position = [10.908, 9.851]
+height = 2.965
+load_w = 100
+
+[[device]]
+id = "l_foyer_3"
+room = "foyer"
+kind = { kind = "light", watts = 18 }
+position = [12.992, 7.484]
+height = 2.965
+load_w = 100
+
+[[device]]
+id = "l_foyer_4"
+room = "foyer"
+kind = { kind = "light", watts = 18 }
+position = [12.992, 9.851]
+height = 2.965
+load_w = 100
+
+[[device]]
+id = "sd_foyer"
+room = "foyer"
+kind = { kind = "smoke_detector" }
+position = [12.4, 9.117]
+height = 2.953
+load_w = 0
+
+[[device]]
+id = "s_foyer_1"
+room = "foyer"
+kind = { kind = "socket", amps = 13, gangs = 2 }
+position = [10.213, 11.014]
+height = 0.45
+load_w = 200
+
+[[device]]
+id = "l_parents_bath_1"
+room = "parents_bath"
+kind = { kind = "light", watts = 18 }
+position = [15.6, 7.468]
+height = 2.665
+load_w = 100
+
+[[device]]
+id = "l_parents_lobby_1"
+room = "parents_lobby"
+kind = { kind = "light", watts = 18 }
+position = [15.6, 9.95]
+height = 2.965
+load_w = 100
+
+[[device]]
+id = "sd_parents_lobby"
+room = "parents_lobby"
+kind = { kind = "smoke_detector" }
+position = [16.05, 10.4]
+height = 2.953
+load_w = 0
+
+[[device]]
+id = "s_parents_lobby_1"
+room = "parents_lobby"
+kind = { kind = "socket", amps = 13, gangs = 2 }
+position = [14.488, 8.886]
+height = 0.45
+load_w = 200
+
+[[device]]
+id = "l_parents_bedroom_1"
+room = "parents_bedroom"
+kind = { kind = "light", watts = 18 }
+position = [18.549, 7.484]
+height = 2.965
+load_w = 100
+
+[[device]]
+id = "l_parents_bedroom_2"
+room = "parents_bedroom"
+kind = { kind = "light", watts = 18 }
+position = [18.549, 9.851]
+height = 2.965
+load_w = 100
+
+[[device]]
+id = "l_parents_bedroom_3"
+room = "parents_bedroom"
+kind = { kind = "light", watts = 18 }
+position = [21.316, 7.484]
+height = 2.965
+load_w = 100
+
+[[device]]
+id = "l_parents_bedroom_4"
+room = "parents_bedroom"
+kind = { kind = "light", watts = 18 }
+position = [21.316, 9.851]
+height = 2.965
+load_w = 100
+
+[[device]]
+id = "sd_parents_bedroom"
+room = "parents_bedroom"
+kind = { kind = "smoke_detector" }
+position = [20.383, 9.117]
+height = 2.953
+load_w = 0
+
+[[device]]
+id = "s_parents_bedroom_1"
+room = "parents_bedroom"
+kind = { kind = "socket", amps = 13, gangs = 2 }
+position = [17.626, 6.321]
+height = 0.45
+load_w = 200
+
+[[device]]
+id = "s_parents_bedroom_2"
+room = "parents_bedroom"
+kind = { kind = "socket", amps = 13, gangs = 2 }
+position = [20.855, 6.321]
+height = 0.45
+load_w = 200
+
+[[device]]
+id = "s_parents_bedroom_3"
+room = "parents_bedroom"
+kind = { kind = "socket", amps = 13, gangs = 2 }
+position = [19.01, 11.014]
+height = 0.45
+load_w = 200
+
+[[device]]
+id = "dp_parents_bedroom"
+room = "parents_bedroom"
+kind = { kind = "data_point" }
+position = [17.926, 11.014]
+height = 0.45
+load_w = 0
+
+[[device]]
+id = "tv_parents_bedroom"
+room = "parents_bedroom"
+kind = { kind = "other", name = "tv_outlet" }
+position = [17.926, 11.014]
+height = 1.2
+load_w = 0
+
+[[device]]
+id = "l_powder_1"
+room = "powder"
+kind = { kind = "light", watts = 18 }
+position = [4.217, 12.75]
+height = 2.665
+load_w = 100
+
+[[device]]
+id = "l_store_g_1"
+room = "store_g"
+kind = { kind = "light", watts = 18 }
+position = [6.35, 12.75]
+height = 2.665
+load_w = 100
+
+[[device]]
+id = "sd_store_g"
+room = "store_g"
+kind = { kind = "smoke_detector" }
+position = [6.8, 13.2]
+height = 2.653
+load_w = 0
+
+[[device]]
+id = "s_store_g_1"
+room = "store_g"
+kind = { kind = "socket", amps = 13, gangs = 2 }
+position = [5.529, 11.286]
+height = 0.45
+load_w = 200
+
+[[device]]
+id = "l_lift_1"
+room = "lift"
+kind = { kind = "light", watts = 18 }
+position = [8.6, 12.75]
+height = 3.715
+load_w = 100
+
+[[device]]
+id = "sd_lift"
+room = "lift"
+kind = { kind = "smoke_detector" }
+position = [9.05, 13.2]
+height = 3.703
+load_w = 0
+
+[[device]]
+id = "l_hall_g_1"
+room = "hall_g"
+kind = { kind = "light", watts = 18 }
+position = [11.043, 12.75]
+height = 3.715
+load_w = 100
+
+[[device]]
+id = "l_hall_g_2"
+room = "hall_g"
+kind = { kind = "light", watts = 18 }
+position = [13.4, 12.75]
+height = 3.715
+load_w = 100
+
+[[device]]
+id = "l_hall_g_3"
+room = "hall_g"
+kind = { kind = "light", watts = 18 }
+position = [15.757, 12.75]
+height = 3.715
+load_w = 100
+
+[[device]]
+id = "sd_hall_g"
+room = "hall_g"
+kind = { kind = "smoke_detector" }
+position = [13.85, 13.2]
+height = 3.703
+load_w = 0
+
+[[device]]
+id = "s_hall_g_1"
+room = "hall_g"
+kind = { kind = "socket", amps = 13, gangs = 2 }
+position = [10.454, 11.286]
+height = 0.45
+load_w = 200
+
+[[device]]
+id = "l_maid_bath_1"
+room = "maid_bath"
+kind = { kind = "light", watts = 18 }
+position = [18.15, 12.75]
+height = 2.665
+load_w = 100
+
+[[device]]
+id = "l_maid_room_1"
+room = "maid_room"
+kind = { kind = "light", watts = 18 }
+position = [21.032, 12.75]
+height = 2.765
+load_w = 100
+
+[[device]]
+id = "sd_maid_room"
+room = "maid_room"
+kind = { kind = "smoke_detector" }
+position = [21.482, 13.2]
+height = 2.753
+load_w = 0
+
+[[device]]
+id = "s_maid_room_1"
+room = "maid_room"
+kind = { kind = "socket", amps = 13, gangs = 2 }
+position = [19.643, 11.286]
+height = 0.45
+load_w = 200
+
+[[device]]
+id = "s_maid_room_2"
+room = "maid_room"
+kind = { kind = "socket", amps = 13, gangs = 2 }
+position = [21.866, 11.286]
+height = 0.45
+load_w = 200
+
+[[device]]
+id = "dp_maid_room"
+room = "maid_room"
+kind = { kind = "data_point" }
+position = [19.943, 14.214]
+height = 0.45
+load_w = 0
+
+[[device]]
+id = "tv_maid_room"
+room = "maid_room"
+kind = { kind = "other", name = "tv_outlet" }
+position = [19.943, 14.214]
+height = 1.2
+load_w = 0
+
+[[device]]
+id = "l_family_living_1"
+room = "family_living"
+kind = { kind = "light", watts = 18 }
+position = [4.884, 15.774]
+height = 2.965
+load_w = 100
+
+[[device]]
+id = "l_family_living_2"
+room = "family_living"
+kind = { kind = "light", watts = 18 }
+position = [4.884, 18.391]
+height = 2.965
+load_w = 100
+
+[[device]]
+id = "l_family_living_3"
+room = "family_living"
+kind = { kind = "light", watts = 18 }
+position = [8.051, 15.774]
+height = 2.965
+load_w = 100
+
+[[device]]
+id = "l_family_living_4"
+room = "family_living"
+kind = { kind = "light", watts = 18 }
+position = [8.051, 18.391]
+height = 2.965
+load_w = 100
+
+[[device]]
+id = "sd_family_living"
+room = "family_living"
+kind = { kind = "smoke_detector" }
+position = [6.917, 17.533]
+height = 2.953
+load_w = 0
+
+[[device]]
+id = "s_family_living_1"
+room = "family_living"
+kind = { kind = "socket", amps = 13, gangs = 2 }
+position = [3.828, 14.486]
+height = 0.45
+load_w = 200
+
+[[device]]
+id = "s_family_living_2"
+room = "family_living"
+kind = { kind = "socket", amps = 13, gangs = 2 }
+position = [5.412, 14.486]
+height = 0.45
+load_w = 200
+
+[[device]]
+id = "s_family_living_3"
+room = "family_living"
+kind = { kind = "socket", amps = 13, gangs = 2 }
+position = [8.579, 14.486]
+height = 0.45
+load_w = 200
+
+[[device]]
+id = "s_family_living_4"
+room = "family_living"
+kind = { kind = "socket", amps = 13, gangs = 2 }
+position = [4.356, 19.679]
+height = 0.45
+load_w = 200
+
+[[device]]
+id = "dp_family_living_1"
+room = "family_living"
+kind = { kind = "data_point" }
+position = [4.128, 19.679]
+height = 0.45
+load_w = 0
+
+[[device]]
+id = "dp_family_living_2"
+room = "family_living"
+kind = { kind = "data_point" }
+position = [8.879, 19.679]
+height = 0.45
+load_w = 0
+
+[[device]]
+id = "tv_family_living"
+room = "family_living"
+kind = { kind = "other", name = "tv_outlet" }
+position = [4.128, 14.486]
+height = 1.2
+load_w = 0
+
+[[device]]
+id = "l_dining_1"
+room = "dining"
+kind = { kind = "light", watts = 18 }
+position = [13.658, 15.774]
+height = 2.965
+load_w = 100
+
+[[device]]
+id = "l_dining_2"
+room = "dining"
+kind = { kind = "light", watts = 18 }
+position = [13.658, 18.391]
+height = 2.965
+load_w = 100
+
+[[device]]
+id = "l_dining_3"
+room = "dining"
+kind = { kind = "light", watts = 18 }
+position = [15.843, 15.774]
+height = 2.965
+load_w = 100
+
+[[device]]
+id = "l_dining_4"
+room = "dining"
+kind = { kind = "light", watts = 18 }
+position = [15.843, 18.391]
+height = 2.965
+load_w = 100
+
+[[device]]
+id = "sd_dining"
+room = "dining"
+kind = { kind = "smoke_detector" }
+position = [15.2, 17.533]
+height = 2.953
+load_w = 0
+
+[[device]]
+id = "s_dining_1"
+room = "dining"
+kind = { kind = "socket", amps = 13, gangs = 2 }
+position = [12.929, 14.486]
+height = 0.45
+load_w = 200
+
+[[device]]
+id = "s_dining_2"
+room = "dining"
+kind = { kind = "socket", amps = 13, gangs = 2 }
+position = [16.207, 14.486]
+height = 0.45
+load_w = 200
+
+[[device]]
+id = "s_dining_3"
+room = "dining"
+kind = { kind = "socket", amps = 13, gangs = 2 }
+position = [13.658, 19.679]
+height = 0.45
+load_w = 200
+
+[[device]]
+id = "s_dining_4"
+room = "dining"
+kind = { kind = "socket", amps = 13, gangs = 2 }
+position = [15.114, 19.679]
+height = 0.45
+load_w = 200
+
+[[device]]
+id = "dp_dining_1"
+room = "dining"
+kind = { kind = "data_point" }
+position = [13.229, 19.679]
+height = 0.45
+load_w = 0
+
+[[device]]
+id = "dp_dining_2"
+room = "dining"
+kind = { kind = "data_point" }
+position = [15.05, 19.679]
+height = 0.45
+load_w = 0
+
+[[device]]
+id = "tv_dining"
+room = "dining"
+kind = { kind = "other", name = "tv_outlet" }
+position = [13.229, 14.486]
+height = 1.2
+load_w = 0
+
+[[device]]
+id = "l_pantry_1"
+room = "pantry"
+kind = { kind = "light", watts = 18 }
+position = [18.35, 15.45]
+height = 2.765
+load_w = 100
+
+[[device]]
+id = "sd_pantry"
+room = "pantry"
+kind = { kind = "smoke_detector" }
+position = [18.8, 15.9]
+height = 2.753
+load_w = 0
+
+[[device]]
+id = "s_pantry_1"
+room = "pantry"
+kind = { kind = "socket", amps = 13, gangs = 2 }
+position = [17.363, 14.486]
+height = 0.45
+load_w = 200
+
+[[device]]
+id = "s_pantry_2"
+room = "pantry"
+kind = { kind = "socket", amps = 13, gangs = 2 }
+position = [18.745, 14.486]
+height = 0.45
+load_w = 200
+
+[[device]]
+id = "l_laundry_1"
+room = "laundry"
+kind = { kind = "light", watts = 18 }
+position = [21.233, 15.45]
+height = 2.765
+load_w = 100
+
+[[device]]
+id = "hd_laundry"
+room = "laundry"
+kind = { kind = "other", name = "heat_detector" }
+position = [21.683, 15.9]
+height = 2.753
+load_w = 0
+
+[[device]]
+id = "s_laundry_1"
+room = "laundry"
+kind = { kind = "socket", amps = 13, gangs = 2 }
+position = [20.01, 14.486]
+height = 0.45
+load_w = 200
+
+[[device]]
+id = "s_laundry_2"
+room = "laundry"
+kind = { kind = "socket", amps = 13, gangs = 2 }
+position = [20.01, 16.414]
+height = 0.45
+load_w = 200
+
+[[device]]
+id = "l_kitchen_1"
+room = "kitchen"
+kind = { kind = "light", watts = 18 }
+position = [18.549, 18.183]
+height = 2.965
+load_w = 100
+
+[[device]]
+id = "l_kitchen_2"
+room = "kitchen"
+kind = { kind = "light", watts = 18 }
+position = [21.316, 18.183]
+height = 2.965
+load_w = 100
+
+[[device]]
+id = "hd_kitchen"
+room = "kitchen"
+kind = { kind = "other", name = "heat_detector" }
+position = [20.383, 18.633]
+height = 2.953
+load_w = 0
+
+[[device]]
+id = "l_bedroom_2_1"
+room = "bedroom_2"
+kind = { kind = "light", watts = 18 }
+position = [4.484, 7.484]
+height = 2.765
+load_w = 100
+
+[[device]]
+id = "l_bedroom_2_2"
+room = "bedroom_2"
+kind = { kind = "light", watts = 18 }
+position = [4.484, 9.851]
+height = 2.765
+load_w = 100
+
+[[device]]
+id = "l_bedroom_2_3"
+room = "bedroom_2"
+kind = { kind = "light", watts = 18 }
+position = [6.851, 7.484]
+height = 2.765
+load_w = 100
+
+[[device]]
+id = "l_bedroom_2_4"
+room = "bedroom_2"
+kind = { kind = "light", watts = 18 }
+position = [6.851, 9.851]
+height = 2.765
+load_w = 100
+
+[[device]]
+id = "sd_bedroom_2"
+room = "bedroom_2"
+kind = { kind = "smoke_detector" }
+position = [6.118, 9.117]
+height = 2.753
+load_w = 0
+
+[[device]]
+id = "s_bedroom_2_1"
+room = "bedroom_2"
+kind = { kind = "socket", amps = 13, gangs = 2 }
+position = [3.695, 6.321]
+height = 0.45
+load_w = 200
+
+[[device]]
+id = "s_bedroom_2_2"
+room = "bedroom_2"
+kind = { kind = "socket", amps = 13, gangs = 2 }
+position = [5.668, 6.321]
+height = 0.45
+load_w = 200
+
+[[device]]
+id = "s_bedroom_2_3"
+room = "bedroom_2"
+kind = { kind = "socket", amps = 13, gangs = 2 }
+position = [7.64, 6.321]
+height = 0.45
+load_w = 200
+
+[[device]]
+id = "dp_bedroom_2"
+room = "bedroom_2"
+kind = { kind = "data_point" }
+position = [3.995, 11.014]
+height = 0.45
+load_w = 0
+
+[[device]]
+id = "tv_bedroom_2"
+room = "bedroom_2"
+kind = { kind = "other", name = "tv_outlet" }
+position = [3.995, 11.014]
+height = 1.2
+load_w = 0
+
+[[device]]
+id = "l_bedroom_3_1"
+room = "bedroom_3"
+kind = { kind = "light", watts = 18 }
+position = [9.357, 7.484]
+height = 2.765
+load_w = 100
+
+[[device]]
+id = "l_bedroom_3_2"
+room = "bedroom_3"
+kind = { kind = "light", watts = 18 }
+position = [9.357, 9.851]
+height = 2.765
+load_w = 100
+
+[[device]]
+id = "l_bedroom_3_3"
+room = "bedroom_3"
+kind = { kind = "light", watts = 18 }
+position = [11.543, 7.484]
+height = 2.765
+load_w = 100
+
+[[device]]
+id = "l_bedroom_3_4"
+room = "bedroom_3"
+kind = { kind = "light", watts = 18 }
+position = [11.543, 9.851]
+height = 2.765
+load_w = 100
+
+[[device]]
+id = "sd_bedroom_3"
+room = "bedroom_3"
+kind = { kind = "smoke_detector" }
+position = [10.9, 9.117]
+height = 2.753
+load_w = 0
+
+[[device]]
+id = "s_bedroom_3_1"
+room = "bedroom_3"
+kind = { kind = "socket", amps = 13, gangs = 2 }
+position = [8.629, 6.321]
+height = 0.45
+load_w = 200
+
+[[device]]
+id = "s_bedroom_3_2"
+room = "bedroom_3"
+kind = { kind = "socket", amps = 13, gangs = 2 }
+position = [10.814, 6.321]
+height = 0.45
+load_w = 200
+
+[[device]]
+id = "s_bedroom_3_3"
+room = "bedroom_3"
+kind = { kind = "socket", amps = 13, gangs = 2 }
+position = [10.45, 11.014]
+height = 0.45
+load_w = 200
+
+[[device]]
+id = "dp_bedroom_3"
+room = "bedroom_3"
+kind = { kind = "data_point" }
+position = [10.386, 11.014]
+height = 0.45
+load_w = 0
+
+[[device]]
+id = "tv_bedroom_3"
+room = "bedroom_3"
+kind = { kind = "other", name = "tv_outlet" }
+position = [10.386, 11.014]
+height = 1.2
+load_w = 0
+
+[[device]]
+id = "l_bath_3_1"
+room = "bath_3"
+kind = { kind = "light", watts = 18 }
+position = [14.025, 7.668]
+height = 2.665
+load_w = 100
+
+[[device]]
+id = "l_dressing_3_1"
+room = "dressing_3"
+kind = { kind = "light", watts = 18 }
+position = [14.025, 10.15]
+height = 2.665
+load_w = 100
+
+[[device]]
+id = "sd_dressing_3"
+room = "dressing_3"
+kind = { kind = "smoke_detector" }
+position = [14.475, 10.6]
+height = 2.653
+load_w = 0
+
+[[device]]
+id = "s_dressing_3_1"
+room = "dressing_3"
+kind = { kind = "socket", amps = 13, gangs = 2 }
+position = [13.058, 9.286]
+height = 0.45
+load_w = 200
+
+[[device]]
+id = "l_bath_4_1"
+room = "bath_4"
+kind = { kind = "light", watts = 18 }
+position = [16.575, 7.668]
+height = 2.665
+load_w = 100
+
+[[device]]
+id = "l_dressing_4_1"
+room = "dressing_4"
+kind = { kind = "light", watts = 18 }
+position = [16.575, 10.15]
+height = 2.665
+load_w = 100
+
+[[device]]
+id = "sd_dressing_4"
+room = "dressing_4"
+kind = { kind = "smoke_detector" }
+position = [17.025, 10.6]
+height = 2.653
+load_w = 0
+
+[[device]]
+id = "s_dressing_4_1"
+room = "dressing_4"
+kind = { kind = "socket", amps = 13, gangs = 2 }
+position = [15.608, 9.286]
+height = 0.45
+load_w = 200
+
+[[device]]
+id = "l_bedroom_4_1"
+room = "bedroom_4"
+kind = { kind = "light", watts = 18 }
+position = [19.149, 7.484]
+height = 2.765
+load_w = 100
+
+[[device]]
+id = "l_bedroom_4_2"
+room = "bedroom_4"
+kind = { kind = "light", watts = 18 }
+position = [19.149, 9.851]
+height = 2.765
+load_w = 100
+
+[[device]]
+id = "l_bedroom_4_3"
+room = "bedroom_4"
+kind = { kind = "light", watts = 18 }
+position = [21.516, 7.484]
+height = 2.765
+load_w = 100
+
+[[device]]
+id = "l_bedroom_4_4"
+room = "bedroom_4"
+kind = { kind = "light", watts = 18 }
+position = [21.516, 9.851]
+height = 2.765
+load_w = 100
+
+[[device]]
+id = "sd_bedroom_4"
+room = "bedroom_4"
+kind = { kind = "smoke_detector" }
+position = [20.783, 9.117]
+height = 2.753
+load_w = 0
+
+[[device]]
+id = "s_bedroom_4_1"
+room = "bedroom_4"
+kind = { kind = "socket", amps = 13, gangs = 2 }
+position = [18.36, 6.321]
+height = 0.45
+load_w = 200
+
+[[device]]
+id = "s_bedroom_4_2"
+room = "bedroom_4"
+kind = { kind = "socket", amps = 13, gangs = 2 }
+position = [21.122, 6.321]
+height = 0.45
+load_w = 200
+
+[[device]]
+id = "s_bedroom_4_3"
+room = "bedroom_4"
+kind = { kind = "socket", amps = 13, gangs = 2 }
+position = [19.543, 11.014]
+height = 0.45
+load_w = 200
+
+[[device]]
+id = "dp_bedroom_4"
+room = "bedroom_4"
+kind = { kind = "data_point" }
+position = [18.66, 11.014]
+height = 0.45
+load_w = 0
+
+[[device]]
+id = "tv_bedroom_4"
+room = "bedroom_4"
+kind = { kind = "other", name = "tv_outlet" }
+position = [18.66, 11.014]
+height = 1.2
+load_w = 0
+
+[[device]]
+id = "l_bath_2_1"
+room = "bath_2"
+kind = { kind = "light", watts = 18 }
+position = [4.567, 12.75]
+height = 2.665
+load_w = 100
+
+[[device]]
+id = "l_hall_f_1"
+room = "hall_f"
+kind = { kind = "light", watts = 18 }
+position = [7.524, 12.75]
+height = 3.515
+load_w = 100
+
+[[device]]
+id = "l_hall_f_2"
+room = "hall_f"
+kind = { kind = "light", watts = 18 }
+position = [10.441, 12.75]
+height = 3.515
+load_w = 100
+
+[[device]]
+id = "l_hall_f_3"
+room = "hall_f"
+kind = { kind = "light", watts = 18 }
+position = [13.359, 12.75]
+height = 3.515
+load_w = 100
+
+[[device]]
+id = "l_hall_f_4"
+room = "hall_f"
+kind = { kind = "light", watts = 18 }
+position = [16.276, 12.75]
+height = 3.515
+load_w = 100
+
+[[device]]
+id = "sd_hall_f"
+room = "hall_f"
+kind = { kind = "smoke_detector" }
+position = [12.35, 13.2]
+height = 3.503
+load_w = 0
+
+[[device]]
+id = "s_hall_f_1"
+room = "hall_f"
+kind = { kind = "socket", amps = 13, gangs = 2 }
+position = [8.01, 11.286]
+height = 0.45
+load_w = 200
+
+[[device]]
+id = "l_linen_1"
+room = "linen"
+kind = { kind = "light", watts = 18 }
+position = [20.333, 11.9]
+height = 2.665
+load_w = 100
+
+[[device]]
+id = "sd_linen"
+room = "linen"
+kind = { kind = "smoke_detector" }
+position = [20.783, 12.35]
+height = 2.653
+load_w = 0
+
+[[device]]
+id = "s_linen_1"
+room = "linen"
+kind = { kind = "socket", amps = 13, gangs = 2 }
+position = [18.36, 11.286]
+height = 0.45
+load_w = 200
+
+[[device]]
+id = "l_master_wardrobe_1"
+room = "master_wardrobe"
+kind = { kind = "light", watts = 18 }
+position = [20.333, 14.4]
+height = 2.665
+load_w = 100
+
+[[device]]
+id = "sd_master_wardrobe"
+room = "master_wardrobe"
+kind = { kind = "smoke_detector" }
+position = [20.783, 14.85]
+height = 2.653
+load_w = 0
+
+[[device]]
+id = "s_master_wardrobe_1"
+room = "master_wardrobe"
+kind = { kind = "socket", amps = 13, gangs = 2 }
+position = [18.36, 12.786]
+height = 0.45
+load_w = 200
+
+[[device]]
+id = "l_master_bath_1"
+room = "master_bath"
+kind = { kind = "light", watts = 18 }
+position = [20.333, 17.983]
+height = 2.665
+load_w = 100
+
+[[device]]
+id = "l_family_lounge_1"
+room = "family_lounge"
+kind = { kind = "light", watts = 18 }
+position = [4.884, 15.774]
+height = 2.765
+load_w = 100
+
+[[device]]
+id = "l_family_lounge_2"
+room = "family_lounge"
+kind = { kind = "light", watts = 18 }
+position = [4.884, 18.391]
+height = 2.765
+load_w = 100
+
+[[device]]
+id = "l_family_lounge_3"
+room = "family_lounge"
+kind = { kind = "light", watts = 18 }
+position = [8.051, 15.774]
+height = 2.765
+load_w = 100
+
+[[device]]
+id = "l_family_lounge_4"
+room = "family_lounge"
+kind = { kind = "light", watts = 18 }
+position = [8.051, 18.391]
+height = 2.765
+load_w = 100
+
+[[device]]
+id = "sd_family_lounge"
+room = "family_lounge"
+kind = { kind = "smoke_detector" }
+position = [6.917, 17.533]
+height = 2.753
+load_w = 0
+
+[[device]]
+id = "s_family_lounge_1"
+room = "family_lounge"
+kind = { kind = "socket", amps = 13, gangs = 2 }
+position = [3.828, 14.486]
+height = 0.45
+load_w = 200
+
+[[device]]
+id = "s_family_lounge_2"
+room = "family_lounge"
+kind = { kind = "socket", amps = 13, gangs = 2 }
+position = [5.94, 14.486]
+height = 0.45
+load_w = 200
+
+[[device]]
+id = "s_family_lounge_3"
+room = "family_lounge"
+kind = { kind = "socket", amps = 13, gangs = 2 }
+position = [4.356, 19.679]
+height = 0.45
+load_w = 200
+
+[[device]]
+id = "s_family_lounge_4"
+room = "family_lounge"
+kind = { kind = "socket", amps = 13, gangs = 2 }
+position = [6.467, 19.679]
+height = 0.45
+load_w = 200
+
+[[device]]
+id = "dp_family_lounge_1"
+room = "family_lounge"
+kind = { kind = "data_point" }
+position = [4.128, 19.679]
+height = 0.45
+load_w = 0
+
+[[device]]
+id = "dp_family_lounge_2"
+room = "family_lounge"
+kind = { kind = "data_point" }
+position = [6.767, 19.679]
+height = 0.45
+load_w = 0
+
+[[device]]
+id = "tv_family_lounge"
+room = "family_lounge"
+kind = { kind = "other", name = "tv_outlet" }
+position = [4.128, 14.486]
+height = 1.2
+load_w = 0
+
+[[device]]
+id = "l_master_1"
+room = "master"
+kind = { kind = "light", watts = 18 }
+position = [13.857, 15.774]
+height = 2.765
+load_w = 100
+
+[[device]]
+id = "l_master_2"
+room = "master"
+kind = { kind = "light", watts = 18 }
+position = [13.857, 18.391]
+height = 2.765
+load_w = 100
+
+[[device]]
+id = "l_master_3"
+room = "master"
+kind = { kind = "light", watts = 18 }
+position = [16.443, 15.774]
+height = 2.765
+load_w = 100
+
+[[device]]
+id = "l_master_4"
+room = "master"
+kind = { kind = "light", watts = 18 }
+position = [16.443, 18.391]
+height = 2.765
+load_w = 100
+
+[[device]]
+id = "sd_master"
+room = "master"
+kind = { kind = "smoke_detector" }
+position = [15.6, 17.533]
+height = 2.753
+load_w = 0
+
+[[device]]
+id = "s_master_1"
+room = "master"
+kind = { kind = "socket", amps = 13, gangs = 2 }
+position = [12.996, 14.486]
+height = 0.45
+load_w = 200
+
+[[device]]
+id = "s_master_2"
+room = "master"
+kind = { kind = "socket", amps = 13, gangs = 2 }
+position = [14.719, 14.486]
+height = 0.45
+load_w = 200
+
+[[device]]
+id = "s_master_3"
+room = "master"
+kind = { kind = "socket", amps = 13, gangs = 2 }
+position = [13.427, 19.679]
+height = 0.45
+load_w = 200
+
+[[device]]
+id = "s_master_4"
+room = "master"
+kind = { kind = "socket", amps = 13, gangs = 2 }
+position = [15.15, 19.679]
+height = 0.45
+load_w = 200
+
+[[device]]
+id = "dp_master"
+room = "master"
+kind = { kind = "data_point" }
+position = [13.296, 19.679]
+height = 0.45
+load_w = 0
+
+[[device]]
+id = "tv_master"
+room = "master"
+kind = { kind = "other", name = "tv_outlet" }
+position = [13.296, 19.679]
+height = 1.2
+load_w = 0
+
+[[device]]
+id = "l_stair_head_1"
+room = "stair_head"
+kind = { kind = "light", watts = 18 }
+position = [11.1, 15.275]
+height = 2.915
+load_w = 100
+
+[[device]]
+id = "l_stair_head_2"
+room = "stair_head"
+kind = { kind = "light", watts = 18 }
+position = [11.1, 18.225]
+height = 2.915
+load_w = 100
+
+[[device]]
+id = "sd_stair_head"
+room = "stair_head"
+kind = { kind = "smoke_detector" }
+position = [11.55, 17.2]
+height = 2.903
+load_w = 0
+
+[[device]]
+id = "l_majlis_1"
+room = "majlis"
+kind = { kind = "light", watts = 18 }
+position = [1.834, 2.25]
+height = 3.165
+load_w = 100
+
+[[device]]
+id = "l_majlis_2"
+room = "majlis"
+kind = { kind = "light", watts = 18 }
+position = [4.901, 2.25]
+height = 3.165
+load_w = 100
+
+[[device]]
+id = "sd_majlis"
+room = "majlis"
+kind = { kind = "smoke_detector" }
+position = [3.817, 2.7]
+height = 3.153
+load_w = 0
+
+[[device]]
+id = "s_majlis_1"
+room = "majlis"
+kind = { kind = "socket", amps = 13, gangs = 2 }
+position = [0.811, 0.321]
+height = 0.45
+load_w = 200
+
+[[device]]
+id = "s_majlis_2"
+room = "majlis"
+kind = { kind = "socket", amps = 13, gangs = 2 }
+position = [2.856, 0.321]
+height = 0.45
+load_w = 200
+
+[[device]]
+id = "s_majlis_3"
+room = "majlis"
+kind = { kind = "socket", amps = 13, gangs = 2 }
+position = [4.901, 0.321]
+height = 0.45
+load_w = 200
+
+[[device]]
+id = "s_majlis_4"
+room = "majlis"
+kind = { kind = "socket", amps = 13, gangs = 2 }
+position = [1.323, 4.179]
+height = 0.45
+load_w = 200
+
+[[device]]
+id = "dp_majlis_1"
+room = "majlis"
+kind = { kind = "data_point" }
+position = [1.111, 4.179]
+height = 0.45
+load_w = 0
+
+[[device]]
+id = "dp_majlis_2"
+room = "majlis"
+kind = { kind = "data_point" }
+position = [5.201, 4.179]
+height = 0.45
+load_w = 0
+
+[[device]]
+id = "tv_majlis"
+room = "majlis"
+kind = { kind = "other", name = "tv_outlet" }
+position = [1.111, 0.321]
+height = 1.2
+load_w = 0
+
+[[device]]
+id = "l_majlis_wc_1"
+room = "majlis_wc"
+kind = { kind = "light", watts = 18 }
+position = [7.682, 1.067]
+height = 2.665
+load_w = 100
+
+[[device]]
+id = "l_majlis_pantry_1"
+room = "majlis_pantry"
+kind = { kind = "light", watts = 18 }
+position = [7.682, 3.132]
+height = 2.665
+load_w = 100
+
+[[device]]
+id = "sd_majlis_pantry"
+room = "majlis_pantry"
+kind = { kind = "smoke_detector" }
+position = [8.132, 3.582]
+height = 2.653
+load_w = 0
+
+[[device]]
+id = "s_majlis_pantry_1"
+room = "majlis_pantry"
+kind = { kind = "socket", amps = 13, gangs = 2 }
+position = [6.835, 2.086]
+height = 0.45
+load_w = 200
+
+[[device]]
+id = "s_majlis_pantry_2"
+room = "majlis_pantry"
+kind = { kind = "socket", amps = 13, gangs = 2 }
+position = [7.852, 2.086]
+height = 0.45
+load_w = 200
+
+[[device]]
+id = "l_driver_room_1"
+room = "driver_room"
+kind = { kind = "light", watts = 18 }
+position = [28, 7.918]
+height = 2.765
+load_w = 100
+
+[[device]]
+id = "sd_driver_room"
+room = "driver_room"
+kind = { kind = "smoke_detector" }
+position = [28.45, 8.367]
+height = 2.753
+load_w = 0
+
+[[device]]
+id = "s_driver_room_1"
+room = "driver_room"
+kind = { kind = "socket", amps = 13, gangs = 2 }
+position = [26.583, 6.321]
+height = 0.45
+load_w = 200
+
+[[device]]
+id = "s_driver_room_2"
+room = "driver_room"
+kind = { kind = "socket", amps = 13, gangs = 2 }
+position = [28.85, 6.321]
+height = 0.45
+load_w = 200
+
+[[device]]
+id = "dp_driver_room"
+room = "driver_room"
+kind = { kind = "data_point" }
+position = [26.883, 9.514]
+height = 0.45
+load_w = 0
+
+[[device]]
+id = "tv_driver_room"
+room = "driver_room"
+kind = { kind = "other", name = "tv_outlet" }
+position = [26.883, 9.514]
+height = 1.2
+load_w = 0
+
+[[device]]
+id = "l_driver_bath_1"
+room = "driver_bath"
+kind = { kind = "light", watts = 18 }
+position = [28, 10.7]
+height = 2.565
+load_w = 100
+
+[[device]]
+id = "l_service_store_1"
+room = "service_store"
+kind = { kind = "light", watts = 18 }
+position = [28, 12.95]
+height = 2.765
+load_w = 100
+
+[[device]]
+id = "sd_service_store"
+room = "service_store"
+kind = { kind = "smoke_detector" }
+position = [28.45, 13.4]
+height = 2.753
+load_w = 0
+
+[[device]]
+id = "s_service_store_1"
+room = "service_store"
+kind = { kind = "socket", amps = 13, gangs = 2 }
+position = [26.583, 11.886]
+height = 0.45
+load_w = 200
+
+[[device]]
+id = "l_pump_room_1"
+room = "pump_room"
+kind = { kind = "light", watts = 18 }
+position = [28, 15.983]
+height = 2.765
+load_w = 100
+
+[[device]]
+id = "sd_pump_room"
+room = "pump_room"
+kind = { kind = "smoke_detector" }
+position = [28.45, 16.433]
+height = 2.753
+load_w = 0
+
+[[device]]
+id = "s_pump_room_1"
+room = "pump_room"
+kind = { kind = "socket", amps = 13, gangs = 2 }
+position = [26.583, 14.286]
+height = 0.45
+load_w = 200
+
+[[device]]
+id = "l_intake_1"
+room = "intake"
+kind = { kind = "light", watts = 18 }
+position = [26.317, 1.3]
+height = 2.065
+load_w = 100
+
+[[device]]
+id = "sd_intake"
+room = "intake"
+kind = { kind = "smoke_detector" }
+position = [26.767, 1.75]
+height = 2.053
+load_w = 0
+
+[[device]]
+id = "s_intake_1"
+room = "intake"
+kind = { kind = "socket", amps = 13, gangs = 2 }
+position = [25.47, 0.321]
+height = 0.45
+load_w = 200
+
+[[device]]
+id = "l_waste_1"
+room = "waste"
+kind = { kind = "light", watts = 18 }
+position = [28.633, 1.3]
+height = 2.065
+load_w = 100
+
+[[device]]
+id = "sd_waste"
+room = "waste"
+kind = { kind = "smoke_detector" }
+position = [29.082, 1.75]
+height = 2.053
+load_w = 0
+
+[[device]]
+id = "s_waste_1"
+room = "waste"
+kind = { kind = "socket", amps = 13, gangs = 2 }
+position = [27.743, 0.321]
+height = 0.45
+load_w = 200
+
+[[device]]
+id = "sw_main_entrance"
+room = "foyer"
+kind = { kind = "switch", gangs = 2, two_way = false }
+position = [13.07, 6.286]
+height = 1.3
+load_w = 0
+
+[[device]]
+id = "sw_formal_living"
+room = "formal_living"
+kind = { kind = "switch", gangs = 2, two_way = false }
+position = [9.45, 6.286]
+height = 1.3
+load_w = 0
+
+[[device]]
+id = "sw_foyer_hall"
+room = "hall_g"
+kind = { kind = "switch", gangs = 2, two_way = false }
+position = [13.07, 11.286]
+height = 1.3
+load_w = 0
+
+[[device]]
+id = "sw_powder"
+room = "formal_living"
+kind = { kind = "switch", gangs = 2, two_way = false }
+position = [4.87, 11.014]
+height = 1.3
+load_w = 0
+
+[[device]]
+id = "sw_store_g"
+room = "store_g"
+kind = { kind = "switch", gangs = 2, two_way = false }
+position = [7.02, 14.214]
+height = 1.3
+load_w = 0
+
+[[device]]
+id = "sw_lift"
+room = "lift"
+kind = { kind = "switch", gangs = 2, two_way = false }
+position = [9.45, 11.286]
+height = 1.3
+load_w = 0
+
+[[device]]
+id = "sw_parents_lobby"
+room = "parents_lobby"
+kind = { kind = "switch", gangs = 2, two_way = false }
+position = [16.32, 11.014]
+height = 1.3
+load_w = 0
+
+[[device]]
+id = "sw_parents_bath"
+room = "parents_lobby"
+kind = { kind = "switch", gangs = 2, two_way = false }
+position = [16.27, 8.886]
+height = 1.3
+load_w = 0
+
+[[device]]
+id = "sw_parents_bedroom"
+room = "parents_bedroom"
+kind = { kind = "switch", gangs = 2, two_way = false }
+position = [17.35, 11.014]
+height = 1.3
+load_w = 0
+
+[[device]]
+id = "sw_maid_room"
+room = "maid_room"
+kind = { kind = "switch", gangs = 2, two_way = false }
+position = [21.97, 14.214]
+height = 1.3
+load_w = 0
+
+[[device]]
+id = "sw_maid_bath"
+room = "maid_room"
+kind = { kind = "switch", gangs = 2, two_way = false }
+position = [19.55, 11.286]
+height = 1.3
+load_w = 0
+
+[[device]]
+id = "sw_family_living"
+room = "family_living"
+kind = { kind = "switch", gangs = 2, two_way = false }
+position = [9.45, 14.486]
+height = 1.3
+load_w = 0
+
+[[device]]
+id = "sw_dining"
+room = "dining"
+kind = { kind = "switch", gangs = 2, two_way = false }
+position = [15.77, 14.486]
+height = 1.3
+load_w = 0
+
+[[device]]
+id = "sw_kitchen"
+room = "kitchen"
+kind = { kind = "switch", gangs = 2, two_way = false }
+position = [17.35, 16.686]
+height = 1.3
+load_w = 0
+
+[[device]]
+id = "sw_pantry"
+room = "pantry"
+kind = { kind = "switch", gangs = 2, two_way = false }
+position = [19.07, 16.414]
+height = 1.3
+load_w = 0
+
+[[device]]
+id = "sw_laundry"
+room = "kitchen"
+kind = { kind = "switch", gangs = 2, two_way = false }
+position = [21.97, 16.686]
+height = 1.3
+load_w = 0
+
+[[device]]
+id = "sw_bedroom_2"
+room = "bedroom_2"
+kind = { kind = "switch", gangs = 2, two_way = false }
+position = [7.77, 11.014]
+height = 1.3
+load_w = 0
+
+[[device]]
+id = "sw_bath_2"
+room = "bedroom_2"
+kind = { kind = "switch", gangs = 2, two_way = false }
+position = [5.22, 11.014]
+height = 1.3
+load_w = 0
+
+[[device]]
+id = "sw_bedroom_3"
+room = "bedroom_3"
+kind = { kind = "switch", gangs = 2, two_way = false }
+position = [9.92, 11.014]
+height = 1.3
+load_w = 0
+
+[[device]]
+id = "sw_dressing_3"
+room = "dressing_3"
+kind = { kind = "switch", gangs = 2, two_way = false }
+position = [13.05, 9.286]
+height = 1.3
+load_w = 0
+
+[[device]]
+id = "sw_bath_3"
+room = "dressing_3"
+kind = { kind = "switch", gangs = 2, two_way = false }
+position = [14.67, 9.286]
+height = 1.3
+load_w = 0
+
+[[device]]
+id = "sw_dressing_4"
+room = "dressing_4"
+kind = { kind = "switch", gangs = 2, two_way = false }
+position = [17.27, 11.014]
+height = 1.3
+load_w = 0
+
+[[device]]
+id = "sw_bedroom_4"
+room = "bedroom_4"
+kind = { kind = "switch", gangs = 2, two_way = false }
+position = [18.15, 11.014]
+height = 1.3
+load_w = 0
+
+[[device]]
+id = "sw_bath_4"
+room = "dressing_4"
+kind = { kind = "switch", gangs = 2, two_way = false }
+position = [17.22, 9.286]
+height = 1.3
+load_w = 0
+
+[[device]]
+id = "sw_linen"
+room = "linen"
+kind = { kind = "switch", gangs = 2, two_way = false }
+position = [18.15, 11.286]
+height = 1.3
+load_w = 0
+
+[[device]]
+id = "sw_master"
+room = "master"
+kind = { kind = "switch", gangs = 2, two_way = false }
+position = [17.42, 14.486]
+height = 1.3
+load_w = 0
+
+[[device]]
+id = "sw_master_wardrobe"
+room = "master_wardrobe"
+kind = { kind = "switch", gangs = 2, two_way = false }
+position = [18.15, 16.014]
+height = 1.3
+load_w = 0
+
+[[device]]
+id = "sw_master_bath"
+room = "master"
+kind = { kind = "switch", gangs = 2, two_way = false }
+position = [17.55, 19.714]
+height = 1.3
+load_w = 0
+
+[[device]]
+id = "sw_family_lounge"
+room = "family_lounge"
+kind = { kind = "switch", gangs = 2, two_way = false }
+position = [9.12, 14.486]
+height = 1.3
+load_w = 0
+
+[[device]]
+id = "sw_majlis"
+room = "majlis"
+kind = { kind = "switch", gangs = 2, two_way = false }
+position = [4.37, 4.214]
+height = 1.3
+load_w = 0
+
+[[device]]
+id = "sw_majlis_wc"
+room = "majlis"
+kind = { kind = "switch", gangs = 2, two_way = false }
+position = [6.25, 0.286]
+height = 1.3
+load_w = 0
+
+[[device]]
+id = "sw_majlis_pantry"
+room = "majlis_pantry"
+kind = { kind = "switch", gangs = 2, two_way = false }
+position = [6.85, 4.214]
+height = 1.3
+load_w = 0
+
+[[device]]
+id = "sw_majlis_pantry_out"
+room = "majlis_pantry"
+kind = { kind = "switch", gangs = 2, two_way = false }
+position = [8.42, 4.214]
+height = 1.3
+load_w = 0
+
+[[device]]
+id = "sw_driver_room"
+room = "driver_room"
+kind = { kind = "switch", gangs = 2, two_way = false }
+position = [26.45, 9.514]
+height = 1.3
+load_w = 0
+
+[[device]]
+id = "sw_driver_bath"
+room = "driver_room"
+kind = { kind = "switch", gangs = 2, two_way = false }
+position = [29.27, 9.514]
+height = 1.3
+load_w = 0
+
+[[device]]
+id = "sw_service_store"
+room = "service_store"
+kind = { kind = "switch", gangs = 2, two_way = false }
+position = [26.45, 11.886]
+height = 1.3
+load_w = 0
+
+[[device]]
+id = "sw_pump_room"
+room = "pump_room"
+kind = { kind = "switch", gangs = 2, two_way = false }
+position = [26.45, 14.286]
+height = 1.3
+load_w = 0
+
+[[device]]
+id = "sw_intake"
+room = "intake"
+kind = { kind = "switch", gangs = 2, two_way = false }
+position = [27.02, 2.314]
+height = 1.3
+load_w = 0
+
+[[device]]
+id = "sw_waste"
+room = "waste"
+kind = { kind = "switch", gangs = 2, two_way = false }
+position = [29.47, 2.314]
+height = 1.3
+load_w = 0
+
+[[device]]
+id = "sw_roof_access"
+room = "stair_head"
+kind = { kind = "switch", gangs = 2, two_way = false }
+position = [11.82, 13.786]
+height = 1.3
+load_w = 0
+
+# Fixed appliances, isolators and ELV points.
+
+[[device]]
+id = "ccu_cooker"
+room = "kitchen"
+kind = { kind = "isolator", amps = 45 }
+position = [18, 19.678]
+height = 1.3
+load_w = 3000
+
+[[device]]
+id = "s_kitchen_1"
+room = "kitchen"
+kind = { kind = "socket", amps = 13, gangs = 2 }
+position = [17.6, 19.679]
+height = 1
+load_w = 200
+
+[[device]]
+id = "s_kitchen_2"
+room = "kitchen"
+kind = { kind = "socket", amps = 13, gangs = 2 }
+position = [19.1, 19.679]
+height = 1
+load_w = 200
+
+[[device]]
+id = "s_kitchen_3"
+room = "kitchen"
+kind = { kind = "socket", amps = 13, gangs = 2 }
+position = [21.95, 19.679]
+height = 1
+load_w = 200
+
+[[device]]
+id = "s_kitchen_4"
+room = "kitchen"
+kind = { kind = "socket", amps = 13, gangs = 2 }
+position = [22.4, 19.679]
+height = 1
+load_w = 200
+
+[[device]]
+id = "s_kitchen_5"
+room = "kitchen"
+kind = { kind = "socket", amps = 13, gangs = 2 }
+position = [21.35, 19.679]
+height = 0.3
+load_w = 200
+
+[[device]]
+id = "s_kitchen_fridge"
+room = "kitchen"
+kind = { kind = "socket", amps = 13, gangs = 1 }
+position = [17.6, 16.686]
+height = 0.45
+load_w = 300
+
+[[device]]
+id = "gas_detector"
+room = "kitchen"
+kind = { kind = "other", name = "gas_detector" }
+position = [18.8, 16.686]
+height = 0.3
+load_w = 0
+
+[[device]]
+id = "s_laundry_washer"
+room = "laundry"
+kind = { kind = "socket", amps = 13, gangs = 2 }
+position = [21.6, 14.486]
+height = 0.45
+load_w = 2200
+
+[[device]]
+id = "iso_ac_in_formal_living"
+room = "formal_living"
+kind = { kind = "isolator", amps = 20 }
+position = [6.9, 8.6]
+height = 3.15
+load_w = 2188
+
+[[device]]
+id = "iso_ac_in_foyer"
+room = "foyer"
+kind = { kind = "isolator", amps = 20 }
+position = [12.4, 9.6]
+height = 3.15
+load_w = 1656
+
+[[device]]
+id = "iso_ac_in_hall_g"
+room = "store_g"
+kind = { kind = "isolator", amps = 20 }
+position = [6.8, 12.6]
+height = 2.85
+load_w = 1656
+
+[[device]]
+id = "iso_ac_in_parents_bedroom"
+room = "parents_bedroom"
+kind = { kind = "isolator", amps = 20 }
+position = [20.4, 10.3]
+height = 3.15
+load_w = 1656
+
+[[device]]
+id = "iso_ac_in_maid_room"
+room = "maid_room"
+kind = { kind = "isolator", amps = 20 }
+position = [21.5, 13.6]
+height = 2.95
+load_w = 812
+
+[[device]]
+id = "iso_ac_in_family_living"
+room = "family_living"
+kind = { kind = "isolator", amps = 20 }
+position = [6.9, 17]
+height = 3.15
+load_w = 2188
+
+[[device]]
+id = "iso_ac_in_dining"
+room = "dining"
+kind = { kind = "isolator", amps = 20 }
+position = [15.3, 17.1]
+height = 3.15
+load_w = 1656
+
+[[device]]
+id = "iso_ac_in_kitchen"
+room = "kitchen"
+kind = { kind = "isolator", amps = 20 }
+position = [20.4, 17.6]
+height = 3.15
+load_w = 1656
+
+[[device]]
+id = "iso_ac_in_bedroom_2"
+room = "bath_2"
+kind = { kind = "isolator", amps = 20 }
+position = [5, 11.85]
+height = 2.85
+load_w = 1375
+
+[[device]]
+id = "iso_ac_in_family_lounge"
+room = "bath_2"
+kind = { kind = "isolator", amps = 20 }
+position = [5, 13.65]
+height = 2.85
+load_w = 2188
+
+[[device]]
+id = "iso_ac_in_bedroom_3"
+room = "dressing_3"
+kind = { kind = "isolator", amps = 20 }
+position = [14.5, 10.15]
+height = 2.85
+load_w = 1375
+
+[[device]]
+id = "iso_ac_in_bedroom_4"
+room = "dressing_4"
+kind = { kind = "isolator", amps = 20 }
+position = [17.05, 10.15]
+height = 2.85
+load_w = 1375
+
+[[device]]
+id = "iso_ac_in_master"
+room = "master_wardrobe"
+kind = { kind = "isolator", amps = 20 }
+position = [20.85, 14.4]
+height = 2.85
+load_w = 1656
+
+[[device]]
+id = "iso_ac_in_hall_f"
+room = "linen"
+kind = { kind = "isolator", amps = 20 }
+position = [19.5, 11.9]
+height = 2.85
+load_w = 1375
+
+[[device]]
+id = "iso_ac_in_majlis"
+room = "majlis"
+kind = { kind = "isolator", amps = 20 }
+position = [3.85, 2.25]
+height = 3.35
+load_w = 2188
+
+[[device]]
+id = "iso_ac_in_driver_room"
+room = "driver_bath"
+kind = { kind = "isolator", amps = 20 }
+position = [27.8, 10.7]
+height = 2.75
+load_w = 812
+
+[[device]]
+id = "iso_wh_parents_bath"
+room = "parents_bath"
+kind = { kind = "isolator", amps = 20 }
+position = [16.05, 7]
+height = 2.85
+load_w = 1500
+
+[[device]]
+id = "iso_wh_maid_bath"
+room = "maid_bath"
+kind = { kind = "isolator", amps = 20 }
+position = [18.65, 13.6]
+height = 2.85
+load_w = 1500
+
+[[device]]
+id = "iso_wh_bath_2"
+room = "bath_2"
+kind = { kind = "isolator", amps = 20 }
+position = [4.35, 12.6]
+height = 2.85
+load_w = 1500
+
+[[device]]
+id = "iso_wh_bath_3"
+room = "bath_3"
+kind = { kind = "isolator", amps = 20 }
+position = [13.85, 8.4]
+height = 2.85
+load_w = 1500
+
+[[device]]
+id = "iso_wh_bath_4"
+room = "bath_4"
+kind = { kind = "isolator", amps = 20 }
+position = [17.55, 8.4]
+height = 2.85
+load_w = 1500
+
+[[device]]
+id = "iso_wh_master_bath"
+room = "master_bath"
+kind = { kind = "isolator", amps = 20 }
+position = [19.15, 17.8]
+height = 2.85
+load_w = 1500
+
+[[device]]
+id = "iso_wh_majlis_wc"
+room = "majlis_wc"
+kind = { kind = "isolator", amps = 20 }
+position = [8.05, 1.2]
+height = 2.85
+load_w = 1500
+
+[[device]]
+id = "iso_wh_driver_bath"
+room = "driver_bath"
+kind = { kind = "isolator", amps = 20 }
+position = [29.05, 10.2]
+height = 2.75
+load_w = 1500
+
+[[device]]
+id = "iso_wh_kitchen"
+room = "pantry"
+kind = { kind = "isolator", amps = 20 }
+position = [18.75, 15]
+height = 2.95
+load_w = 1500
+
+[[device]]
+id = "iso_pump_transfer"
+room = "pump_room"
+kind = { kind = "isolator", amps = 16 }
+position = [27.2, 17.714]
+height = 1.3
+load_w = 750
+
+[[device]]
+id = "iso_pump_irrigation"
+room = "pump_room"
+kind = { kind = "isolator", amps = 16 }
+position = [27.6, 17.714]
+height = 1.3
+load_w = 370
+
+[[device]]
+id = "iso_fire_panel"
+room = "hall_g"
+kind = { kind = "isolator", amps = 6 }
+position = [13.1, 11.286]
+height = 1.5
+load_w = 50
+
+[[device]]
+id = "intercom_foyer"
+room = "foyer"
+kind = { kind = "other", name = "intercom_indoor_station" }
+position = [13, 11.034]
+height = 1.5
+load_w = 10
+
+[[device]]
+id = "intercom_hall_f"
+room = "hall_f"
+kind = { kind = "other", name = "intercom_indoor_station" }
+position = [7.4, 11.286]
+height = 1.5
+load_w = 10
+
+[[device]]
+id = "wifi_ground"
+room = "hall_g"
+kind = { kind = "other", name = "wifi_access_point" }
+position = [14, 12.8]
+height = 3.7
+load_w = 15
+
+[[device]]
+id = "wifi_first"
+room = "hall_f"
+kind = { kind = "other", name = "wifi_access_point" }
+position = [14, 12.8]
+height = 3.5
+load_w = 15
+
+[[device]]
+id = "em_light_g"
+room = "hall_g"
+kind = { kind = "other", name = "emergency_luminaire_3h" }
+position = [11.1, 14.6]
+height = 3.7
+load_w = 10
+
+[[device]]
+id = "em_light_f"
+room = "hall_f"
+kind = { kind = "other", name = "emergency_luminaire_3h" }
+position = [11.1, 14.6]
+height = 3.5
+load_w = 10
+
+[[device]]
+id = "em_light_roof"
+room = "stair_head"
+kind = { kind = "other", name = "emergency_luminaire_3h" }
+position = [11.1, 14.3]
+height = 2.9
+load_w = 10
+
+[[device]]
+id = "s_intake"
+room = "intake"
+kind = { kind = "socket", amps = 13, gangs = 1 }
+position = [26.5, 0.321]
+height = 0.45
+load_w = 200
+
+[[device]]
+id = "ev_charger"
+room = "intake"
+kind = { kind = "isolator", amps = 32 }
+position = [27, 2.329]
+height = 1
+load_w = 7400
+
+# Final circuits (DoE: lighting 10 A 1.5 mm2; sockets 20 A radial 4 mm2; cooker 32 A 6 mm2;
+
+# water heaters 20 A 4 mm2 via DP switch; AC by unit rating). Fire detectors are on the panel loop.
+
+[[circuit]]
+id = "c_ac_in_majlis"
+board = "db_annex"
+way = 1
+purpose = "air_conditioning"
+protective_device_a = 32
+devices = ["iso_ac_in_majlis"]
+cable = { kind = "cable", cores = 3, csa_mm2 = 6 }
+
+[[circuit]]
+id = "c_wh_majlis_wc"
+board = "db_annex"
+way = 2
+purpose = "water_heating"
+protective_device_a = 20
+devices = ["iso_wh_majlis_wc"]
+cable = { kind = "cable", cores = 3, csa_mm2 = 4 }
+
+[[circuit]]
+id = "c_annex_lighting"
+board = "db_annex"
+way = 3
+purpose = "lighting"
+protective_device_a = 10
+devices = ["l_majlis_1", "l_majlis_2", "sw_majlis", "sw_majlis_wc", "l_majlis_pantry_1", "sw_majlis_pantry", "sw_majlis_pantry_out", "l_majlis_wc_1"]
+cable = { kind = "cable", cores = 3, csa_mm2 = 1.5 }
+
+[[circuit]]
+id = "c_annex_sockets"
+board = "db_annex"
+way = 4
+purpose = "sockets"
+protective_device_a = 20
+devices = ["s_majlis_1", "s_majlis_2", "s_majlis_3", "s_majlis_4", "s_majlis_pantry_1", "s_majlis_pantry_2"]
+cable = { kind = "cable", cores = 3, csa_mm2 = 4 }
+
+[[circuit]]
+id = "c_ac_in_bedroom_2"
+board = "db_first"
+way = 1
+purpose = "air_conditioning"
+protective_device_a = 16
+devices = ["iso_ac_in_bedroom_2"]
+cable = { kind = "cable", cores = 3, csa_mm2 = 2.5 }
+
+[[circuit]]
+id = "c_ac_in_family_lounge"
+board = "db_first"
+way = 2
+purpose = "air_conditioning"
+protective_device_a = 32
+devices = ["iso_ac_in_family_lounge"]
+cable = { kind = "cable", cores = 3, csa_mm2 = 6 }
+
+[[circuit]]
+id = "c_ac_in_bedroom_3"
+board = "db_first"
+way = 3
+purpose = "air_conditioning"
+protective_device_a = 16
+devices = ["iso_ac_in_bedroom_3"]
+cable = { kind = "cable", cores = 3, csa_mm2 = 2.5 }
+
+[[circuit]]
+id = "c_ac_in_bedroom_4"
+board = "db_first"
+way = 4
+purpose = "air_conditioning"
+protective_device_a = 16
+devices = ["iso_ac_in_bedroom_4"]
+cable = { kind = "cable", cores = 3, csa_mm2 = 2.5 }
+
+[[circuit]]
+id = "c_ac_in_hall_f"
+board = "db_first"
+way = 5
+purpose = "air_conditioning"
+protective_device_a = 16
+devices = ["iso_ac_in_hall_f"]
+cable = { kind = "cable", cores = 3, csa_mm2 = 2.5 }
+
+[[circuit]]
+id = "c_ac_in_master"
+board = "db_first"
+way = 6
+purpose = "air_conditioning"
+protective_device_a = 20
+devices = ["iso_ac_in_master"]
+cable = { kind = "cable", cores = 3, csa_mm2 = 4 }
+
+[[circuit]]
+id = "c_first_emergency"
+board = "db_first"
+way = 7
+purpose = "lighting"
+protective_device_a = 6
+devices = ["em_light_f", "em_light_roof"]
+cable = { kind = "cable", cores = 3, csa_mm2 = 1.5 }
+
+[[circuit]]
+id = "c_wh_bath_2"
+board = "db_first"
+way = 8
+purpose = "water_heating"
+protective_device_a = 20
+devices = ["iso_wh_bath_2"]
+cable = { kind = "cable", cores = 3, csa_mm2 = 4 }
+
+[[circuit]]
+id = "c_wh_bath_3"
+board = "db_first"
+way = 9
+purpose = "water_heating"
+protective_device_a = 20
+devices = ["iso_wh_bath_3"]
+cable = { kind = "cable", cores = 3, csa_mm2 = 4 }
+
+[[circuit]]
+id = "c_wh_bath_4"
+board = "db_first"
+way = 10
+purpose = "water_heating"
+protective_device_a = 20
+devices = ["iso_wh_bath_4"]
+cable = { kind = "cable", cores = 3, csa_mm2 = 4 }
+
+[[circuit]]
+id = "c_wh_master_bath"
+board = "db_first"
+way = 11
+purpose = "water_heating"
+protective_device_a = 20
+devices = ["iso_wh_master_bath"]
+cable = { kind = "cable", cores = 3, csa_mm2 = 4 }
+
+[[circuit]]
+id = "c_first_lighting_1"
+board = "db_first"
+way = 12
+purpose = "lighting"
+protective_device_a = 10
+devices = ["l_bath_2_1", "l_bath_3_1", "l_bath_4_1", "l_bedroom_2_1", "l_bedroom_2_2", "l_bedroom_2_3", "l_bedroom_2_4", "sw_bath_2", "sw_bedroom_2", "l_bedroom_3_1"]
+cable = { kind = "cable", cores = 3, csa_mm2 = 1.5 }
+
+[[circuit]]
+id = "c_first_lighting_2"
+board = "db_first"
+way = 13
+purpose = "lighting"
+protective_device_a = 10
+devices = ["l_bedroom_3_2", "l_bedroom_3_3", "l_bedroom_3_4", "sw_bedroom_3", "l_bedroom_4_1", "l_bedroom_4_2", "l_bedroom_4_3", "l_bedroom_4_4", "sw_bedroom_4", "l_dressing_3_1"]
+cable = { kind = "cable", cores = 3, csa_mm2 = 1.5 }
+
+[[circuit]]
+id = "c_first_lighting_3"
+board = "db_first"
+way = 14
+purpose = "lighting"
+protective_device_a = 10
+devices = ["sw_bath_3", "sw_dressing_3", "l_dressing_4_1", "sw_bath_4", "sw_dressing_4", "l_family_lounge_1", "l_family_lounge_2", "l_family_lounge_3", "l_family_lounge_4", "sw_family_lounge"]
+cable = { kind = "cable", cores = 3, csa_mm2 = 1.5 }
+
+[[circuit]]
+id = "c_first_lighting_4"
+board = "db_first"
+way = 15
+purpose = "lighting"
+protective_device_a = 10
+devices = ["l_hall_f_1", "l_hall_f_2", "l_hall_f_3", "l_hall_f_4", "l_linen_1", "sw_linen", "l_master_1", "l_master_2", "l_master_3", "l_master_4"]
+cable = { kind = "cable", cores = 3, csa_mm2 = 1.5 }
+
+[[circuit]]
+id = "c_first_lighting_5"
+board = "db_first"
+way = 16
+purpose = "lighting"
+protective_device_a = 10
+devices = ["sw_master", "sw_master_bath", "l_master_bath_1", "l_master_wardrobe_1", "sw_master_wardrobe", "l_stair_head_1", "l_stair_head_2", "sw_roof_access"]
+cable = { kind = "cable", cores = 3, csa_mm2 = 1.5 }
+
+[[circuit]]
+id = "c_first_sockets_1"
+board = "db_first"
+way = 17
+purpose = "sockets"
+protective_device_a = 20
+devices = ["s_bedroom_2_1", "s_bedroom_2_2", "s_bedroom_2_3", "s_bedroom_3_1", "s_bedroom_3_2", "s_bedroom_3_3", "s_bedroom_4_1", "s_bedroom_4_2"]
+cable = { kind = "cable", cores = 3, csa_mm2 = 4 }
+
+[[circuit]]
+id = "c_first_sockets_2"
+board = "db_first"
+way = 18
+purpose = "sockets"
+protective_device_a = 20
+devices = ["s_bedroom_4_3", "s_dressing_3_1", "s_dressing_4_1", "s_family_lounge_1", "s_family_lounge_2", "s_family_lounge_3", "s_family_lounge_4", "s_hall_f_1"]
+cable = { kind = "cable", cores = 3, csa_mm2 = 4 }
+
+[[circuit]]
+id = "c_first_sockets_3"
+board = "db_first"
+way = 19
+purpose = "sockets"
+protective_device_a = 20
+devices = ["s_linen_1", "s_master_1", "s_master_2", "s_master_3", "s_master_4", "s_master_wardrobe_1"]
+cable = { kind = "cable", cores = 3, csa_mm2 = 4 }
+
+[[circuit]]
+id = "c_ac_in_dining"
+board = "db_ground"
+way = 1
+purpose = "air_conditioning"
+protective_device_a = 20
+devices = ["iso_ac_in_dining"]
+cable = { kind = "cable", cores = 3, csa_mm2 = 4 }
+
+[[circuit]]
+id = "c_ac_in_family_living"
+board = "db_ground"
+way = 2
+purpose = "air_conditioning"
+protective_device_a = 32
+devices = ["iso_ac_in_family_living"]
+cable = { kind = "cable", cores = 3, csa_mm2 = 6 }
+
+[[circuit]]
+id = "c_ac_in_formal_living"
+board = "db_ground"
+way = 3
+purpose = "air_conditioning"
+protective_device_a = 32
+devices = ["iso_ac_in_formal_living"]
+cable = { kind = "cable", cores = 3, csa_mm2 = 6 }
+
+[[circuit]]
+id = "c_ac_in_foyer"
+board = "db_ground"
+way = 4
+purpose = "air_conditioning"
+protective_device_a = 20
+devices = ["iso_ac_in_foyer"]
+cable = { kind = "cable", cores = 3, csa_mm2 = 4 }
+
+[[circuit]]
+id = "c_ac_in_kitchen"
+board = "db_ground"
+way = 5
+purpose = "air_conditioning"
+protective_device_a = 20
+devices = ["iso_ac_in_kitchen"]
+cable = { kind = "cable", cores = 3, csa_mm2 = 4 }
+
+[[circuit]]
+id = "c_ac_in_maid_room"
+board = "db_ground"
+way = 6
+purpose = "air_conditioning"
+protective_device_a = 16
+devices = ["iso_ac_in_maid_room"]
+cable = { kind = "cable", cores = 3, csa_mm2 = 2.5 }
+
+[[circuit]]
+id = "c_ac_in_parents_bedroom"
+board = "db_ground"
+way = 7
+purpose = "air_conditioning"
+protective_device_a = 20
+devices = ["iso_ac_in_parents_bedroom"]
+cable = { kind = "cable", cores = 3, csa_mm2 = 4 }
+
+[[circuit]]
+id = "c_ac_in_hall_g"
+board = "db_ground"
+way = 8
+purpose = "air_conditioning"
+protective_device_a = 20
+devices = ["iso_ac_in_hall_g"]
+cable = { kind = "cable", cores = 3, csa_mm2 = 4 }
+
+[[circuit]]
+id = "c_ccu_cooker"
+board = "db_ground"
+way = 9
+purpose = "cooker"
+protective_device_a = 32
+devices = ["ccu_cooker"]
+cable = { kind = "cable", cores = 3, csa_mm2 = 6 }
+
+[[circuit]]
+id = "c_ground_emergency"
+board = "db_ground"
+way = 10
+purpose = "lighting"
+protective_device_a = 6
+devices = ["em_light_g"]
+cable = { kind = "cable", cores = 3, csa_mm2 = 1.5 }
+
+[[circuit]]
+id = "c_ground_fire_supply"
+board = "db_ground"
+way = 11
+purpose = { other = "fire_alarm_supply" }
+protective_device_a = 6
+devices = ["iso_fire_panel"]
+cable = { kind = "cable", cores = 3, csa_mm2 = 1.5 }
+
+[[circuit]]
+id = "c_wh_maid_bath"
+board = "db_ground"
+way = 12
+purpose = "water_heating"
+protective_device_a = 20
+devices = ["iso_wh_maid_bath"]
+cable = { kind = "cable", cores = 3, csa_mm2 = 4 }
+
+[[circuit]]
+id = "c_wh_kitchen"
+board = "db_ground"
+way = 13
+purpose = "water_heating"
+protective_device_a = 20
+devices = ["iso_wh_kitchen"]
+cable = { kind = "cable", cores = 3, csa_mm2 = 4 }
+
+[[circuit]]
+id = "c_wh_parents_bath"
+board = "db_ground"
+way = 14
+purpose = "water_heating"
+protective_device_a = 20
+devices = ["iso_wh_parents_bath"]
+cable = { kind = "cable", cores = 3, csa_mm2 = 4 }
+
+[[circuit]]
+id = "c_ground_kitchen_1"
+board = "db_ground"
+way = 15
+purpose = "sockets"
+protective_device_a = 32
+devices = ["s_kitchen_1", "s_kitchen_2", "s_kitchen_3", "s_kitchen_4"]
+cable = { kind = "cable", cores = 3, csa_mm2 = 6 }
+
+[[circuit]]
+id = "c_ground_kitchen_2"
+board = "db_ground"
+way = 16
+purpose = "sockets"
+protective_device_a = 32
+devices = ["s_kitchen_5", "s_kitchen_fridge"]
+cable = { kind = "cable", cores = 3, csa_mm2 = 6 }
+
+[[circuit]]
+id = "c_ground_laundry"
+board = "db_ground"
+way = 17
+purpose = "sockets"
+protective_device_a = 20
+devices = ["s_laundry_washer"]
+cable = { kind = "cable", cores = 3, csa_mm2 = 4 }
+
+[[circuit]]
+id = "c_ground_lighting_1"
+board = "db_ground"
+way = 18
+purpose = "lighting"
+protective_device_a = 10
+devices = ["l_dining_1", "l_dining_2", "l_dining_3", "l_dining_4", "sw_dining", "l_family_living_1", "l_family_living_2", "l_family_living_3", "l_family_living_4", "sw_family_living"]
+cable = { kind = "cable", cores = 3, csa_mm2 = 1.5 }
+
+[[circuit]]
+id = "c_ground_lighting_2"
+board = "db_ground"
+way = 19
+purpose = "lighting"
+protective_device_a = 10
+devices = ["l_formal_living_1", "l_formal_living_2", "l_formal_living_3", "l_formal_living_4", "sw_formal_living", "sw_powder", "l_foyer_1", "l_foyer_2", "l_foyer_3", "l_foyer_4"]
+cable = { kind = "cable", cores = 3, csa_mm2 = 1.5 }
+
+[[circuit]]
+id = "c_ground_lighting_3"
+board = "db_ground"
+way = 20
+purpose = "lighting"
+protective_device_a = 10
+devices = ["sw_main_entrance", "l_hall_g_1", "l_hall_g_2", "l_hall_g_3", "sw_foyer_hall", "l_kitchen_1", "l_kitchen_2", "sw_kitchen", "sw_laundry", "l_laundry_1"]
+cable = { kind = "cable", cores = 3, csa_mm2 = 1.5 }
+
+[[circuit]]
+id = "c_ground_lighting_4"
+board = "db_ground"
+way = 21
+purpose = "lighting"
+protective_device_a = 10
+devices = ["l_lift_1", "sw_lift", "l_maid_bath_1", "l_maid_room_1", "sw_maid_bath", "sw_maid_room", "l_pantry_1", "sw_pantry", "l_parents_bath_1", "l_parents_bedroom_1"]
+cable = { kind = "cable", cores = 3, csa_mm2 = 1.5 }
+
+[[circuit]]
+id = "c_ground_lighting_5"
+board = "db_ground"
+way = 22
+purpose = "lighting"
+protective_device_a = 10
+devices = ["l_parents_bedroom_2", "l_parents_bedroom_3", "l_parents_bedroom_4", "sw_parents_bedroom", "l_parents_lobby_1", "sw_parents_bath", "sw_parents_lobby", "l_powder_1", "l_store_g_1", "sw_store_g"]
+cable = { kind = "cable", cores = 3, csa_mm2 = 1.5 }
+
+[[circuit]]
+id = "c_ground_sockets_1"
+board = "db_ground"
+way = 23
+purpose = "sockets"
+protective_device_a = 20
+devices = ["s_dining_1", "s_dining_2", "s_dining_3", "s_dining_4", "s_family_living_1", "s_family_living_2", "s_family_living_3", "s_family_living_4"]
+cable = { kind = "cable", cores = 3, csa_mm2 = 4 }
+
+[[circuit]]
+id = "c_ground_sockets_2"
+board = "db_ground"
+way = 24
+purpose = "sockets"
+protective_device_a = 20
+devices = ["s_formal_living_1", "s_formal_living_2", "s_formal_living_3", "s_formal_living_4", "s_foyer_1", "s_hall_g_1", "s_laundry_1", "s_laundry_2"]
+cable = { kind = "cable", cores = 3, csa_mm2 = 4 }
+
+[[circuit]]
+id = "c_ground_sockets_3"
+board = "db_ground"
+way = 25
+purpose = "sockets"
+protective_device_a = 20
+devices = ["s_maid_room_1", "s_maid_room_2", "s_pantry_1", "s_pantry_2", "s_parents_bedroom_1", "s_parents_bedroom_2", "s_parents_bedroom_3", "s_parents_lobby_1"]
+cable = { kind = "cable", cores = 3, csa_mm2 = 4 }
+
+[[circuit]]
+id = "c_ground_sockets_4"
+board = "db_ground"
+way = 26
+purpose = "sockets"
+protective_device_a = 20
+devices = ["s_store_g_1"]
+cable = { kind = "cable", cores = 3, csa_mm2 = 4 }
+
+[[circuit]]
+id = "c_ac_in_driver_room"
+board = "db_service"
+way = 1
+purpose = "air_conditioning"
+protective_device_a = 16
+devices = ["iso_ac_in_driver_room"]
+cable = { kind = "cable", cores = 3, csa_mm2 = 2.5 }
+
+[[circuit]]
+id = "c_wh_driver_bath"
+board = "db_service"
+way = 2
+purpose = "water_heating"
+protective_device_a = 20
+devices = ["iso_wh_driver_bath"]
+cable = { kind = "cable", cores = 3, csa_mm2 = 4 }
+
+[[circuit]]
+id = "c_service_lighting"
+board = "db_service"
+way = 3
+purpose = "lighting"
+protective_device_a = 10
+devices = ["l_driver_bath_1", "l_driver_room_1", "sw_driver_bath", "sw_driver_room", "l_pump_room_1", "sw_pump_room", "l_service_store_1", "sw_service_store"]
+cable = { kind = "cable", cores = 3, csa_mm2 = 1.5 }
+
+[[circuit]]
+id = "c_service_pumps"
+board = "db_service"
+way = 4
+purpose = "fixed_appliance"
+protective_device_a = 16
+devices = ["iso_pump_irrigation", "iso_pump_transfer"]
+cable = { kind = "cable", cores = 3, csa_mm2 = 2.5 }
+
+[[circuit]]
+id = "c_service_sockets"
+board = "db_service"
+way = 5
+purpose = "sockets"
+protective_device_a = 20
+devices = ["s_driver_room_1", "s_driver_room_2", "s_pump_room_1", "s_service_store_1"]
+cable = { kind = "cable", cores = 3, csa_mm2 = 4 }
+
+[[circuit]]
+id = "c_ev_charger"
+board = "mdb"
+way = 1
+purpose = { other = "ev_charging" }
+protective_device_a = 32
+devices = ["ev_charger"]
+cable = { kind = "cable", cores = 3, csa_mm2 = 6 }
+
+[[circuit]]
+id = "c_mdb_lighting"
+board = "mdb"
+way = 2
+purpose = "lighting"
+protective_device_a = 10
+devices = ["l_intake_1", "sw_intake", "l_waste_1", "sw_waste"]
+cable = { kind = "cable", cores = 3, csa_mm2 = 1.5 }
+
+[[circuit]]
+id = "c_mdb_sockets"
+board = "mdb"
+way = 3
+purpose = "sockets"
+protective_device_a = 20
+devices = ["s_intake", "s_intake_1", "s_waste_1"]
+cable = { kind = "cable", cores = 3, csa_mm2 = 4 }
+
+# Networks (routing deferred to the services router).
+
+[[system]]
+id = "cold_water"
+kind = "cold_water"
+name = "Cold water from the roof tanks"
+source = "tank_roof_1"
+route = "auto"
+
+[[system]]
+id = "hot_water"
+kind = "hot_water"
+name = "Hot water"
+source = "solar_heater_1"
+route = "auto"
+
+[[system]]
+id = "drainage"
+kind = "drainage"
+name = "Soil and waste to the sewer connection"
+source = "mh_sewer"
+route = "auto"
+
+[[system]]
+id = "power"
+kind = "power"
+name = "LV distribution from the main board"
+source = "mdb"
+route = "auto"
+
+[[system]]
+id = "fire_alarm"
+kind = "fire_alarm"
+name = "Fire detection loop (Hassantuk)"
+source = "fire_alarm_panel"
+route = "auto"
