@@ -62,57 +62,6 @@ pub fn plan(
     for host in &cut {
         draw_openings(&mut view, &model, host, cut_height, mm);
     }
-    for room in rooms {
-        let at = anchor(&room.boundary);
-        let label = format!(
-            "{:.2} m² / CH {:.2} m",
-            room.gross_area(),
-            model.ceiling(room, at)
-        );
-        view.push(
-            "A-AREA-IDEN",
-            text(
-                add(at, [0.0, 1.7 * mm]),
-                2.8 * mm,
-                Align::Centre,
-                &room.name,
-            ),
-        );
-        view.push(
-            "A-AREA-IDEN",
-            text(add(at, [0.0, -1.3 * mm]), 2.0 * mm, Align::Centre, label),
-        );
-        let poly = polygon(&room.boundary);
-        let [a, b] = bounds(room.boundary.iter().copied());
-        for axis in 0..2 {
-            let mut d = [0.0, 0.0];
-            d[axis] = 1.0;
-            let cross_axis = 1 - axis;
-            let mut base = at;
-            base[cross_axis] = (b[cross_axis] - a[cross_axis]) * 0.18 + a[cross_axis];
-            let axis_cut = slice(&poly, base, d);
-            let fallback;
-            let candidates = if axis_cut.is_empty() {
-                base = at;
-                fallback = slice(&poly, base, d);
-                &fallback
-            } else {
-                &axis_cut
-            };
-            if let Some([a, b]) = candidates
-                .iter()
-                .max_by(|a, b| (a[1] - a[0]).total_cmp(&(b[1] - b[0])))
-            {
-                dimension(
-                    &mut view,
-                    add(base, mul(d, *a)),
-                    add(base, mul(d, *b)),
-                    0.8 * mm,
-                    mm,
-                );
-            }
-        }
-    }
     for stair in sorted(&building.stairs, |s| &s.id) {
         if stair.from_level == level || stair.to_level == level {
             let rise = stair.riser_height(&building.levels).unwrap_or_default();
@@ -127,6 +76,7 @@ pub fn plan(
         }
     }
     draw_services(&mut view, &model, level);
+    room_tags(&mut view, &model, &rooms, level, mm);
     external_dimensions(&mut view, &hosts, mul(add(lo, hi), 0.5), mm);
     plan_key(&mut view, lo, hi, mm);
     Ok(view)
@@ -742,4 +692,226 @@ fn device_symbol(kind: &DeviceKind) -> (&'static str, &'static str, Vec<Shape>) 
             vec![box_shape(0.09, 0.09), circle([0.0, 0.0], 0.03)],
         ),
     }
+}
+
+type Rect = [Point; 2];
+
+fn overlaps(a: Rect, b: Rect, margin: f64) -> bool {
+    a[0][0] < b[1][0] + margin
+        && b[0][0] < a[1][0] + margin
+        && a[0][1] < b[1][1] + margin
+        && b[0][1] < a[1][1] + margin
+}
+
+fn grow([lo, hi]: Rect, by: f64) -> Rect {
+    [sub(lo, [by; 2]), add(hi, [by; 2])]
+}
+
+fn text_rect(t: &Text) -> Rect {
+    let w = crate::font::width(&t.value, t.height);
+    let [lo, hi] = match t.align {
+        Align::Left => [[0.0, -0.3 * t.height], [w, 1.1 * t.height]],
+        Align::Centre => [[-w / 2.0, -0.3 * t.height], [w / 2.0, 1.1 * t.height]],
+    };
+    let corners =
+        [lo, [hi[0], lo[1]], hi, [lo[0], hi[1]]].map(|c| add(t.at, rotate(c, t.rotation_deg)));
+    bounds(corners)
+}
+
+/// Rectangles already occupied by drawn geometry that room tags must keep clear of.
+fn obstacles(view: &View) -> Vec<Rect> {
+    let mut out = Vec::new();
+    for entity in &view.entities {
+        if matches!(
+            entity.layer.as_str(),
+            "A-WALL" | "A-WALL-FNSH" | "A-WALL-HATCH" | "A-ANNO-DIMS" | "A-AREA-IDEN"
+        ) {
+            continue;
+        }
+        match &entity.shape {
+            Shape::Polyline { points, .. } => out.push(bounds(points.iter().copied())),
+            Shape::Arc {
+                centre,
+                radius,
+                start_deg,
+                sweep_deg,
+            } => {
+                let at = |f: f64| add(*centre, mul(unit(start_deg + sweep_deg * f), *radius));
+                out.push(bounds([*centre, at(0.0), at(0.5), at(1.0)]));
+            }
+            Shape::Circle { centre, radius } => out.push(grow([*centre; 2], *radius)),
+            Shape::Text(t) => out.push(text_rect(t)),
+            Shape::Insert { block, at, .. } => {
+                let reach = view
+                    .blocks
+                    .get(block)
+                    .map_or(0.5, |b| block_reach(&b.shapes));
+                out.push(grow([*at; 2], reach));
+            }
+            _ => {}
+        }
+    }
+    out
+}
+
+fn block_reach(shapes: &[Shape]) -> f64 {
+    shapes
+        .iter()
+        .map(|s| match s {
+            Shape::Polyline { points, .. } => {
+                points.iter().map(|p| p[0].hypot(p[1])).fold(0.0, f64::max)
+            }
+            Shape::Circle { centre, radius } => centre[0].hypot(centre[1]) + radius,
+            _ => 0.0,
+        })
+        .fold(0.0, f64::max)
+}
+
+struct TagLayout {
+    /// Lines from top to bottom: text height in mm and content.
+    lines: Vec<(f64, String)>,
+}
+
+fn tag_layouts(room: &vastu_bim::Room, ceiling: f64) -> [TagLayout; 3] {
+    let area = format!("{:.2} m²", room.gross_area());
+    let ch = format!("CH {ceiling:.2} m");
+    [
+        TagLayout {
+            lines: vec![(2.8, room.name.clone()), (2.0, format!("{area} / {ch}"))],
+        },
+        TagLayout {
+            lines: vec![
+                (2.2, room.name.clone()),
+                (1.8, area.clone()),
+                (1.8, ch.clone()),
+            ],
+        },
+        TagLayout {
+            lines: vec![(1.5, room.name.clone()), (1.3, area), (1.3, ch)],
+        },
+    ]
+}
+
+impl TagLayout {
+    /// Baselines relative to the tag centre plus the bounding rectangle, in model metres.
+    fn place(&self, centre: Point, mm: f64) -> (Vec<Text>, Rect) {
+        let pitch = |h: f64| 1.5 * h;
+        let total: f64 = self.lines.iter().map(|(h, _)| pitch(*h)).sum();
+        let mut y = centre[1] + total * mm / 2.0;
+        let mut texts = Vec::new();
+        for (h, value) in &self.lines {
+            y -= pitch(*h) * mm;
+            texts.push(Text {
+                at: [centre[0], y + 0.25 * h * mm],
+                height: h * mm,
+                rotation_deg: 0.0,
+                align: Align::Centre,
+                value: value.clone(),
+            });
+        }
+        let rects: Vec<Rect> = texts.iter().map(text_rect).collect();
+        let lo = rects.iter().fold([f64::INFINITY; 2], |a, r| {
+            [a[0].min(r[0][0]), a[1].min(r[0][1])]
+        });
+        let hi = rects.iter().fold([f64::NEG_INFINITY; 2], |a, r| {
+            [a[0].max(r[1][0]), a[1].max(r[1][1])]
+        });
+        (texts, [lo, hi])
+    }
+}
+
+/// Place each room's tag and internal dimensions without collisions. Candidate order is
+/// fixed: dimension sets from richest to none, text layouts from largest to smallest, and
+/// positions by distance from the room's interior point, so output is deterministic.
+fn room_tags(view: &mut View, model: &Model<'_>, rooms: &[&vastu_bim::Room], level: &str, mm: f64) {
+    use geo::Contains;
+    let _ = level;
+    let mut blocked = obstacles(view);
+    let tag_margin = 0.5 * mm;
+    for room in rooms {
+        let at = anchor(&room.boundary);
+        let poly = polygon(&room.boundary);
+        let [a, b] = bounds(room.boundary.iter().copied());
+        let mut dims: Vec<[Point; 2]> = Vec::new();
+        for axis in 0..2 {
+            let mut d = [0.0, 0.0];
+            d[axis] = 1.0;
+            let cross_axis = 1 - axis;
+            let mut base = at;
+            base[cross_axis] = (b[cross_axis] - a[cross_axis]) * 0.18 + a[cross_axis];
+            let mut cut = slice(&poly, base, d);
+            if cut.is_empty() {
+                base = at;
+                cut = slice(&poly, base, d);
+            }
+            if let Some([s, e]) = cut
+                .iter()
+                .max_by(|p, q| (p[1] - p[0]).total_cmp(&(q[1] - q[0])))
+            {
+                dims.push([add(base, mul(d, *s)), add(base, mul(d, *e))]);
+            }
+        }
+        let longest = dims
+            .iter()
+            .copied()
+            .max_by(|p, q| distance(p[0], p[1]).total_cmp(&distance(q[0], q[1])));
+        let dim_sets: [Vec<[Point; 2]>; 3] =
+            [dims.clone(), longest.into_iter().collect(), Vec::new()];
+        let dim_rect = |[from, to]: [Point; 2]| grow(bounds([from, to]), 3.0 * mm);
+        let layouts = tag_layouts(room, model.ceiling(room, at));
+        let inner = [add(a, [0.15; 2]), sub(b, [0.15; 2])];
+        let mut positions: Vec<Point> = vec![at];
+        for iy in 0..=8 {
+            for ix in 0..=8 {
+                positions.push([
+                    inner[0][0] + (inner[1][0] - inner[0][0]) * f64::from(ix) / 8.0,
+                    inner[0][1] + (inner[1][1] - inner[0][1]) * f64::from(iy) / 8.0,
+                ]);
+            }
+        }
+        positions[1..].sort_by(|p, q| distance(*p, at).total_cmp(&distance(*q, at)));
+        let mut chosen = None;
+        'search: for (set_index, set) in dim_sets.iter().enumerate() {
+            let dim_rects: Vec<Rect> = set.iter().map(|d| dim_rect(*d)).collect();
+            for (layout_index, layout) in layouts.iter().enumerate() {
+                if set_index < 2 && layout_index == 2 {
+                    continue;
+                }
+                for &p in &positions {
+                    let (texts, rect) = layout.place(p, mm);
+                    let outline =
+                        Polygon::new(geo::LineString::from(rect_points(grow(rect, 0.04))), vec![]);
+                    if poly.contains(&outline)
+                        && !blocked.iter().any(|o| overlaps(rect, *o, tag_margin))
+                        && !dim_rects.iter().any(|o| overlaps(rect, *o, tag_margin))
+                    {
+                        chosen = Some((set.clone(), texts, rect));
+                        break 'search;
+                    }
+                }
+            }
+        }
+        let (set, texts, rect) = chosen.unwrap_or_else(|| {
+            let (texts, rect) = layouts[2].place(at, mm);
+            (Vec::new(), texts, rect)
+        });
+        for [from, to] in set {
+            dimension(view, from, to, 0.8 * mm, mm);
+            blocked.push(dim_rect([from, to]));
+        }
+        for t in texts {
+            view.push("A-AREA-IDEN", Shape::Text(t));
+        }
+        blocked.push(rect);
+    }
+}
+
+fn rect_points([lo, hi]: Rect) -> Vec<(f64, f64)> {
+    vec![
+        (lo[0], lo[1]),
+        (hi[0], lo[1]),
+        (hi[0], hi[1]),
+        (lo[0], hi[1]),
+        (lo[0], lo[1]),
+    ]
 }

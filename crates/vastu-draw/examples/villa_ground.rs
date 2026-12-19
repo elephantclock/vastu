@@ -13,11 +13,32 @@ fn villa() -> Building {
     let mut b = Building {
         id: "villa_ground".into(),
         name: "Courtyard villa".into(),
-        levels: vec![Level {
-            id: "ground".into(),
-            name: "Ground floor".into(),
-            elevation: 0.0,
-            height: 3.6,
+        levels: vec![
+            Level {
+                id: "ground".into(),
+                name: "Ground floor".into(),
+                elevation: 0.0,
+                height: 3.6,
+            },
+            Level {
+                id: "first".into(),
+                name: "First floor".into(),
+                elevation: 3.6,
+                height: 3.6,
+            },
+        ],
+        stairs: vec![Stair {
+            id: "main_stair".into(),
+            from_level: "ground".into(),
+            to_level: "first".into(),
+            kind: StairKind::DogLeg,
+            origin: [12.9, 4.9],
+            direction_deg: 90.0,
+            width: 1.0,
+            risers: 18,
+            going: 0.27,
+            landing_depth: 1.0,
+            material: "Concrete".into(),
         }],
         ..Building::default()
     };
