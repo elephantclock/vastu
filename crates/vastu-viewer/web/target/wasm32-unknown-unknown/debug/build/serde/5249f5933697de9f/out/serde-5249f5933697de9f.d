@@ -1,0 +1,12 @@
+/Users/nishad/ECT/4D/vastu-swarm/wt/w17-viewer-polish/crates/vastu-viewer/web/target/wasm32-unknown-unknown/debug/build/serde/5249f5933697de9f/out/serde-5249f5933697de9f.d: /Users/nishad/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.230/src/lib.rs /Users/nishad/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.230/src/integer128.rs /Users/nishad/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.230/src/private/mod.rs /Users/nishad/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.230/src/private/de.rs /Users/nishad/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.230/src/private/ser.rs /Users/nishad/ECT/4D/vastu-swarm/wt/w17-viewer-polish/crates/vastu-viewer/web/target/wasm32-unknown-unknown/debug/build/serde/6bee4ad23bf24eed/out/private.rs
+
+/Users/nishad/ECT/4D/vastu-swarm/wt/w17-viewer-polish/crates/vastu-viewer/web/target/wasm32-unknown-unknown/debug/build/serde/5249f5933697de9f/out/libserde-5249f5933697de9f.rmeta: /Users/nishad/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.230/src/lib.rs /Users/nishad/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.230/src/integer128.rs /Users/nishad/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.230/src/private/mod.rs /Users/nishad/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.230/src/private/de.rs /Users/nishad/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.230/src/private/ser.rs /Users/nishad/ECT/4D/vastu-swarm/wt/w17-viewer-polish/crates/vastu-viewer/web/target/wasm32-unknown-unknown/debug/build/serde/6bee4ad23bf24eed/out/private.rs
+
+/Users/nishad/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.230/src/lib.rs:
+/Users/nishad/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.230/src/integer128.rs:
+/Users/nishad/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.230/src/private/mod.rs:
+/Users/nishad/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.230/src/private/de.rs:
+/Users/nishad/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.230/src/private/ser.rs:
+/Users/nishad/ECT/4D/vastu-swarm/wt/w17-viewer-polish/crates/vastu-viewer/web/target/wasm32-unknown-unknown/debug/build/serde/6bee4ad23bf24eed/out/private.rs:
+
+# env-dep:OUT_DIR=/Users/nishad/ECT/4D/vastu-swarm/wt/w17-viewer-polish/crates/vastu-viewer/web/target/wasm32-unknown-unknown/debug/build/serde/6bee4ad23bf24eed/out

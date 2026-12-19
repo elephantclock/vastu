@@ -1,0 +1,1 @@
+{"rustc":13383937098559836816,"features":"","declared_features":"","target":0,"profile":0,"path":0,"deps":[[11050506297539643678,"build_script_build",false,13344119446362238119]],"local":[{"RerunIfChanged":{"output":"wasm32-unknown-unknown/debug/build/crossbeam-utils/afc26e4f95227261/run/stdout","paths":["no_atomic.rs"]}}],"rustflags":[],"config":0,"compile_kind":0}

@@ -15,7 +15,7 @@ pub(super) fn blended(key: &str, material: &Material) -> bool {
 
 mod visuals;
 
-pub use visuals::{Horizon, SHADOW_SIZE, ShadowFocus, material_uniform};
+pub use visuals::{Horizon, InteriorProbe, SHADOW_SIZE, ShadowFocus, material_uniform};
 
 type Matrix = [[f32; 4]; 4];
 
