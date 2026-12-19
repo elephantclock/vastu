@@ -336,4 +336,51 @@ mod drawings {
         assert_eq!(doc["diagnostics"][0]["code"], "E-BOQ-001");
         fs::remove_dir_all(base).unwrap();
     }
+
+    #[test]
+    fn export_ifc_writes_deterministic_ifc4_and_errors_without_building() {
+        let base = std::env::temp_dir().join(format!("vastu-cli-ifc-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&base);
+        let world = villa().join("world.toml");
+        let mut texts = Vec::new();
+        for run in ["a", "b"] {
+            let out = base.join(run).join("villa.ifc");
+            let (status, doc) = vastu(&[
+                "export",
+                "--json",
+                "--format",
+                "ifc",
+                "--world",
+                world.to_str().unwrap(),
+                "--out",
+                out.to_str().unwrap(),
+            ]);
+            assert_eq!(status, 0, "{doc}");
+            assert_eq!(doc["schema"], "IFC4");
+            let text = fs::read_to_string(&out).unwrap();
+            assert!(text.starts_with("ISO-10303-21;"));
+            assert!(text.contains("IFCBUILDINGSTOREY"));
+            texts.push(text);
+        }
+        assert_eq!(texts[0], texts[1]);
+        let dir = base.join("garden");
+        fs::create_dir_all(&dir).unwrap();
+        let w = dir.join("world.toml");
+        fs::write(
+            &w,
+            "world.name='garden'\n[[structure]]\nid='base'\nkind='box'\nsize=[3,4,5]",
+        )
+        .unwrap();
+        let (status, doc) = vastu(&[
+            "export",
+            "--json",
+            "--format",
+            "ifc",
+            "--world",
+            w.to_str().unwrap(),
+        ]);
+        assert_ne!(status, 0, "{doc}");
+        assert_eq!(doc["diagnostics"][0]["code"], "E-IFC-001");
+        fs::remove_dir_all(base).unwrap();
+    }
 }

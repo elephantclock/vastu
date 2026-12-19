@@ -90,10 +90,10 @@ enum Command {
         #[arg(long)]
         profile: bool,
     },
-    /// Build from cache and export the scene as a self-contained GLB.
+    /// Build from cache and export the scene as a self-contained GLB, or the building as IFC4.
     #[command(
         alias = "pack",
-        after_help = "Example: vastu export --format glb --out world.glb"
+        after_help = "Example: vastu export --format glb --out world.glb\nExample: vastu export --format ifc --out villa.ifc"
     )]
     Export {
         #[arg(long, default_value = "world.toml")]
@@ -308,15 +308,21 @@ fn run(command: Command) -> Report {
             }
             compile(&world, opts, profile, None)
         }
-        Command::Export { world, format, out } => {
-            if format != "glb" {
-                return usage(
-                    "export",
-                    format!("unsupported format '{format}', choose glb"),
-                );
+        Command::Export { world, format, out } => match format.as_str() {
+            "glb" => compile(&world, BuildOptions::default(), false, Some(out)),
+            "ifc" => {
+                let out = if out == Path::new(".vastu/out/world.glb") {
+                    PathBuf::from(".vastu/out/world.ifc")
+                } else {
+                    out
+                };
+                export_ifc(&world, &out)
             }
-            compile(&world, BuildOptions::default(), false, Some(out))
-        }
+            _ => usage(
+                "export",
+                format!("unsupported format '{format}', choose glb or ifc"),
+            ),
+        },
     }
 }
 
@@ -428,6 +434,70 @@ fn compile(world: &str, opts: BuildOptions, profile: bool, export: Option<PathBu
         }
     }
     Report::new(command, payload, report.diagnostics)
+}
+
+/// Write the world's building as IFC4 (STEP). Scenery-only worlds have nothing to export.
+fn export_ifc(world: &str, out: &Path) -> Report {
+    let model = match read_model(world) {
+        Ok(model) => model,
+        Err(ds) => return Report::new("export", json!({}), ds),
+    };
+    let root = Path::new(world).parent().unwrap_or(Path::new("."));
+    let output = build(plan(&model, root), BuildOptions::default());
+    if !output.report.ok {
+        return Report::new(
+            "export",
+            json!({"world":model.world.name,"stage":"build"}),
+            output.report.diagnostics,
+        );
+    }
+    let Some(building) = output.building else {
+        return Report::new(
+            "export",
+            json!({"world":model.world.name}),
+            vec![problem(
+                "E-IFC-001",
+                world,
+                None,
+                "the world has no building tables, so there is nothing to write as IFC",
+                "Add [[level]], [[wall]] and related building tables, or export --format glb.",
+            )],
+        );
+    };
+    let destination = root.join(out);
+    let options = vastu_ifc::IfcOptions {
+        file_name: destination
+            .file_name()
+            .map(|n| n.to_string_lossy().into_owned())
+            .unwrap_or_else(|| "world.ifc".into()),
+        ..Default::default()
+    };
+    let text = match vastu_ifc::write_ifc(&building, &options) {
+        Ok(text) => text,
+        Err(e) => {
+            let d = e.code().diagnostic(world, "", None, e.to_string());
+            return Report::new("export", json!({"world":model.world.name}), vec![d]);
+        }
+    };
+    let written = destination
+        .parent()
+        .map_or(Ok(()), fs::create_dir_all)
+        .and_then(|()| fs::write(&destination, text.as_bytes()));
+    if let Err(e) = written {
+        let d = vastu_core::IFC_WRITE.diagnostic(
+            &destination.to_string_lossy(),
+            "",
+            None,
+            format!("cannot write IFC: {e}"),
+        );
+        return Report::new("export", json!({"world":model.world.name}), vec![d]);
+    }
+    Report::new(
+        "export",
+        json!({"world":model.world.name,"format":"ifc","schema":"IFC4","path":destination,"bytes":text.len(),
+            "note":"Not for construction: requires review and stamp by a licensed engineer."}),
+        vec![],
+    )
 }
 
 fn export_glb(glb: &Path, destination: &Path) -> std::io::Result<u64> {

@@ -1695,6 +1695,7 @@ dependencies = [
  "vastu-build",
  "vastu-core",
  "vastu-draw",
+ "vastu-ifc",
  "vastu-material",
  "vastu-mesh",
  "vastu-render",
