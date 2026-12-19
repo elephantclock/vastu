@@ -1,0 +1,15 @@
+[package]
+name = "vastu-boq"
+description = "Bill of quantities (CSV and minimal XLSX) from the Vastu building model"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+vastu-bim = { path = "../vastu-bim" }
+
+[dev-dependencies]
+vastu-build = { path = "../vastu-build" }
+vastu-schema = { path = "../vastu-schema" }
