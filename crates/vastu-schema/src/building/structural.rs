@@ -105,6 +105,11 @@ fn suggest<'a>(
     e
 }
 
+/// Zero or more, and finite (rejects NaN).
+fn nonneg(v: f64) -> bool {
+    v.is_finite() && v >= 0.
+}
+
 fn positive(
     table: &'static str,
     id: &str,
@@ -157,7 +162,7 @@ impl SceneModel {
                 "allowable_bearing_kpa",
                 soil.allowable_bearing_kpa,
             )?;
-            if !(soil.groundwater_depth >= 0.) {
+            if !nonneg(soil.groundwater_depth) {
                 return Err(invalid(
                     "site",
                     "site",
@@ -307,7 +312,7 @@ impl SceneModel {
             }
         }
         if let Some(v) = settings.superimposed_dead {
-            if !(v >= 0.) {
+            if !nonneg(v) {
                 return Err(invalid(
                     "structural",
                     "structural",
@@ -320,7 +325,7 @@ impl SceneModel {
                 bim::DesignValue::new(v, "world.toml", bim::ValueStatus::Assumed);
         }
         for l in settings.live {
-            if !(l.kn_m2 >= 0.) {
+            if !nonneg(l.kn_m2) {
                 return Err(invalid(
                     "structural",
                     "structural",

@@ -155,11 +155,10 @@ fn samples(w: &frame::Seg, extra: Dl) -> Vec<(P2, Dl)> {
         .collect()
 }
 
-fn nearest_point<'a, T>(items: &'a [T], p: P2, at: impl Fn(&T) -> f64) -> Option<&'a T> {
+fn nearest_point<T>(items: &[T], at: impl Fn(&T) -> f64) -> Option<&T> {
     let mut best: Option<(&T, f64)> = None;
     for it in items {
         let d = at(it);
-        let _ = p;
         if best.is_none_or(|(_, bd)| d < bd - 1e-12) {
             best = Some((it, d));
         }
@@ -239,9 +238,9 @@ pub fn take_down(b: &Building, storeys: &[Storey], loads: &Loads, st: &bim::Stru
             continue;
         }
         for (p, load) in &points {
-            let c = nearest_point(&cols, *p, |c| geom::dist(c.at, *p)).expect("columns");
+            let c = nearest_point(&cols, |c| geom::dist(c.at, *p)).expect("columns");
             dem.own.entry(c.id.clone()).or_default().add(*load);
-            if let Some(m) = nearest_point(&beams, *p, |m| geom::seg_dist(*p, m.start, m.end)) {
+            if let Some(m) = nearest_point(&beams, |m| geom::seg_dist(*p, m.start, m.end)) {
                 dem.beam.entry(m.id.clone()).or_default().add(*load);
             }
         }
@@ -301,7 +300,7 @@ pub fn take_down(b: &Building, storeys: &[Storey], loads: &Loads, st: &bim::Stru
             points.extend(samples(w, Dl::default()));
         }
         for (p, load) in &points {
-            if let Some(m) = nearest_point(&ground, *p, |m| geom::seg_dist(*p, m.start, m.end)) {
+            if let Some(m) = nearest_point(&ground, |m| geom::seg_dist(*p, m.start, m.end)) {
                 dem.beam.entry(m.id.clone()).or_default().add(*load);
             }
         }
@@ -324,7 +323,7 @@ pub fn take_down(b: &Building, storeys: &[Storey], loads: &Loads, st: &bim::Stru
             points.extend(own);
         }
         for (p, load) in points {
-            if let Some(c) = nearest_point(&base, p, |c| geom::dist(c.at, p)) {
+            if let Some(c) = nearest_point(&base, |c| geom::dist(c.at, p)) {
                 dem.base.entry(c.id.clone()).or_default().add(load);
             }
         }
