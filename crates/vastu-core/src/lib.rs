@@ -246,6 +246,8 @@ codes! {
     RULE_DUPLICATE: "E-RULE-006", "Duplicate rule id", "Two checks in one pack share an id.", "Two [[checks]] with id = 'stair.riser'", "Give each check a unique id.";
     RULE_TYPE: "E-RULE-007", "Rule unit mismatch", "A check mixes values with different units or is not a true/false expression.", "width >= 2.4m2", "Compare lengths with lengths and areas with areas; end the check with a comparison.";
     RULE_ID: "E-RULE-008", "Invalid rule id", "Pack, value and check ids use lowercase letters, digits and underscores, with dots between segments.", "id = 'Stair Riser'", "Use ids such as stair.riser_max.";
+    IFC_INVALID: "E-IFC-001", "Invalid IFC export input", "A building element cannot be written as IFC because a reference is missing, an id repeats or a dimension is not positive and finite.", "door wall = 'missing'", "Correct the element named in the message, then export again.";
+    IFC_WRITE: "E-IFC-002", "IFC write failed", "The IFC file could not be written to its destination.", "target/ifc-smoke/villa.ifc cannot be created", "Choose a writable path with enough free space.";
     ARGS: "E-ARGS", "Invalid example arguments", "An example program received an invalid argument list.", "vastu-arch example with one path", "Supply the required input and distinct output paths.";
     IO_GENERIC: "E-IO", "Example I/O error", "An example could not read or write a requested file.", "output.obj cannot be written", "Choose a writable path and check permissions.";
     ASSERTION: "E-ASSERT-001", "Assertion failed", "A requested geometric assertion is outside its tolerance.", "top(dome) == 64", "Inspect the measured value and adjust the scene or assertion tolerance.";

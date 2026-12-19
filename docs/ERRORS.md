@@ -274,6 +274,20 @@
 - Fix: Check the driver and adapter limits or use a smaller preview.
 - Example: `preview exceeds adapter limits`
 
+## E-IFC
+
+### E-IFC-001 — Invalid IFC export input
+
+- Cause: A building element cannot be written as IFC because a reference is missing, an id repeats or a dimension is not positive and finite.
+- Fix: Correct the element named in the message, then export again.
+- Example: `door wall = 'missing'`
+
+### E-IFC-002 — IFC write failed
+
+- Cause: The IFC file could not be written to its destination.
+- Fix: Choose a writable path with enough free space.
+- Example: `target/ifc-smoke/villa.ifc cannot be created`
+
 ## E-IMAGE
 
 ### E-IMAGE-001 — Image mismatch

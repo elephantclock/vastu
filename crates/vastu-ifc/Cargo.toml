@@ -1,0 +1,17 @@
+[package]
+name = "vastu-ifc"
+description = "IFC4 (ISO 10303-21 STEP text) export of the Vastu building model"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+thiserror = "2"
+vastu-bim = { path = "../vastu-bim" }
+vastu-core = { path = "../vastu-core" }
+
+[dev-dependencies]
+vastu-build = { path = "../vastu-build" }
+vastu-schema = { path = "../vastu-schema" }

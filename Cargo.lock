@@ -1756,6 +1756,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "vastu-ifc"
+version = "0.0.1"
+dependencies = [
+ "thiserror",
+ "vastu-bim",
+ "vastu-build",
+ "vastu-core",
+ "vastu-schema",
+]
+
+[[package]]
 name = "vastu-material"
 version = "0.0.1"
 dependencies = [
