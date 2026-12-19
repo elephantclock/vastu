@@ -29,7 +29,8 @@ fn round_trip_all_villa_tables_and_bim_defaults() {
     let again = validate("world.toml", &serialized).unwrap();
     let b = scene.building().unwrap().unwrap();
     assert_eq!(b, again.building().unwrap().unwrap());
-    assert_eq!(b.sheets[0].id, "A-101");
+    assert_eq!(b.sheets[0].id, "A-100");
+    assert_eq!(b.sheets[1].id, "A-101");
     assert_eq!(b.systems[0].nodes[0].position, [4.5, 10., 7.14]);
     assert_eq!(b.fixtures[0].room, "master_bath");
     assert_eq!(b.circuits[0].devices, ["s_majlis"]);
