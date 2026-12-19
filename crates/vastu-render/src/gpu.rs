@@ -5,6 +5,7 @@ use crate::prepare::{SHADOW_SIZE, material_uniform};
 use crate::reveal::Placement;
 use crate::{RenderError, RenderReport, gpu_error};
 use bytemuck::Zeroable;
+use glam::{Mat4, Vec3};
 use image::RgbaImage;
 use std::collections::BTreeMap;
 use std::path::Path;
@@ -81,6 +82,7 @@ impl<'a> DrawScene<'a> {
             &frames,
             &materials,
             scene.batches,
+            scene.cut_height,
         );
         Self {
             frames,
@@ -116,12 +118,24 @@ impl<'a> DrawScene<'a> {
                     .map(Vec::as_slice)
                     .unwrap_or_default();
                 batch.instance_count = instances.len() as u32;
+                batch.models.clear();
+                batch.models.extend_from_slice(instances);
                 if !instances.is_empty() {
                     queue.write_buffer(batch.instances.clone(), 0, bytemuck::cast_slice(instances));
                 }
             }
             if batch.instance_count > 0 {
-                report.draw_calls += batch.draws.len();
+                report.draw_calls += batch
+                    .draws
+                    .iter()
+                    .map(|d| {
+                        if d.transparent_center.is_some() {
+                            batch.models.len()
+                        } else {
+                            1
+                        }
+                    })
+                    .sum::<usize>();
                 report.triangles_drawn += batch
                     .draws
                     .iter()
@@ -143,6 +157,7 @@ impl<'a> DrawScene<'a> {
             &self.targets,
             &self.pipelines,
             &self.sky,
+            frame.eye.into(),
             &self.batches,
         );
         readback(queue, encoder, self.targets.output.texture())
@@ -222,6 +237,7 @@ struct Pipelines {
     shadow: Arc<RenderPipeline>,
     sky: Arc<RenderPipeline>,
     forward: Arc<RenderPipeline>,
+    transparent: Arc<RenderPipeline>,
 }
 
 impl Pipelines {
@@ -232,9 +248,10 @@ impl Pipelines {
         };
         let shader = device.create_shader_module(&desc, ShaderModuleSource::Wgsl(SHADER.into()));
         Self {
-            shadow: pipeline(&shader, "light_vertex", "caster", None),
-            sky: pipeline(&shader, "sky_vertex", "sky", Some(COLOR)),
-            forward: pipeline(&shader, "vertex", "shade", Some(COLOR)),
+            shadow: pipeline(&shader, "light_vertex", "caster", None, false),
+            sky: pipeline(&shader, "sky_vertex", "sky", Some(COLOR), false),
+            forward: pipeline(&shader, "vertex", "shade", Some(COLOR), false),
+            transparent: pipeline(&shader, "vertex", "shade", Some(COLOR), true),
         }
     }
 }
@@ -244,6 +261,7 @@ fn pipeline(
     vertex: &'static str,
     fragment: &'static str,
     color: Option<TextureFormat>,
+    blend: bool,
 ) -> Arc<RenderPipeline> {
     let stage = |entry: &'static str| ProgrammableStageDescriptor {
         module: shader.clone(),
@@ -252,7 +270,11 @@ fn pipeline(
         zero_initialize_workgroup_memory: true,
     };
     let targets = match color {
-        Some(format) => vec![Some(format.into())],
+        Some(format) => vec![Some(wgpu_types::ColorTargetState {
+            format,
+            blend: blend.then_some(wgpu_types::BlendState::ALPHA_BLENDING),
+            write_mask: wgpu_types::ColorWrites::ALL,
+        })],
         None => Vec::new(),
     };
     let desc = RenderPipelineDescriptor {
@@ -275,7 +297,7 @@ fn pipeline(
         },
         depth_stencil: Some(DepthStencilState {
             format: DEPTH,
-            depth_write_enabled: Some(true),
+            depth_write_enabled: Some(!blend),
             depth_compare: Some(CompareFunction::GreaterEqual),
             stencil: Default::default(),
             bias: Default::default(),
@@ -316,6 +338,7 @@ fn buffer_binding(buffer: &Arc<Buffer>) -> BindingResource<'static> {
 }
 
 struct MaterialResources {
+    blended: bool,
     params: Arc<Buffer>,
     base: Arc<TextureView>,
     normal: Arc<TextureView>,
@@ -340,6 +363,7 @@ fn upload_material(
         upload_map(queue, &pixels, format)
     };
     MaterialResources {
+        blended: crate::prepare::blended(key, material),
         params,
         base: load(&material.base_color_texture, COLOR, [255; 4]),
         normal: load(
@@ -373,6 +397,7 @@ fn upload_map(queue: &Queue, image: &RgbaImage, format: TextureFormat) -> Arc<Te
 }
 
 struct Draw {
+    transparent_center: Option<Vec3>,
     shadow: Vec<Arc<BindGroup>>,
     forward: Arc<BindGroup>,
     indices: Arc<Buffer>,
@@ -384,13 +409,20 @@ struct DrawBatch<'a> {
     instances: Arc<Buffer>,
     instance_count: u32,
     draws: Vec<Draw>,
+    models: Vec<Placement>,
 }
 
 impl Draw {
-    fn submit(&self, pass: &mut RenderPass, bindings: &Arc<BindGroup>, instance_count: u32) {
+    fn submit(
+        &self,
+        pass: &mut RenderPass,
+        bindings: &Arc<BindGroup>,
+        instance_count: u32,
+        first: u32,
+    ) {
         pass.set_bind_group(0, Some(bindings.clone()), &[]);
         pass.set_index_buffer(self.indices.clone(), IndexFormat::Uint32, 0, None);
-        pass.draw_indexed(self.index_count, instance_count, 0, 0, 0);
+        pass.draw_indexed(self.index_count, instance_count, 0, 0, first);
     }
 }
 
@@ -401,6 +433,7 @@ fn upload_batches<'a>(
     frames: &[Arc<Buffer>],
     materials: &BTreeMap<&str, MaterialResources>,
     batches: Vec<Batch<'a>>,
+    cut_height: Option<f32>,
 ) -> Vec<DrawBatch<'a>> {
     let sampler = queue.device().create_sampler(&SamplerDescriptor {
         label: None,
@@ -422,7 +455,14 @@ fn upload_batches<'a>(
                 BufferUsages::STORAGE,
                 bytemuck::cast_slice(&batch.vertices),
             );
-            let models: Vec<_> = batch.instances.into_iter().map(Placement::from).collect();
+            let models: Vec<_> = batch
+                .instances
+                .into_iter()
+                .map(|model| Placement {
+                    model,
+                    clip: cut_height.map_or([0.; 4], |z| [z, 1., 0., 0.]),
+                })
+                .collect();
             let instances = upload(queue, BufferUsages::STORAGE, bytemuck::cast_slice(&models));
             let draws = batch
                 .indices
@@ -442,7 +482,22 @@ fn upload_batches<'a>(
                     ];
                     // The caster needs bindings 0 through 5 for its alpha mask. The shadow
                     // texture itself must never be sampled while it is a depth attachment.
-                    let forward = bind(&pipelines.forward, &resources);
+                    let transparent_center = material.blended.then(|| {
+                        let mut min = Vec3::splat(f32::INFINITY);
+                        let mut max = Vec3::splat(f32::NEG_INFINITY);
+                        for &i in &indices {
+                            let p = Vec3::from(batch.vertices[i as usize].position);
+                            min = min.min(p);
+                            max = max.max(p);
+                        }
+                        (min + max) * 0.5
+                    });
+                    let pipeline = if material.blended {
+                        &pipelines.transparent
+                    } else {
+                        &pipelines.forward
+                    };
+                    let forward = bind(pipeline, &resources);
                     let shadow = frames
                         .iter()
                         .map(|frame| {
@@ -451,6 +506,7 @@ fn upload_batches<'a>(
                         })
                         .collect();
                     Draw {
+                        transparent_center,
                         shadow,
                         forward,
                         indices: upload(queue, BufferUsages::INDEX, bytemuck::cast_slice(&indices)),
@@ -463,6 +519,7 @@ fn upload_batches<'a>(
                 instances,
                 instance_count: models.len() as u32,
                 draws,
+                models,
             }
         })
         .collect()
@@ -505,7 +562,9 @@ fn render_shadows(
         pass.set_viewport(tile as f32 * size, 0.0, size, size, 0.0, 1.0);
         for batch in batches.iter().filter(|batch| batch.instance_count > 0) {
             for draw in &batch.draws {
-                draw.submit(&mut pass, &draw.shadow[tile], batch.instance_count);
+                if draw.transparent_center.is_none() {
+                    draw.submit(&mut pass, &draw.shadow[tile], batch.instance_count, 0);
+                }
             }
         }
     }
@@ -517,6 +576,7 @@ fn render_color(
     targets: &Targets,
     pipelines: &Pipelines,
     sky: &Arc<BindGroup>,
+    eye: Vec3,
     batches: &[DrawBatch<'_>],
 ) {
     let color = RenderPassColorAttachment {
@@ -535,11 +595,24 @@ fn render_color(
     pass.set_pipeline(pipelines.sky.clone());
     pass.set_bind_group(0, Some(sky.clone()), &[]);
     pass.draw(3, 1, 0, 0);
+    let mut transparent = vec![];
     pass.set_pipeline(pipelines.forward.clone());
     for batch in batches.iter().filter(|batch| batch.instance_count > 0) {
         for draw in &batch.draws {
-            draw.submit(&mut pass, &draw.forward, batch.instance_count);
+            if let Some(center) = draw.transparent_center {
+                for (index, placement) in batch.models.iter().enumerate() {
+                    let world = Mat4::from_cols_array_2d(&placement.model).transform_point3(center);
+                    transparent.push((world.distance_squared(eye), draw, index as u32));
+                }
+            } else {
+                draw.submit(&mut pass, &draw.forward, batch.instance_count, 0);
+            }
         }
+    }
+    transparent.sort_by(|a, b| b.0.total_cmp(&a.0));
+    pass.set_pipeline(pipelines.transparent.clone());
+    for (_, draw, index) in transparent {
+        draw.submit(&mut pass, &draw.forward, 1, index);
     }
     pass.end();
 }

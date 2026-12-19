@@ -21,6 +21,7 @@ struct Field<'a> {
     start: usize,
     node: Option<&'a str>,
     template: bool,
+    section: &'a str,
     value: &'a Spanned<DeValue<'a>>,
 }
 
@@ -50,6 +51,11 @@ impl<'a> Field<'a> {
             Table(t) => {
                 for (k, value) in t {
                     let child = Self {
+                        section: if key.is_empty() {
+                            k.get_ref()
+                        } else {
+                            self.section
+                        },
                         template: self.template || key == "structures",
                         parent: key,
                         key: k.get_ref(),
@@ -64,8 +70,51 @@ impl<'a> Field<'a> {
         }
     }
 
+    fn is_building(&self) -> bool {
+        matches!(
+            self.section,
+            "level"
+                | "wall_type"
+                | "wall"
+                | "door"
+                | "window"
+                | "room"
+                | "roof"
+                | "stair"
+                | "slab"
+                | "fixture"
+                | "device"
+                | "equipment"
+                | "system"
+                | "circuit"
+                | "rules"
+                | "sheet"
+        )
+    }
+
     fn problem(&self, ids: &BTreeMap<&str, &str>) -> Option<Code> {
         let k = self.key;
+        if self.is_building() {
+            return match (k, self.value.get_ref()) {
+                ("id", String(id))
+                    if id.is_empty() || (self.section != "sheet" && !id.bytes().all(valid_id)) =>
+                {
+                    Some(code::ID)
+                }
+                (_, Integer(_) | Float(_)) if !number(self.value).is_finite() => Some(code::FINITE),
+                ("height" | "width" | "thickness" | "scale", Integer(_) | Float(_))
+                    if number(self.value) <= 0. && self.section != "device" =>
+                {
+                    Some(code::RANGE)
+                }
+                ("outline", Array(p))
+                    if p.len() < 3 && p.first().is_none_or(|v| v.get_ref().is_array()) =>
+                {
+                    Some(code::POINTS)
+                }
+                _ => None,
+            };
+        }
         if matches!(self.parent, "look" | "sun")
             && matches!(
                 k,
@@ -202,6 +251,7 @@ pub fn validate(file: &str, text: &str) -> Result<SceneModel, ValidationError> {
         start: 0,
         node: None,
         template: false,
+        section: "",
         value: &root,
     };
     field.walk(&mut all);
@@ -210,13 +260,22 @@ pub fn validate(file: &str, text: &str) -> Result<SceneModel, ValidationError> {
         .map_err(|e| decode_error(&source, &all, e))?;
     let mut errors = vec![];
     let mut ids = BTreeMap::new();
+    let mut building_ids = std::collections::BTreeSet::new();
     for f in &all {
         if let ("id", Some(id)) = (f.key, f.value.get_ref().as_str())
             && !f.template
         {
             let at = f.value.span().start;
-            scene.sources.insert(id.into(), source.location(at));
-            if ids.insert(id, f.parent).is_some() {
+            let duplicate = if f.is_building() {
+                scene
+                    .sources
+                    .insert(format!("{}/{id}", f.parent), source.location(at));
+                !matches!(f.parent, "nodes" | "segments") && !building_ids.insert((f.parent, id))
+            } else {
+                scene.sources.insert(id.into(), source.location(at));
+                ids.insert(id, f.parent).is_some()
+            };
+            if duplicate {
                 errors.push(source.diagnostic(
                     code::DUPLICATE,
                     at,
@@ -296,6 +355,22 @@ pub fn validate(file: &str, text: &str) -> Result<SceneModel, ValidationError> {
             .or_else(|| all.iter().find(|f| f.key == "look" && f.parent == "world"))
             .map_or(0, |f| f.value.span().start);
         errors.push(source.diagnostic(e.code(), at, Some("look"), e.to_string()));
+    }
+    if errors.is_empty()
+        && let Err(e) = scene.building()
+    {
+        let matches = |f: &&Field<'_>| f.section == e.table && f.node == Some(&e.id);
+        let at = all
+            .iter()
+            .filter(matches)
+            .find(|f| f.key == e.field)
+            .or_else(|| all.iter().find(matches))
+            .map_or(0, |f| f.value.span().start);
+        let mut diagnostic = source.diagnostic(*e.code, at, Some(&e.id), e.message);
+        if let Some(fix) = &mut diagnostic.fix {
+            fix.explain = e.hint.into();
+        }
+        errors.push(diagnostic);
     }
     errors.sort_by_key(|d| d.source.as_ref().map(|s| (s.line, s.col)));
     if errors.is_empty() {

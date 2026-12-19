@@ -38,6 +38,8 @@ macro_rules! tables {
         }
     )*};
 }
+/// Building input records and conversion to the shared BIM.
+pub mod building;
 tables! {
     SceneModel {
         world: World, look: Option<Look>, terrain: Option<Terrain>, checks: Option<Checks>,
@@ -47,6 +49,22 @@ tables! {
         #[serde(default)] camera: Vec<Camera>,
         #[serde(default)] include: Vec<String>,
         #[serde(default)] prefab: Vec<Prefab>,
+        #[serde(default, skip_serializing_if = "Vec::is_empty")] level: Vec<building::Level>,
+        #[serde(default, skip_serializing_if = "Vec::is_empty")] wall_type: Vec<building::WallType>,
+        #[serde(default, skip_serializing_if = "Vec::is_empty")] wall: Vec<building::Wall>,
+        #[serde(default, skip_serializing_if = "Vec::is_empty")] room: Vec<building::Room>,
+        #[serde(default, skip_serializing_if = "Vec::is_empty")] door: Vec<building::Door>,
+        #[serde(default, skip_serializing_if = "Vec::is_empty")] window: Vec<building::Window>,
+        #[serde(default, skip_serializing_if = "Vec::is_empty")] slab: Vec<building::Slab>,
+        #[serde(default, skip_serializing_if = "Vec::is_empty")] stair: Vec<building::Stair>,
+        #[serde(default, skip_serializing_if = "Vec::is_empty")] roof: Vec<building::Roof>,
+        #[serde(default, skip_serializing_if = "Vec::is_empty")] fixture: Vec<building::Fixture>,
+        #[serde(default, skip_serializing_if = "Vec::is_empty")] device: Vec<building::Device>,
+        #[serde(default, skip_serializing_if = "Vec::is_empty")] equipment: Vec<building::Equipment>,
+        #[serde(default, skip_serializing_if = "Vec::is_empty")] circuit: Vec<building::Circuit>,
+        #[serde(default, skip_serializing_if = "Vec::is_empty")] system: Vec<building::System>,
+        #[serde(default, skip_serializing_if = "Vec::is_empty")] sheet: Vec<building::Sheet>,
+        #[serde(skip_serializing_if = "Option::is_none")] rules: Option<building::Rules>,
         #[serde(skip)] sources: BTreeMap<String, Location>,
     }
     Assertion { #[serde(alias = "expression")] expr: String, #[serde(alias = "tol")] tolerance: Option<f64>, message: Option<String> }

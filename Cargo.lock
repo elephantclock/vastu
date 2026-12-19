@@ -1644,6 +1644,8 @@ dependencies = [
  "strsim",
  "thiserror",
  "vastu-arch",
+ "vastu-bim",
+ "vastu-building",
  "vastu-core",
  "vastu-csg",
  "vastu-export",
@@ -1653,6 +1655,21 @@ dependencies = [
  "vastu-schema",
  "vastu-terrain",
  "vastu-veg",
+ "vastu-verify",
+]
+
+[[package]]
+name = "vastu-building"
+version = "0.0.1"
+dependencies = [
+ "geo",
+ "glam",
+ "thiserror",
+ "vastu-bim",
+ "vastu-csg",
+ "vastu-geom",
+ "vastu-material",
+ "vastu-mesh",
 ]
 
 [[package]]
@@ -1780,12 +1797,15 @@ dependencies = [
 name = "vastu-schema"
 version = "0.0.1"
 dependencies = [
+ "geo",
+ "glam",
  "schemars",
  "serde",
  "serde_json",
  "strsim",
  "thiserror",
  "toml",
+ "vastu-bim",
  "vastu-core",
 ]
 

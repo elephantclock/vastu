@@ -6,6 +6,13 @@ use glam::{DMat4, DVec3, Vec3, Vec4};
 use std::collections::BTreeMap;
 use vastu_mesh::{Aabb, Camera, Material, Mesh, Scene, Transform};
 
+/// Only clearly translucent glazing (alpha below 0.5) is blended. Water uses its own reflective
+/// surface shader and cutouts keep depth writes; mildly translucent pigments stay opaque as before.
+#[cfg(not(target_arch = "wasm32"))]
+pub(super) fn blended(key: &str, material: &Material) -> bool {
+    key != "water" && material.alpha_cutoff.is_none() && material.base_color[3] < 0.5
+}
+
 mod visuals;
 
 pub use visuals::{Horizon, SHADOW_SIZE, ShadowFocus, material_uniform};
@@ -54,6 +61,7 @@ pub(super) struct Batch<'a> {
 
 #[cfg(not(target_arch = "wasm32"))]
 pub(super) struct Geometry<'a> {
+    pub cut_height: Option<f32>,
     pub batches: Vec<Batch<'a>>,
     pub materials: BTreeMap<&'a str, Material>,
 }
@@ -75,7 +83,12 @@ pub(super) fn prepare<'a>(
         .iter()
         .find(|camera| camera.id == camera_id)
         .ok_or_else(|| Invalid(format!("camera '{camera_id}' missing")))?;
-    let geometry = geometry(scene)?;
+    let mut geometry = geometry(scene)?;
+    // Named still previews can opt into a horizontal cut through the camera target.
+    // The shared Camera has no clipping-plane field.
+    if camera_id.ends_with("_cutaway") {
+        geometry.cut_height = Some(camera.target[2] as f32);
+    }
     let bounds = scene.bounds();
     let mut frame = frame(&scene.look, bounds, camera, aspect)?;
     frame.set_shadow_focus(frame.shadow_focus(bounds, camera));
@@ -120,7 +133,11 @@ pub(super) fn geometry(scene: &Scene) -> Result<Geometry<'_>, RenderError> {
             indices,
         });
     }
-    Ok(Geometry { batches, materials })
+    Ok(Geometry {
+        batches,
+        materials,
+        cut_height: None,
+    })
 }
 
 /// Check and narrow an affine instance transform to GPU precision.

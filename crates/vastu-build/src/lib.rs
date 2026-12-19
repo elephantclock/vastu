@@ -191,7 +191,12 @@ impl Execution<'_> {
         for dependent in [false, true] {
             let batch: Vec<_> = nodes
                 .par_iter()
-                .filter(|n| matches!(n.work, Work::Structure(..) | Work::Scatter(_)) == dependent)
+                .filter(|n| {
+                    matches!(
+                        n.work,
+                        Work::Structure(..) | Work::Scatter(_) | Work::Building(_)
+                    ) == dependent
+                })
                 .map(|n| {
                     let result = cache::run(self.dir, &n.id, &self.key(n), |warnings| {
                         self.compute(n, &done, warnings)
@@ -260,6 +265,21 @@ impl Execution<'_> {
                     .place(graph, s, height)
                     .map_err(|e| graph.error(id, diag::SCATTER, e))?;
                 Ok(Chunk::Scatter { key, instances })
+            }
+            Work::Building(building) => {
+                let Some(Chunk::Materials(materials)) = dependency("materials") else {
+                    return Err(graph.error(id, diag::MATERIAL, "material library unavailable"));
+                };
+                vastu_building::compile(building, materials)
+                    .map(|scene| Chunk::Building(scene.meshes))
+                    .map_err(|e| {
+                        let code = match &e.cause {
+                            vastu_building::Failure::Material(_) => diag::MATERIAL,
+                            vastu_building::Failure::Cut(err) => architecture::boolean_code(err),
+                            _ => diag::INVALID_ARCH,
+                        };
+                        graph.error(&e.node, code, &e)
+                    })
             }
             Work::Structure(s, placement) => {
                 let Some(Chunk::Materials(materials)) = dependency("materials") else {

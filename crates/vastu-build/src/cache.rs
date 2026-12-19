@@ -4,6 +4,7 @@ use crate::{OpeningVolume, diagnostics as diag, environment::Materials};
 use bincode::Options;
 use serde::{Deserialize, Serialize};
 use std::{
+    collections::BTreeMap,
     fs,
     io::{self, Write},
     path::Path,
@@ -37,6 +38,7 @@ pub(crate) enum Chunk {
         key: String,
         instances: Vec<Transform>,
     },
+    Building(BTreeMap<String, Mesh>),
 }
 
 fn codec() -> impl Options {

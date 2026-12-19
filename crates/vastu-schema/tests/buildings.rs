@@ -1,0 +1,204 @@
+use vastu_schema::{SceneModel, ValidationError, validate};
+
+const PLAN: &str = r#"
+world.name = "House"
+level = [{id="g", elevation=0, height=3.6}, {id="first", elevation=3.6, height=3.4}]
+wall_type = [{id="ext", layers=[{material="render", thickness=0.2, function="finish"}]}]
+wall = [{id="a", level="g", type="ext", path=[[0,0],[6,0],[6,5],[0,5]], closed=true}]
+room = [{id="r", name="Hall", level="g", use="entrance", boundary=[[0,0],[6,0],[6,5],[0,5]], ceiling_height=3.2}]
+door = [{id="d", wall="a_1", offset=1.2, width=1, height=2.2, operation="single_left", opens_into="r"}]
+window = [{id="w", wall="a_1", offset=4, width=2, height=1.5, sill=0.6, operation="fixed", panes=2}]
+stair = [{id="s", from="g", to="first", kind="dog_leg", origin=[2,1], direction=90, width=1.2, risers=20, going=0.28}]
+equipment = [{id="board", level="g", kind={kind="distribution_board", ways=12, main_rating_a=80}, position=[1,2,1]}]
+device = [{id="light", room="r", kind={kind="light", watts=16}, position=[3,2], height=3.1}]
+circuit = [{id="c", board="board", way=1, purpose="lighting", protective_device_a=10, devices=["light"]}]
+system = [{id="power", kind="power", source="board", route="auto"}]
+sheet = [{id="A-101", title="Ground", scale=100, paper="A1", view={kind="plan", level="g"}}]
+rules.packs=["generic"]
+"#;
+
+#[test]
+fn round_trip_all_villa_tables_and_bim_defaults() {
+    let file = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../examples/villa/world.toml"
+    );
+    let mut scene = validate(file, &std::fs::read_to_string(file).unwrap()).unwrap();
+    scene.include.clear(); // validate already merged the included files
+    let serialized = toml::to_string(&scene).unwrap();
+    let again = validate("world.toml", &serialized).unwrap();
+    let b = scene.building().unwrap().unwrap();
+    assert_eq!(b, again.building().unwrap().unwrap());
+    assert_eq!(b.sheets[0].id, "A-101");
+    assert_eq!(b.systems[0].nodes[0].position, [4.5, 10., 7.14]);
+    assert_eq!(b.fixtures[0].room, "master_bath");
+    assert_eq!(b.circuits[0].devices, ["s_majlis"]);
+    assert_eq!(b.stairs[0].direction_deg, 90.);
+    assert_eq!(b.roofs[0].level, b.roofs[0].id);
+    assert!(
+        b.walls
+            .iter()
+            .any(|w| w.id == "ext_g_4" && w.end == [0., 0.])
+    );
+    let json = serde_json::to_string(&scene).unwrap();
+    assert_eq!(
+        serde_json::from_str::<SceneModel>(&json)
+            .unwrap()
+            .building()
+            .unwrap()
+            .unwrap(),
+        b
+    );
+    assert!(
+        validate("w", "world.name='w'")
+            .unwrap()
+            .building()
+            .unwrap()
+            .is_none()
+    );
+}
+
+fn rejected(input: &str, part: &str) {
+    let ValidationError::Invalid(ds) = validate("house.toml", input).unwrap_err();
+    let d = &ds[0];
+    assert!(d.message.contains(part), "{d:?} expected {part}");
+    assert!(vastu_core::CODES.iter().any(|c| c.code == d.code));
+    let loc = d.source.as_ref().unwrap();
+    assert_eq!(loc.file, "house.toml");
+    assert!(loc.line > 1 && loc.col > 0, "{d:?}");
+    assert!(!d.fix.as_ref().unwrap().explain.is_empty());
+}
+
+#[test]
+fn semantic_errors_are_registered_located_and_actionable() {
+    validate("house.toml", PLAN).unwrap();
+    for (before, after, message) in [
+        ("level=\"g\"", "level=\"absent\"", "unknown level"),
+        ("type=\"ext\"", "type=\"absent\"", "unknown type"),
+        ("wall=\"a_1\"", "wall=\"a_7\"", "unknown wall"),
+        (
+            "opens_into=\"r\"",
+            "opens_into=\"missing\"",
+            "unknown opens_into",
+        ),
+        ("room=\"r\"", "room=\"missing\"", "unknown room"),
+        ("board=\"board\"", "board=\"missing\"", "unknown board"),
+        (
+            "kind=\"distribution_board\", ways=12, main_rating_a=80",
+            "kind=\"meter\"",
+            "unknown board",
+        ),
+        (
+            "devices=[\"light\"]",
+            "devices=[\"missing\"]",
+            "unknown devices",
+        ),
+        ("source=\"board\"", "source=\"absent\"", "unknown source"),
+        ("offset=1.2", "offset=0.1", "beyond wall"),
+        ("offset=4", "offset=5.2", "beyond wall"),
+        ("offset=4", "offset=2.6", "overlaps opening"),
+        ("sill=0.6", "sill=3", "beyond wall"),
+        ("panes=2", "panes=0", "pane count"),
+        ("closed=true", "closed=false", "unclosed room"),
+        (
+            "boundary=[[0,0],[6,0]",
+            "boundary=[[0,0.006],[6,0.006]",
+            "off wall",
+        ),
+        (
+            "boundary=[[0,0],[6,0],[6,5],[0,5]]",
+            "boundary=[[0,0],[6,0]]",
+            "invalid room",
+        ),
+        (
+            "boundary=[[0,0],[6,0],[6,5],[0,5]]",
+            "boundary=[[0,0],[6,5],[6,0],[0,5]]",
+            "invalid room",
+        ),
+        ("ceiling_height=3.2", "ceiling_height=4", "ceiling outside"),
+        ("elevation=3.6", "elevation=3.7", "stair rise"),
+        ("risers=20", "risers=20, rise=3.5", "stair rise"),
+        ("risers=20", "risers=0", "invalid stair"),
+        ("going=0.28", "going=0", "invalid stair"),
+        ("closed=true", "closed=true, from=[0,0]", "wall endpoints"),
+        ("path=[[0,0],[6,0]", "path=[[0,0],[0,0]", "zero-length"),
+        (
+            "layers=[{material=\"render\", thickness=0.2, function=\"finish\"}]",
+            "layers=[]",
+            "empty wall type",
+        ),
+        ("thickness=0.2", "thickness=0", "Invalid dimension"),
+        ("thickness=0.2", "thicknes=0.2", "did you mean `thickness`"),
+        ("height=3.6", "heigth=3.6", "did you mean `height`"),
+        ("ways=12", "wayz=12", "did you mean `ways`"),
+    ] {
+        assert!(PLAN.contains(before));
+        rejected(&PLAN.replacen(before, after, 1), message);
+    }
+}
+
+#[test]
+fn coverage_accepts_five_mm_and_splits_but_rejects_gaps_and_diagonals() {
+    let split = PLAN.replace(
+        "path=[[0,0],[6,0],[6,5],[0,5]], closed=true",
+        "path=[[0,0],[6,0],[6,5],[3,5],[0,5],[0,0]]",
+    );
+    let offset = split.replace("boundary=[[0,0],[6,0]", "boundary=[[0,0.005],[6,0.005]");
+    let b = validate("house.toml", &offset)
+        .unwrap()
+        .building()
+        .unwrap()
+        .unwrap();
+    assert_eq!(b.walls.len(), 5);
+    assert_eq!(b.devices[0].load_w, 16.);
+    rejected(&split.replace("[3,5]", "[3,4.98]"), "off wall");
+    rejected(
+        &PLAN.replace("boundary=[[0,0],[6,0]", "boundary=[[0,0]"),
+        "off wall",
+    );
+    let duplicate = PLAN.replace(
+        "closed=true}",
+        "closed=true},{id='a_1', level='g', type='ext', from=[1,2], to=[2,2]}",
+    );
+    rejected(&duplicate, "duplicate wall segment");
+    let stacked = PLAN
+        .replace("offset=4", "offset=1.2")
+        .replace("sill=0.6", "sill=2.4")
+        .replace("height=1.5", "height=1");
+    validate("house.toml", &stacked).unwrap();
+}
+
+#[test]
+fn explicit_networks_and_bad_polygons() {
+    let explicit=PLAN.replace("route=\"auto\"","nodes=[{id='tap',position=[1,2,3],kind={kind='terminal',element='light'}}],segments=[{id='s',from='board',to='tap',material='copper',size={kind='cable',cores=3,csa_mm2=2.5}}]");
+    let b = validate("house.toml", &explicit)
+        .unwrap()
+        .building()
+        .unwrap()
+        .unwrap();
+    assert_eq!(b.systems[0].segments.len(), 1);
+    rejected(
+        &explicit.replace("to='tap'", "to='absent'"),
+        "unknown segments",
+    );
+    rejected(
+        &explicit.replace("element='light'", "element='absent'"),
+        "unknown nodes",
+    );
+    rejected(
+        &explicit.replace("id='tap'", "id='board'"),
+        "duplicate network node",
+    );
+    rejected(
+        &format!(
+            "{PLAN}\nslab=[{{id='s',level='g',outline=[[0,0],[1,0],[1,1]],thickness=0.2,holes=[[[2,2],[3,2],[3,3]]]}}]"
+        ),
+        "invalid slab",
+    );
+    rejected(
+        &format!(
+            "{PLAN}\nroof=[{{id='r',level='g',outline=[[0,0],[1,0],[1,1]],kind={{kind='flat',fall=-1,parapet_height=1}}}}]"
+        ),
+        "negative fall",
+    );
+}

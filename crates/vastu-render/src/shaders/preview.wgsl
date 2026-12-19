@@ -344,5 +344,9 @@ fn shade_surface(surface: Surface, face: bool, lit: f32) -> vec4f {
 
 @fragment
 fn shade(surface: Surface, @builtin(front_facing) face: bool) -> @location(0) vec4f {
-    return shade_surface(surface, face, visibility(surface.world, dot(geometric_normal(surface), frame.sun)));
+    let color = shade_surface(surface, face, visibility(surface.world, dot(geometric_normal(surface), frame.sun)));
+    if material.base_color.a < 1.0 && material.alpha_cutoff == 0.0 && (u32(material.flags) & 2u) == 0u {
+        return vec4f(color.rgb, material.base_color.a * textureSampleLevel(base_map, tile, surface.uv, 0).a);
+    }
+    return color;
 }

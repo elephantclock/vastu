@@ -3,7 +3,7 @@ use std::{collections::BTreeMap, fs, path::Path};
 use vastu_core::{Code, content_hash};
 use vastu_material::{library, look_preset, sun_from_azimuth_elevation, sun_position};
 use vastu_mesh::{Look, Material};
-use vastu_schema::{self as schema, Color, SceneModel, SolarInput};
+use vastu_schema::{Color, SceneModel, SolarInput};
 
 pub(crate) type Materials = BTreeMap<String, Material>;
 
@@ -30,10 +30,15 @@ fn asset(root: &Path, file: &str) -> Option<std::path::PathBuf> {
     (path.starts_with(root) && path.is_file()).then_some(path)
 }
 
-pub(crate) fn texture_hashes(
-    overrides: &[schema::Material],
-    root: &Path,
-) -> BTreeMap<String, Option<String>> {
+fn stock(model: &SceneModel) -> Materials {
+    if model.level.is_empty() && model.wall_type.is_empty() {
+        vastu_material::scenery_library()
+    } else {
+        library()
+    }
+}
+
+pub(crate) fn texture_hashes(model: &SceneModel, root: &Path) -> BTreeMap<String, Option<String>> {
     let mut paths = BTreeMap::new();
     let mut record = |file: &String| {
         paths.entry(file.clone()).or_insert_with(|| {
@@ -41,12 +46,12 @@ pub(crate) fn texture_hashes(
             Some(content_hash(&data))
         });
     };
-    for m in library().values_mut() {
+    for m in stock(model).values_mut() {
         for path in textures(m).into_iter().filter_map(|p| p.as_ref()) {
             record(path);
         }
     }
-    for m in overrides {
+    for m in &model.material {
         for path in [
             &m.base_color_texture,
             &m.normal_texture,
@@ -91,7 +96,7 @@ fn color(value: &Color) -> Option<[f32; 4]> {
 }
 
 pub(crate) fn materials(model: &SceneModel, root: &Path) -> Result<Materials, EnvironmentError> {
-    let mut result = library();
+    let mut result = stock(model);
     // The stock library is usable without the optional texture pack. Keep
     // explicit override paths even if absent so export reports missing assets.
     for m in result.values_mut() {
@@ -144,7 +149,8 @@ pub(crate) fn materials(model: &SceneModel, root: &Path) -> Result<Materials, En
 }
 
 pub(crate) fn look(model: &SceneModel) -> Result<Look, (Code, String)> {
-    let (preset, input) = schema::solar_input(model).map_err(|e| (e.code(), e.to_string()))?;
+    let (preset, input) =
+        vastu_schema::solar_input(model).map_err(|e| (e.code(), e.to_string()))?;
     let invalid = |e: vastu_material::Error| (diag::LOOK, e.to_string());
     let mut result = look_preset(preset).map_err(invalid)?;
     let angles = match input {

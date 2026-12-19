@@ -42,6 +42,41 @@ pub enum Error {
 
 /// Core factors in linear RGBA, with texture names relative to `assets/library`.
 pub fn library() -> BTreeMap<String, Material> {
+    let mut map = scenery_library();
+    for (name, rgb, roughness, tile_m) in [
+        ("render", [0.84, 0.745, 0.56], 0.81, 2.),
+        ("concrete", [0.43, 0.40, 0.36], 0.88, 2.),
+        ("block", [0.39, 0.34, 0.30], 0.85, 1.),
+        ("insulation", [0.88, 0.62, 0.25], 0.91, 1.),
+        ("tiles_floor", [0.62, 0.57, 0.49], 0.32, 1.2),
+        ("porcelain_white", [0.91, 0.92, 0.93], 0.15, 1.),
+        ("aluminium", [0.09, 0.105, 0.12], 0.27, 0.5),
+        ("wood_door", [0.20, 0.074, 0.029], 0.42, 1.5),
+        ("marble_floor", [0.79, 0.75, 0.66], 0.23, 3.),
+    ] {
+        map.insert(
+            name.into(),
+            Material {
+                base_color: [rgb[0], rgb[1], rgb[2], 1.],
+                roughness,
+                tile_m,
+                metallic: if name == "aluminium" { 0.92 } else { 0. },
+                base_color_texture: Some(format!("{name}/basecolor.png")),
+                normal_texture: Some(format!("{name}/normal.png")),
+                roughness_texture: Some(format!("{name}/roughness.png")),
+                ..Default::default()
+            },
+        );
+    }
+    let glass = map.get_mut("glass").expect("stock glazing");
+    glass.base_color = [0.26, 0.55, 0.71, 0.25];
+    // Panes are thin closed solids. Blend only the face towards the eye.
+    glass.double_sided = false;
+    map
+}
+
+/// Original material set for legacy scenery, whose hashes include every library entry.
+pub fn scenery_library() -> BTreeMap<String, Material> {
     let mut map = BTreeMap::new();
     for (name, base_color, roughness, tile_m) in [
         // Broaden the GGX highlight on curved stone while keeping the dome

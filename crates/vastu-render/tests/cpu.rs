@@ -122,3 +122,74 @@ fn cpu_matches_gpu_when_an_adapter_is_present() -> Result<(), RenderError> {
     assert!(similarity >= 0.85, "CPU / GPU SSIM: {similarity:.4}");
     Ok(())
 }
+
+fn glass_test(gpu: bool) -> Result<(), RenderError> {
+    use vastu_mesh::{Mesh, Node};
+    let mut scene = common::scene();
+    scene.cameras[0].position = [0., -7., 1.];
+    scene.cameras[0].target = [0., 0., 1.];
+    let sample = |s: &Scene| -> Result<[u8; 4], RenderError> {
+        let render = if gpu {
+            vastu_render::render
+        } else {
+            cpu::render
+        };
+        Ok(render(s, "main", 65, 65, &RenderOptions::default())?.0[(32, 32)].0)
+    };
+    let bare = sample(&scene)?;
+    for (name, y, color) in [
+        ("blue", -3., [0.02, 0.1, 1., 0.25]),
+        ("green", -2., [0.02, 1., 0.02, 0.35]),
+    ] {
+        scene.materials.insert(
+            name.into(),
+            Material {
+                base_color: color,
+                ..Default::default()
+            },
+        );
+        scene.meshes.insert(
+            name.into(),
+            Mesh {
+                positions: vec![[-2., 0., 0.], [2., 0., 0.], [2., 0., 3.], [-2., 0., 3.]],
+                indices: vec![0, 1, 2, 0, 2, 3],
+                material_slots: vec![name.into()],
+                ..Default::default()
+            },
+        );
+        scene.nodes.push(Node {
+            id: name.into(),
+            mesh: name.into(),
+            instances: vec![Transform::translation([0., y, 0.])],
+        });
+    }
+    let tinted = sample(&scene)?;
+    assert!(
+        tinted[0] < bare[0] && tinted[0] > bare[0] / 2 && tinted[2] > bare[2],
+        "{bare:?} -> {tinted:?}"
+    );
+    scene.nodes.swap(2, 3);
+    assert_eq!(tinted, sample(&scene)?);
+    scene.nodes[2].instances[0] = Transform::translation([0., -4., 0.]);
+    let swapped = sample(&scene)?;
+    assert!(swapped[1] > tinted[1] && swapped[2] < tinted[2]);
+    scene.materials.get_mut("clay").unwrap().base_color = [0.02, 0.02, 0.02, 1.];
+    assert!(sample(&scene)?[0] + 20 < swapped[0]);
+    Ok(())
+}
+
+#[test]
+fn cpu_glass_blends_in_depth_order_over_opaque_objects() -> Result<(), RenderError> {
+    glass_test(false)
+}
+
+#[test]
+fn gpu_glass_blends_in_depth_order_when_available() -> Result<(), RenderError> {
+    match glass_test(true) {
+        Err(RenderError::NoAdapter) => {
+            eprintln!("Skipping GPU glass readback: no adapter");
+            Ok(())
+        }
+        result => result,
+    }
+}
