@@ -4,6 +4,8 @@ use glam::DVec3;
 use vastu_geom::{Frame, lathe, pointed_arch, prism_on_plane, rect_opening, round_arch};
 use vastu_mesh::{Mesh, Transform};
 
+use crate::footprint::WallFace;
+use crate::masonry::{PathWallFace, WallPath};
 use crate::{
     CutterSpec, FaceSel, OpeningTarget, Result, at, check_count, check_id, check_solid, positive,
     require,
@@ -63,8 +65,11 @@ pub struct OpeningSpec {
     /// Elevation of the arch spring line, or the lintel of a rectangle.
     pub spring: f64,
     /// Start and end distances inward from the face. Negative is outside.
+    /// For path walls the primary depth is derived from the wall thickness.
     pub depth: [f64; 2],
-    /// Row centres along the CCW boundary tangent. Empty means one at zero.
+    /// Row centres along the facade tangent, relative to its midpoint.
+    /// With a path wall segment selector, explicit offsets start at the path
+    /// vertex instead. An empty list always uses the face midpoint.
     pub offsets: Vec<f64>,
     /// Shifts applied to sill and spring together. Empty means one at zero.
     pub levels: Vec<f64>,
@@ -227,9 +232,53 @@ fn or_zero(values: &[f64]) -> &[f64] {
     if values.is_empty() { &[0.] } else { values }
 }
 
+enum OpeningFace {
+    Facade(WallFace),
+    Segment(PathWallFace),
+}
+
+impl OpeningFace {
+    fn name(&self) -> String {
+        match self {
+            Self::Facade(f) => f.name.name().into(),
+            Self::Segment(f) => format!("segment{}", f.index + 1),
+        }
+    }
+
+    fn frame(&self, center: f64, spec: &OpeningSpec, node: &str) -> Result<Frame> {
+        match self {
+            Self::Facade(face) => Ok(face.front(center)),
+            Self::Segment(face) => {
+                let mut center = center;
+                if !spec.offsets.is_empty() {
+                    center += face.offsets_from_midpoint;
+                }
+                let radius = spec
+                    .frame_steps
+                    .iter()
+                    .map(|step| step.width / 2.)
+                    .chain(spec.hood.and_then(|h| h.radius))
+                    .fold(spec.width / 2., f64::max);
+                require(
+                    center - radius > face.limits[0] && center + radius < face.limits[1],
+                    node,
+                    "move the opening offset away from the wall ends and miters or reduce its width",
+                )?;
+                let mut frame = face.frame;
+                frame.origin =
+                    (DVec3::from(frame.origin) + DVec3::from(frame.tangent) * center).into();
+                Ok(frame)
+            }
+        }
+    }
+}
+
 /// Generate closed cutters in face, level, offset and row order. Singletons
 /// omit their index. Repeated dimensions receive one-based path components.
-/// Pass the original [`crate::BoxParams`] or [`crate::OctagonHallParams`] by reference.
+/// Pass the original [`crate::BoxParams`], [`crate::OctagonHallParams`] or
+/// [`crate::WallParams`] by reference. A path wall cut crosses its full
+/// thickness, with the segment tangent retained for opening measurements.
+/// Its cutter ID uses the one-based path segment (for example, `segment1`).
 /// A centre within a portal's width uses its projected front for the depth
 /// datum. Centres on either side use the hall face. Use [`CutterSpec::applies_to`]
 /// to find candidate parts for each cut.
@@ -239,8 +288,30 @@ pub fn openings<'a>(
 ) -> Result<Vec<CutterSpec>> {
     let target = target.into();
     let root = format!("{}/openings/{}", target.id(), spec.id);
-    spec.validate(&root)?;
-    let faces = target.select(spec.face, &root)?;
+    let wall_spec;
+    let (faces, spec) = if let OpeningTarget::Wall(p) = target {
+        check_id(&p.id)?;
+        let path = WallPath::new(p)?;
+        let faces = path
+            .opening_faces(p, spec.face, &root)?
+            .into_iter()
+            .map(OpeningFace::Segment)
+            .collect::<Vec<_>>();
+        wall_spec = OpeningSpec {
+            depth: [-0.01 * p.thickness, 1.01 * p.thickness],
+            ..spec.clone()
+        };
+        wall_spec.validate(&root)?;
+        (faces, &wall_spec)
+    } else {
+        spec.validate(&root)?;
+        let faces = target
+            .select(spec.face, &root)?
+            .into_iter()
+            .map(OpeningFace::Facade)
+            .collect();
+        (faces, spec)
+    };
     let levels = or_zero(&spec.levels);
     let offsets = or_zero(&spec.offsets);
     let row = spec.array.unwrap_or(OpeningArray {
@@ -260,7 +331,7 @@ pub fn openings<'a>(
     check_count(&root, count)?;
     let mut out = Vec::with_capacity(count);
     for face in faces {
-        let base = format!("{root}/{}", face.name.name());
+        let base = format!("{root}/{}", face.name());
         for (l, &level) in levels.iter().enumerate() {
             for (o, &offset) in offsets.iter().enumerate() {
                 for i in 0..row.count {
@@ -275,7 +346,14 @@ pub fn openings<'a>(
                         }
                     }
                     let center = offset + (i as f64 - (row.count - 1) as f64 / 2.) * row.spacing;
-                    emit(&mut out, target.id(), spec, &id, face.front(center), level)?;
+                    emit(
+                        &mut out,
+                        target.id(),
+                        spec,
+                        &id,
+                        face.frame(center, spec, &id)?,
+                        level,
+                    )?;
                 }
             }
         }

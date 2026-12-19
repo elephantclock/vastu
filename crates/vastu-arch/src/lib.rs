@@ -45,12 +45,14 @@ mod footprint;
 mod masonry;
 mod modifiers;
 mod openings;
+mod stairs;
 mod towers;
 
 pub use footprint::*;
 pub use masonry::*;
 pub use modifiers::*;
 pub use openings::*;
+pub use stairs::*;
 pub use towers::*;
 pub use vastu_geom::Profile;
 

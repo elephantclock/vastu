@@ -776,3 +776,377 @@ fn rotated_box_moves_the_entire_niche_with_its_frame() -> Result<()> {
     }
     Ok(())
 }
+
+#[test]
+fn domestic_stairs_survive_placement_and_export_quantization() {
+    for width in [0.9, 1.2, 4.] {
+        for rise in [0.15, 0.1667, 0.175, 0.2] {
+            for run in [0.25, 0.28, 0.32] {
+                for count in 2..=24 {
+                    for position in [[0.; 3], [-1.2, 1., 0.], [-1.3, 0.6, 0.], [1.3, 3.1, 1.5]] {
+                        for rotation in [0., 90., 180., 270.] {
+                            let p = StairsParams {
+                                id: "stairs".into(),
+                                material: "marble".into(),
+                                width,
+                                rise,
+                                run,
+                                count,
+                                position,
+                                rotation,
+                            };
+                            let built = build_stairs(&p).unwrap_or_else(|e| panic!("{p:?}: {e}"));
+                            let mesh = &built.parts[0].mesh;
+                            assert!(is_watertight(mesh), "{p:?}");
+                            assert!(crate::masonry::exportable_stair_faces(mesh), "{p:?}");
+                            near(mesh.bounds().max[2], position[2] + rise * count as f64);
+                            near(
+                                signed_volume(mesh),
+                                width * rise * run * (count * (count + 1) / 2) as f64,
+                            );
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn stair_diagnostics_identify_invalid_parameters() {
+    let params = StairsParams {
+        id: "steps".into(),
+        material: "marble".into(),
+        width: 1.2,
+        rise: 0.175,
+        run: 0.28,
+        count: 11,
+        position: [0.; 3],
+        rotation: 0.,
+    };
+    let bad = [
+        (
+            "width",
+            StairsParams {
+                width: 0.,
+                ..params.clone()
+            },
+        ),
+        (
+            "rise",
+            StairsParams {
+                rise: f64::INFINITY,
+                ..params.clone()
+            },
+        ),
+        (
+            "run",
+            StairsParams {
+                run: -1.,
+                ..params.clone()
+            },
+        ),
+        (
+            "count",
+            StairsParams {
+                count: 0,
+                ..params.clone()
+            },
+        ),
+        (
+            "position",
+            StairsParams {
+                position: [f64::NAN, 0., 0.],
+                ..params.clone()
+            },
+        ),
+        (
+            "rotation",
+            StairsParams {
+                rotation: f64::NAN,
+                ..params.clone()
+            },
+        ),
+    ];
+    for (name, p) in bad {
+        let error = build_stairs(&p).unwrap_err().to_string();
+        assert!(
+            error.contains(&format!("E-GEOM-101 at steps/{name}")),
+            "{error}"
+        );
+    }
+}
+
+fn stair_layout(kind: StairKind, risers: u32) -> BuildingStairParams {
+    BuildingStairParams {
+        id: "main_stair".into(),
+        kind,
+        width: 1.2,
+        risers,
+        total_rise: 3.17,
+        going: 0.28,
+        landing_depth: 1.4,
+        nosing: 0.025,
+        origin: [0.; 3],
+        direction_deg: 0.,
+        stringers: None,
+        balustrade: None,
+        materials: StairMaterials {
+            treads: "oak".into(),
+            landing: "concrete".into(),
+            stringer: "steel".into(),
+            balustrade: "iron".into(),
+        },
+    }
+}
+
+#[test]
+fn building_stair_counts_elevations_and_footprints() -> Result<()> {
+    for kind in [StairKind::Straight, StairKind::DogLeg, StairKind::LShaped] {
+        for risers in 3..=20 {
+            let mut p = stair_layout(kind, risers);
+            let mut lower = [0., -p.width / 2., 0.];
+            let mut upper = [0., p.width / 2., p.total_rise];
+            let first = f64::from(risers.div_ceil(2) - 1) * p.going;
+            let second = f64::from(risers / 2) * p.going;
+            match kind {
+                StairKind::Straight => {
+                    lower[0] = -p.nosing;
+                    upper[0] = f64::from(risers) * p.going;
+                }
+                StairKind::DogLeg => {
+                    lower[0] = (-p.nosing).min(first - second);
+                    upper[0] = first + p.landing_depth;
+                    upper[1] += p.width;
+                }
+                StairKind::LShaped => {
+                    lower[0] = -p.nosing;
+                    upper[0] = first + p.landing_depth;
+                    upper[1] += second;
+                }
+            }
+            p.origin = [5., -3., 1.5];
+            p.direction_deg = 90.;
+            let built = build_stair(&p)?;
+            assert_eq!(built.parts.len(), risers as usize);
+            let mut tops = Vec::new();
+            let mut bounds = Aabb::EMPTY;
+            for part in built.parts {
+                solid(&part.id, &part.mesh);
+                assert!(crate::masonry::exportable_stair_faces(&part.mesh));
+                let b = part.mesh.bounds();
+                bounds = bounds.union(&b);
+                tops.push(b.max[2]);
+                let material = if part.id.ends_with("/landing") {
+                    "concrete"
+                } else {
+                    "oak"
+                };
+                assert_eq!(part.mesh.material_slots, [material]);
+            }
+            tops.sort_by(f64::total_cmp);
+            for (i, top) in tops.into_iter().enumerate() {
+                near(
+                    top,
+                    p.origin[2] + p.total_rise * (i + 1) as f64 / f64::from(risers),
+                );
+            }
+            near(bounds.min[0], p.origin[0] - upper[1]);
+            near(bounds.max[0], p.origin[0] - lower[1]);
+            near(bounds.min[1], p.origin[1] + lower[0]);
+            near(bounds.max[1], p.origin[1] + upper[0]);
+            assert_eq!(bounds.max[2], p.origin[2] + p.total_rise);
+        }
+    }
+    Ok(())
+}
+
+#[test]
+fn building_stair_details_are_independently_closed() -> Result<()> {
+    for (kind, count) in [
+        (StairKind::Straight, 1),
+        (StairKind::Straight, 18),
+        (StairKind::DogLeg, 15),
+        (StairKind::LShaped, 18),
+    ] {
+        let mut p = stair_layout(kind, count);
+        p.total_rise = f64::from(count) * 0.175;
+        p.stringers = Some(StringerParams {
+            width: 0.08,
+            depth: 0.18,
+        });
+        p.balustrade = Some(BalustradeParams {
+            height: 0.95,
+            post_size: 0.04,
+            handrail_size: 0.06,
+            bar_size: 0.015,
+            post_spacing: 0.9,
+            bar_spacing: 0.12,
+        });
+        let built = build_stair(&p)?;
+        let mut ids = BTreeSet::new();
+        for part in &built.parts {
+            assert!(ids.insert(&part.id));
+            solid(&part.id, &part.mesh);
+        }
+        let stringers: Vec<_> = built
+            .parts
+            .iter()
+            .filter(|part| part.id.contains("/stringer/"))
+            .collect();
+        assert_eq!(
+            stringers.len(),
+            if kind == StairKind::Straight { 2 } else { 4 }
+        );
+        assert!(
+            stringers
+                .iter()
+                .all(|part| part.mesh.material_slots == ["steel"])
+        );
+        for suffix in ["handrail", "post", "bar"] {
+            let details: Vec<_> = built
+                .parts
+                .iter()
+                .filter(|part| {
+                    part.id.contains("/balustrade/") && part.id.split('/').any(|s| s == suffix)
+                })
+                .collect();
+            assert!(!details.is_empty());
+            assert!(
+                details
+                    .iter()
+                    .all(|part| part.mesh.material_slots == ["iron"])
+            );
+        }
+        let max_rail = built
+            .parts
+            .iter()
+            .filter(|part| part.id.ends_with("/handrail"))
+            .map(|part| part.mesh.bounds().max[2])
+            .fold(f64::NEG_INFINITY, f64::max);
+        near(max_rail, p.total_rise + 0.95);
+    }
+    let mut p = stair_layout(StairKind::LShaped, 16);
+    p.landing_depth = 0.8;
+    assert!(
+        build_stair(&p)
+            .unwrap_err()
+            .to_string()
+            .contains("/landing_depth")
+    );
+    Ok(())
+}
+
+fn wall_opening(id: &str, kind: OpeningKind, face: FaceSel, offset: f64) -> OpeningSpec {
+    OpeningSpec {
+        id: id.into(),
+        kind,
+        face,
+        width: 1.2,
+        z0: 0.,
+        spring: 2.1,
+        depth: [0.; 2],
+        offsets: vec![offset],
+        levels: vec![],
+        array: None,
+        frame_steps: vec![],
+        hood: None,
+    }
+}
+
+#[test]
+fn path_wall_openings_are_named_and_span_the_wall_thickness() -> Result<()> {
+    let mut p = WallParams {
+        id: "wall".into(),
+        material: "marble".into(),
+        path: vec![[2., 5.], [8., 5.]],
+        height: 4.,
+        thickness: 0.35,
+        crenellation: None,
+    };
+    let door = wall_opening("door", OpeningKind::Rect, FaceSel::Segment(0), 2.);
+    let straight = build_wall_with_openings(&p, std::slice::from_ref(&door))?;
+    check(&straight);
+    let cutter = &straight.cutters[0];
+    assert_eq!(cutter.id, "wall/openings/door/segment1");
+    let b = cutter.mesh.bounds();
+    near(b.min[0], 3.4);
+    near(b.size()[0], door.width);
+    near(b.size()[2], door.spring);
+    assert!(b.min[1] < 5. - p.thickness / 2. && b.max[1] > 5. + p.thickness / 2.);
+    assert!(cutter.applies_to(&straight.parts[0]));
+
+    p.path.push([8., 11.]);
+    let arch = wall_opening(
+        "arch",
+        OpeningKind::RoundArch,
+        FaceSel::Named(Face::East),
+        0.4,
+    );
+    let corner = build_wall_with_openings(&p, &[door.clone(), arch.clone()])?;
+    check(&corner);
+    assert_eq!(corner.cutters.len(), 2);
+    assert_eq!(corner.cutters[0], *cutter);
+    let cutter = &corner.cutters[1];
+    assert_eq!(cutter.id, "wall/openings/arch/segment2");
+    assert_eq!(cutter.tangent, [0., 1., 0.]);
+    let b = cutter.mesh.bounds();
+    near(b.min[1], 7.8);
+    near(b.size()[1], arch.width);
+    near(b.size()[2], arch.spring + arch.width / 2.);
+    assert!(b.min[0] < 8. - p.thickness / 2. && b.max[0] > 8. + p.thickness / 2.);
+
+    let reverse_face = OpeningSpec {
+        face: FaceSel::Angle(180.),
+        ..arch
+    };
+    let reverse = openings(&p, &reverse_face)?;
+    assert_eq!(reverse[0].tangent, [0., -1., 0.]);
+    near(reverse[0].mesh.bounds().min[1], 7.);
+
+    p.crenellation = Some(Crenellation {
+        merlon_width: 0.5,
+        gap: 0.35,
+        height: 0.6,
+    });
+    let mut gate = wall_opening("gate", OpeningKind::PointedArch, FaceSel::Segment(1), 3.4);
+    gate.frame_steps = vec![FrameStep {
+        width: 1.4,
+        depth: 0.08,
+    }];
+    let crenellated = build_wall_with_openings(&p, std::slice::from_ref(&gate))?;
+    check(&crenellated);
+    assert!(crenellated.parts.len() > 1);
+    let [primary, reveal] = crenellated.cutters.as_slice() else {
+        panic!("missing gate cutters")
+    };
+    near(
+        primary.mesh.bounds().size()[2],
+        gate.spring + gate.width * (std::f64::consts::PI / 3.).sin(),
+    );
+    assert_eq!(reveal.id, "wall/openings/gate/segment2/step1");
+    near(reveal.mesh.bounds().size()[1], 1.4);
+    assert!(primary.applies_to(&crenellated.parts[0]));
+    assert!(
+        crenellated.parts[1..]
+            .iter()
+            .all(|merlon| !primary.applies_to(merlon))
+    );
+
+    gate.face = FaceSel::Segment(2);
+    assert!(
+        openings(&p, &gate)
+            .unwrap_err()
+            .to_string()
+            .contains("wall segment")
+    );
+    gate.face = FaceSel::Segment(1);
+    gate.offsets = vec![0.2];
+    assert!(
+        openings(&p, &gate)
+            .unwrap_err()
+            .to_string()
+            .contains("ends and miters")
+    );
+    Ok(())
+}

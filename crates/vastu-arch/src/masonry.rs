@@ -1,9 +1,9 @@
 use geo::{Area, Polygon, Validation};
 use glam::{DVec2, DVec3};
-use vastu_geom::{Frame, boxed, prism, prism_on_plane};
+use vastu_geom::{Frame, boxed, prism, prism_on_plane, prism_on_plane_fan};
 use vastu_mesh::Mesh;
 
-use crate::{Built, Result, at, check_count, check_id, invalid, part, positive, require};
+use crate::{Built, FaceSel, Result, at, check_count, check_id, invalid, part, positive, require};
 
 /// Wall centred on a polyline at Z = 0.
 #[derive(Clone, Debug)]
@@ -57,13 +57,36 @@ pub struct StairsParams {
 /// Extrude the entire sawtooth section as one concave prism.
 pub fn build_stairs(p: &StairsParams) -> Result<Built> {
     check_id(&p.id)?;
-    check_count(&p.id, p.count)?;
+    check_count(&format!("{}/count", p.id), p.count)?;
+    for (name, value) in [("width", p.width), ("rise", p.rise), ("run", p.run)] {
+        require(
+            positive(value),
+            &format!("{}/{name}", p.id),
+            "use a positive finite dimension",
+        )?;
+    }
     require(
-        [p.width, p.rise, p.run].into_iter().all(positive),
-        &p.id,
-        "use positive finite stair width, rise and run",
+        (p.rise * p.count as f64).is_finite(),
+        &format!("{}/rise", p.id),
+        "reduce rise or count to keep the total height finite",
     )?;
-    let mut section = vec![[0., 0.], [p.run * p.count as f64, 0.]];
+    let length = p.run * p.count as f64;
+    require(
+        length.is_finite(),
+        &format!("{}/run", p.id),
+        "reduce run or count to keep the total length finite",
+    )?;
+    require(
+        p.position.into_iter().all(f64::is_finite),
+        &format!("{}/position", p.id),
+        "use a finite position",
+    )?;
+    require(
+        p.rotation.is_finite(),
+        &format!("{}/rotation", p.id),
+        "use a finite rotation",
+    )?;
+    let mut section = vec![[0., 0.], [length, 0.]];
     for i in (1..=p.count).rev() {
         let z = i as f64 * p.rise;
         section.extend([[i as f64 * p.run, z], [(i - 1) as f64 * p.run, z]]);
@@ -75,8 +98,45 @@ pub fn build_stairs(p: &StairsParams) -> Result<Built> {
         up: DVec3::Z.into(),
         inward: across.into(),
     };
-    let mesh = at(&p.id, prism_on_plane(&section, p.width, frame))?;
+    let mesh = match prism_on_plane(&section, p.width, frame) {
+        // Preserve the original triangulation where it is well conditioned.
+        Ok(mesh) if stable_stair_faces(&mesh) => mesh,
+        _ => {
+            // Successive corners of the sawtooth are nominally collinear.
+            // Earcut can skip vertices on that diagonal or form slivers from
+            // rounding in i*run and i*rise. The lower rear corner sees the
+            // whole section and gives each boundary edge a nonzero fan area.
+            section.rotate_left(1);
+            at(
+                &format!("{}/profile", p.id),
+                prism_on_plane_fan(&section, p.width, frame),
+            )?
+        }
+    };
+    require(
+        exportable_stair_faces(&mesh),
+        &format!("{}/position", p.id),
+        "recenter the stair or increase its width, run or rise to survive vertex quantization",
+    )?;
     Ok(Built::single(part(&p.id, &p.material, false, mesh)?))
+}
+
+fn stable_stair_faces(mesh: &Mesh) -> bool {
+    mesh.indices.as_chunks::<3>().0.iter().all(|tri| {
+        let [a, b, c] = tri.map(|i| DVec3::from(mesh.positions[i as usize]));
+        let (u, v) = (b - a, c - a);
+        u.cross(v).length() > 1e-12 * u.length() * v.length()
+    }) && exportable_stair_faces(mesh)
+}
+
+pub(crate) fn exportable_stair_faces(mesh: &Mesh) -> bool {
+    mesh.indices.as_chunks::<3>().0.iter().all(|tri| {
+        let [a, b, c] = tri.map(|i| {
+            let point = DVec3::from(mesh.positions[i as usize]).as_vec3();
+            point.as_dvec3()
+        });
+        a.is_finite() && b.is_finite() && c.is_finite() && (b - a).cross(c - a) != DVec3::ZERO
+    })
 }
 
 // Join two corresponding CCW loops, leaving the centre open. At each station
@@ -100,7 +160,7 @@ pub(crate) fn ring(stations: impl Iterator<Item = (DVec2, DVec2)>, height: f64) 
     mesh
 }
 
-struct WallPath {
+pub(crate) struct WallPath {
     points: Vec<DVec2>,
     directions: Vec<DVec2>,
     left: Vec<DVec2>,
@@ -109,7 +169,7 @@ struct WallPath {
 }
 
 impl WallPath {
-    fn new(p: &WallParams) -> Result<Self> {
+    pub(crate) fn new(p: &WallParams) -> Result<Self> {
         require(
             p.path.len() >= 2 && positive(p.height) && positive(p.thickness),
             &p.id,
@@ -171,6 +231,78 @@ impl WallPath {
         })
     }
 
+    fn usable_run(&self, i: usize) -> [f64; 2] {
+        let j = (i + 1) % self.points.len();
+        let along = |point: DVec2| (point - self.points[i]).dot(self.directions[i]);
+        [
+            along(self.left[i]).max(along(self.right[i])),
+            along(self.left[j]).min(along(self.right[j])),
+        ]
+    }
+
+    pub(crate) fn opening_faces(
+        &self,
+        p: &WallParams,
+        selection: FaceSel,
+        node: &str,
+    ) -> Result<Vec<PathWallFace>> {
+        let mut faces = Vec::new();
+        for (i, &dir) in self.directions.iter().enumerate() {
+            let right = -dir.perp();
+            let matches = |normal: DVec2| (normal - right).length() < 1e-10;
+            let named_side = |normal: DVec2| {
+                if matches(normal) {
+                    Some(1.)
+                } else if matches(-normal) {
+                    Some(-1.)
+                } else {
+                    None
+                }
+            };
+            let side = match selection {
+                FaceSel::Segment(index) => (index == i).then_some(1.),
+                FaceSel::All => Some(1.),
+                FaceSel::Cardinal => (right.x.abs().max(right.y.abs()) > 1. - 1e-14).then_some(1.),
+                FaceSel::Named(face) => named_side(face.normal()),
+                FaceSel::Angle(deg) => named_side(DVec2::from_angle(deg.to_radians())),
+            };
+            let Some(side) = side else { continue };
+            let normal = right * side;
+            let end = self.points[(i + 1) % self.points.len()];
+            let length = (end - self.points[i]).length();
+            let midpoint = length / 2.;
+            let [start, end] = self.usable_run(i).map(|x| x - midpoint);
+            let limits = if side > 0. {
+                [start, end]
+            } else {
+                [-end, -start]
+            };
+            faces.push(PathWallFace {
+                index: i,
+                limits,
+                offsets_from_midpoint: if matches!(selection, FaceSel::Segment(_)) {
+                    -midpoint
+                } else {
+                    0.
+                },
+                frame: Frame {
+                    origin: (self.points[i] + dir * midpoint + normal * (p.thickness / 2.))
+                        .extend(0.)
+                        .into(),
+                    tangent: (dir * side).extend(0.).into(),
+                    up: DVec3::Z.into(),
+                    inward: (-normal).extend(0.).into(),
+                },
+            });
+        }
+        require(
+            !faces.is_empty(),
+            node,
+            "select an existing zero-based wall segment or a matching outward face",
+        )?;
+        Ok(faces)
+    }
+
     fn body(&self, p: &WallParams) -> Result<Mesh> {
         if !self.closed {
             let outline: Vec<_> = self
@@ -213,11 +345,8 @@ impl WallPath {
             "use positive finite merlon width, gap and height",
         )?;
         for (i, &dir) in self.directions.iter().enumerate() {
-            let j = (i + 1) % self.points.len();
             // Keep each full-width block supported up to both miter lines.
-            let along = |point: DVec2| (point - self.points[i]).dot(dir);
-            let start = along(self.left[i]).max(along(self.right[i]));
-            let end = along(self.left[j]).min(along(self.right[j]));
+            let [start, end] = self.usable_run(i);
             let count = ((end - start + c.gap) / pitch).floor() as usize;
             check_count(&p.id, (built.parts.len() - 1).saturating_add(count).max(1))?;
             for k in 0..count {
@@ -240,13 +369,37 @@ impl WallPath {
     }
 }
 
-/// Construct a single watertight mitered wall with optional separate merlons.
+pub(crate) struct PathWallFace {
+    pub index: usize,
+    pub frame: Frame,
+    pub limits: [f64; 2],
+    pub offsets_from_midpoint: f64,
+}
+
+/// Construct a cuttable watertight mitered wall with optional separate merlons.
 pub fn build_wall(p: &WallParams) -> Result<Built> {
     check_id(&p.id)?;
     let path = WallPath::new(p)?;
-    let mut built = Built::single(part(&p.id, &p.material, false, path.body(p)?)?);
+    let mut built = Built::single(part(&p.id, &p.material, true, path.body(p)?)?);
     if let Some(c) = p.crenellation {
         path.merlons(p, c, &mut built)?;
+    }
+    Ok(built)
+}
+
+/// Construct a mitered wall and attach named through-cutters for the build backend.
+/// The wall body is the target. Merlons remain individual solids above it.
+pub fn build_wall_with_openings(p: &WallParams, specs: &[crate::OpeningSpec]) -> Result<Built> {
+    let mut built = build_wall(p)?;
+    let mut ids = std::collections::BTreeSet::new();
+    for spec in specs {
+        require(
+            ids.insert(&spec.id),
+            &format!("{}/openings/{}", p.id, spec.id),
+            "give each opening family a unique ID",
+        )?;
+        built.cutters.extend(crate::openings(p, spec)?);
+        check_count(&format!("{}/openings", p.id), built.cutters.len())?;
     }
     Ok(built)
 }
