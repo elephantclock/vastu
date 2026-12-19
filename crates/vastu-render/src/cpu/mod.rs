@@ -54,6 +54,7 @@ pub fn render(
             material,
             &opts.asset_root,
             &mut report.warnings,
+            geometry.cut_height,
         ));
     }
     for batch in &geometry.batches {
@@ -163,9 +164,14 @@ fn color(
         .map(|(index, list)| {
             let origin @ [tx, ty] = bins.origin(index);
             let mut hits = [Hit::default(); AREA];
+            let mut transparent = Vec::new();
             for &id in list {
                 let tri = &bins.triangles[id as usize];
                 let material = &materials.surfaces[tri.material];
+                if material.blended {
+                    transparent.push(id);
+                    continue;
+                }
                 tri.rasterize(origin, |i, depth, bary| {
                     if depth >= hits[i].depth && material.visible(tri, bary) {
                         hits[i] = Hit {
@@ -192,6 +198,29 @@ fn color(
                         light.shade(tri, &materials.surfaces[tri.material], hit.bary, shadows)
                     };
                 }
+            }
+            // Reverse Z: sort surviving samples from small to large depth.
+            // Per-pixel ordering also handles intersecting panes.
+            let mut fragments = Vec::new();
+            for id in transparent {
+                let tri = &bins.triangles[id as usize];
+                tri.rasterize(origin, |i, depth, bary| {
+                    if depth >= hits[i].depth && materials.surfaces[tri.material].visible(tri, bary)
+                    {
+                        fragments.push((depth, id, i, bary));
+                    }
+                });
+            }
+            fragments.sort_by(|a, b| a.0.total_cmp(&b.0));
+            for (_, id, i, bary) in fragments {
+                let tri = &bins.triangles[id as usize];
+                let surface = &materials.surfaces[tri.material];
+                surface.blend(
+                    &mut tile[i],
+                    light.shade(tri, surface, bary, shadows),
+                    tri,
+                    bary,
+                );
             }
             tile
         })

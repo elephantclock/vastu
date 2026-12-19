@@ -21,6 +21,8 @@ use vastu_mesh::{Aabb, Mesh, Node, Scene, Transform};
 pub struct BuildOutput {
     /// Successfully assembled nodes, even if an independent node failed.
     pub scene: Scene,
+    /// Resolved architecture, schedules and services when building input is present.
+    pub building: Option<vastu_bim::Building>,
     /// Machine-readable build result.
     pub report: BuildReport,
     /// Ordered logical events, identical on cache hits.
@@ -125,6 +127,7 @@ pub enum EventKind {
 impl BuildOutput {
     pub(crate) fn new(name: &str) -> Self {
         Self {
+            building: None,
             scene: Scene {
                 name: name.into(),
                 ..Default::default()
@@ -168,7 +171,29 @@ impl BuildOutput {
         self.timing_ms.insert(id.into(), result.millis);
         let mut triangles = 0;
         let mut applied = vec![];
+        if let crate::plan::Work::Building(b) = &node.work {
+            self.building = Some((**b).clone());
+        }
         match result.chunk {
+            Some(Chunk::Building(meshes)) => {
+                for (part, mesh) in meshes {
+                    if self.scene.meshes.contains_key(&part) {
+                        self.report.diagnostics.push(graph.error(
+                            id,
+                            vastu_core::DUPLICATE,
+                            format!("duplicate part '{part}'"),
+                        ));
+                        continue;
+                    }
+                    triangles += mesh.triangle_count();
+                    self.single(&part, mesh);
+                }
+                if let Some(building) = &self.building {
+                    self.openings
+                        .extend(crate::measurements::building_openings(building));
+                    applied = self.openings.iter().map(|o| o.id.clone()).collect();
+                }
+            }
             Some(Chunk::Solid {
                 parts,
                 misses,

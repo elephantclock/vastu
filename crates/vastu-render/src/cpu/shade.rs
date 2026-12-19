@@ -84,6 +84,8 @@ pub(super) struct Surface {
     metallic: f32,
     roughness: f32,
     cutoff: f32,
+    pub blended: bool,
+    cut_height: Option<f32>,
     flags: u8,
     albedo_map: Option<Texture>,
     normal_map: Option<Texture>,
@@ -91,13 +93,21 @@ pub(super) struct Surface {
 }
 
 impl Surface {
-    pub fn new(key: &str, material: &Material, root: &Path, warnings: &mut Vec<String>) -> Self {
+    pub fn new(
+        key: &str,
+        material: &Material,
+        root: &Path,
+        warnings: &mut Vec<String>,
+        cut_height: Option<f32>,
+    ) -> Self {
         let [base, [metallic, roughness, cutoff, flags]] = material_uniform(key, material);
         Self {
             base: base.into(),
             metallic,
             roughness,
             cutoff,
+            blended: crate::prepare::blended(key, material),
+            cut_height,
             flags: flags as u8,
             albedo_map: Texture::load(root, material.base_color_texture.as_deref(), true, warnings),
             normal_map: Texture::load(root, material.normal_texture.as_deref(), false, warnings),
@@ -115,7 +125,15 @@ impl Surface {
     }
 
     pub fn casts_shadow(&self) -> bool {
-        self.flags & 8 == 0
+        !self.blended && self.flags & 8 == 0
+    }
+
+    // The GPU blends tone-mapped colours in a linear sRGB attachment.
+    pub fn blend(&self, dst: &mut [u8; 4], src: [u8; 4], tri: &Triangle, bary: Vec3) {
+        let alpha = self.albedo(tri.uv(tri.perspective(bary))).w;
+        for k in 0..3 {
+            dst[k] = srgb_encode(srgb_decode(src[k]) * alpha + srgb_decode(dst[k]) * (1. - alpha));
+        }
     }
 
     fn albedo(&self, uv: Vec2) -> Vec4 {
@@ -125,6 +143,12 @@ impl Surface {
     }
 
     pub fn visible(&self, tri: &Triangle, bary: Vec3) -> bool {
+        if self
+            .cut_height
+            .is_some_and(|z| tri.world(tri.perspective(bary)).z > z)
+        {
+            return false;
+        }
         self.cutoff == 0. || self.albedo(tri.uv(tri.perspective(bary))).w >= self.cutoff
     }
 

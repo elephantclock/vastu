@@ -1,0 +1,351 @@
+# 30 x 25 m site, driveway and pedestrian gates.
+
+[[material]]
+id = "limestone"
+base_color = "#D5AD79"
+
+[[material]]
+id = "bronze"
+base_color = "#594130"
+
+[[material]]
+id = "gravel"
+base_color = "#C5AF8D"
+
+[[material]]
+id = "sandstone"
+base_color = "#AF7446"
+
+[[material]]
+id = "pavers"
+base_color = "#B5A28D"
+
+[[material]]
+id = "pine"
+base_color = "#3F5835"
+
+[[material]]
+id = "slate"
+base_color = "#39494E"
+
+[[structure]]
+id = "plot"
+kind = "box"
+size = [30, 25, 0.105]
+position = [9, 6, -0.36]
+material = "gravel"
+
+[[structure]]
+id = "lawn_east"
+kind = "box"
+size = [5.6, 23, 0.24]
+position = [20.8, 6, -0.255]
+material = "lawn"
+
+[[structure]]
+id = "rear_garden"
+kind = "box"
+size = [22, 4.4, 0.24]
+position = [7, 16.2, -0.255]
+material = "lawn"
+
+[[structure]]
+id = "front_garden"
+kind = "box"
+size = [6, 6.5, 0.24]
+position = [3, -3.25, -0.255]
+material = "lawn"
+
+[[structure]]
+id = "front_garden_east"
+kind = "box"
+size = [6, 6.5, 0.24]
+position = [15, -3.25, -0.255]
+material = "lawn"
+
+[[structure]]
+id = "entry_walk"
+kind = "box"
+size = [6, 6.6, 0.25]
+position = [9, -3.3, -0.255]
+material = "path_tiles"
+
+[[structure]]
+id = "parking"
+kind = "box"
+size = [6, 17, 0.24]
+position = [-3, 2, -0.255]
+material = "pavers"
+
+[[structure]]
+id = "parking_divider"
+kind = "box"
+size = [0.1, 5, 0.012]
+position = [-3, -3, -0.015]
+material = "porcelain_white"
+
+[[structure]]
+id = "parking_stops"
+kind = "box"
+size = [2, 0.2, 0.13]
+position = [-4.5, -0.55, -0.015]
+material = "concrete"
+array = { count = 2, spacing = 3, direction = [1, 0, 0] }
+
+[[wall]]
+id = "perimeter"
+level = "ground"
+type = "external"
+path = [[-5.85, -6.3], [-5.85, 18.35], [23.85, 18.35], [23.85, -6.3], [11.1, -6.3]]
+height = 1.95
+base_offset = -0.25
+
+[[wall]]
+id = "street"
+level = "ground"
+type = "external"
+from = [-0.35, -6.3]
+to = [6.9, -6.3]
+height = 1.95
+base_offset = -0.25
+
+[[structure]]
+id = "gate_posts"
+kind = "box"
+size = [0.5, 0.58, 2.48]
+position = [6.9, -6.3, -0.25]
+material = "limestone"
+array = { count = 2, spacing = 4.2, direction = [1, 0, 0] }
+
+[[structure]]
+id = "gate"
+kind = "box"
+size = [0.086, 0.1, 1.91]
+position = [7.25, -6.29, 0]
+material = "bronze"
+array = { count = 19, spacing = 0.193, direction = [1, 0, 0] }
+
+[[structure]]
+id = "gate_rails"
+kind = "box"
+size = [3.72, 0.12, 0.09]
+position = [9, -6.29, 0.13]
+material = "aluminium"
+array = { count = 2, spacing = 1.54, direction = [0, 0, 1] }
+
+[[scatter]]
+id = "palm_west"
+species = "palm"
+area = [[0.65, -3.0500000000000003], [1.35, -3.0500000000000003], [1.35, -2.35], [0.65, -2.35]]
+spacing = 0.65
+height = [5.5, 6.8]
+
+[[scatter]]
+id = "palm_east"
+species = "palm"
+area = [[16.9, -3.45], [17.6, -3.45], [17.6, -2.75], [16.9, -2.75]]
+spacing = 0.65
+height = [5.5, 6.8]
+
+[[scatter]]
+id = "palm_rear"
+species = "palm"
+area = [[20.65, 13.65], [21.35, 13.65], [21.35, 14.35], [20.65, 14.35]]
+spacing = 0.65
+height = [5.5, 6.8]
+
+[[scatter]]
+id = "hedge_0"
+species = "shrub"
+area = [[0.5, -5.8], [5.5, -5.8], [5.5, -4.4], [0.5, -4.4]]
+spacing = 0.7
+height = [0.55, 1.1]
+
+[[scatter]]
+id = "hedge_1"
+species = "shrub"
+area = [[12.6, -5.8], [17.6, -5.8], [17.6, -4.4], [12.6, -4.4]]
+spacing = 0.7
+height = [0.55, 1.1]
+
+# Deep entrance portal, brise-soleil and projecting string courses.
+
+[[structure]]
+id = "canopy"
+kind = "box"
+size = [5.65, 2.1, 0.31]
+position = [9, -1.08, 3.16]
+material = "limestone"
+
+[[structure]]
+id = "canopy_shadow"
+kind = "box"
+size = [5.49, 2, 0.07]
+position = [9, -1.08, 3.09]
+material = "bronze"
+
+[[structure]]
+id = "portico"
+kind = "box"
+size = [0.54, 0.62, 3.11]
+position = [6.55, -1.61, 0]
+material = "limestone"
+array = { count = 2, spacing = 4.9, direction = [1, 0, 0] }
+
+[[structure]]
+id = "portico_bases"
+kind = "box"
+size = [0.72, 0.76, 0.34]
+position = [6.55, -1.61, 0]
+material = "sandstone"
+array = { count = 2, spacing = 4.9, direction = [1, 0, 0] }
+
+[[structure]]
+id = "portal_fins"
+kind = "box"
+size = [0.19, 1.08, 4.81]
+position = [6.65, -0.65, 3.47]
+material = "limestone"
+array = { count = 2, spacing = 4.7, direction = [1, 0, 0] }
+
+[[structure]]
+id = "portal_cap"
+kind = "box"
+size = [4.88, 1.08, 0.24]
+position = [9, -0.65, 8.1]
+material = "limestone"
+
+[[structure]]
+id = "screen"
+kind = "box"
+size = [0.062, 0.23, 4.64]
+position = [7.06, -0.86, 3.47]
+material = "bronze"
+array = { count = 10, spacing = 0.162, direction = [1, 0, 0] }
+
+[[structure]]
+id = "screen_right"
+kind = "box"
+size = [0.062, 0.23, 4.64]
+position = [9.48, -0.86, 3.47]
+material = "bronze"
+array = { count = 10, spacing = 0.162, direction = [1, 0, 0] }
+
+[[structure]]
+id = "cornice_left"
+kind = "box"
+size = [6.65, 0.72, 0.23]
+position = [3.1, -0.31, 7.78]
+material = "limestone"
+
+[[structure]]
+id = "band_left"
+kind = "box"
+size = [6.6, 0.36, 0.17]
+position = [3.1, -0.21, 3.44]
+material = "limestone"
+
+[[structure]]
+id = "fins_left"
+kind = "box"
+size = [0.14, 0.42, 7.77]
+position = [0.3799999999999999, -0.25, 0.02]
+material = "limestone"
+array = { count = 2, spacing = 5.48, direction = [1, 0, 0] }
+
+[[structure]]
+id = "cornice_right"
+kind = "box"
+size = [6.65, 0.72, 0.23]
+position = [14.9, -0.31, 7.78]
+material = "limestone"
+
+[[structure]]
+id = "band_right"
+kind = "box"
+size = [6.6, 0.36, 0.17]
+position = [14.9, -0.21, 3.44]
+material = "limestone"
+
+[[structure]]
+id = "fins_right"
+kind = "box"
+size = [0.14, 0.42, 7.77]
+position = [12.18, -0.25, 0.02]
+material = "limestone"
+array = { count = 2, spacing = 5.48, direction = [1, 0, 0] }
+
+[[structure]]
+id = "shade_west0"
+kind = "box"
+size = [4.1, 0.87, 0.11]
+position = [3.2, -0.45, 2.77]
+material = "bronze"
+
+[[structure]]
+id = "trim_west0"
+kind = "box"
+size = [0.1, 0.24, 2.4]
+position = [1.1500000000000004, -0.255, 0.37]
+material = "limestone"
+array = { count = 2, spacing = 4.1, direction = [1, 0, 0] }
+
+[[structure]]
+id = "shade_west1"
+kind = "box"
+size = [4.1, 0.87, 0.11]
+position = [3.2, -0.45, 6.37]
+material = "bronze"
+
+[[structure]]
+id = "trim_west1"
+kind = "box"
+size = [0.1, 0.24, 2.4]
+position = [1.1500000000000004, -0.255, 3.97]
+material = "limestone"
+array = { count = 2, spacing = 4.1, direction = [1, 0, 0] }
+
+[[structure]]
+id = "shade_east0"
+kind = "box"
+size = [2.95, 0.87, 0.11]
+position = [13.75, -0.45, 2.77]
+material = "bronze"
+
+[[structure]]
+id = "trim_east0"
+kind = "box"
+size = [0.1, 0.24, 2.4]
+position = [12.275, -0.255, 0.37]
+material = "limestone"
+array = { count = 2, spacing = 2.95, direction = [1, 0, 0] }
+
+[[structure]]
+id = "shade_east1"
+kind = "box"
+size = [2.95, 0.87, 0.11]
+position = [13.75, -0.45, 6.37]
+material = "bronze"
+
+[[structure]]
+id = "trim_east1"
+kind = "box"
+size = [0.1, 0.24, 2.4]
+position = [12.275, -0.255, 3.97]
+material = "limestone"
+array = { count = 2, spacing = 2.95, direction = [1, 0, 0] }
+
+# Surrounding hardscape and asphalt beyond the site boundary.
+[[structure]]
+id = "street_paving"
+kind = "box"
+position = [9, -9.9, -0.4]
+size = [75, 6.8, 0.32]
+material = "slate"
+
+[[structure]]
+id = "surroundings"
+kind = "box"
+position = [9, 6, -0.68]
+size = [140, 140, 0.3]
+material = "terrain_sand"

@@ -7,13 +7,23 @@ fn complete_linear_library() {
     let map = library();
     let names = "white_marble marble_dome red_sandstone paving_red path_tiles lawn terrain_grass
         terrain_dry terrain_sand bark foliage_cypress foliage_broadleaf foliage_palm foliage_shrub
-        foliage_impostor water gold glass plaster wood";
-    assert_eq!(map.len(), 20);
+        foliage_impostor water gold glass plaster wood render concrete block insulation tiles_floor
+        porcelain_white aluminium wood_door marble_floor";
+    assert_eq!(map.len(), 29);
+    assert_eq!(scenery_library().len(), 20);
+    assert_eq!(map["glass"].base_color[3], 0.25);
     for key in names.split_whitespace() {
         let m = &map[key];
         assert!(m.base_color.iter().all(|c| (0.0..=1.).contains(c)));
         assert!((0.04..=1.).contains(&m.roughness) && m.tile_m > 0.);
-        assert_eq!(m.metallic, if key == "gold" { 1. } else { 0. });
+        assert_eq!(
+            m.metallic,
+            match key {
+                "gold" => 1.,
+                "aluminium" => 0.92,
+                _ => 0.,
+            }
+        );
         assert_eq!(m.alpha_cutoff.is_some(), key.starts_with("foliage_"));
     }
 }

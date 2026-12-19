@@ -1,0 +1,1389 @@
+# Dar Al Yasmin | metres, north along +Y. Street frontage to the south.
+include = ["site.toml", "interiors.toml"]
+
+[world]
+name = "Dar Al Yasmin"
+look = "midday"
+seed = 18
+
+[look]
+sun = { azimuth = 145, elevation = 41 }
+exposure = 1.18
+
+[rules]
+packs = ["generic"]
+
+
+[[level]]
+id = "ground"
+name = "Ground floor"
+elevation = 0
+height = 3.6
+
+[[level]]
+id = "first"
+name = "First floor"
+elevation = 3.6
+height = 3.4
+
+[[level]]
+id = "roof"
+name = "Roof terrace"
+elevation = 7
+height = 2.8
+
+# Exterior paths run counterclockwise. Layers read from inside to outside.
+[[wall_type]]
+id = "external"
+name = "Insulated block, sand render"
+external = true
+layers = [
+  { material = "plaster", thickness = 0.02, function = "finish" },
+  { material = "block", thickness = 0.20, function = "structure" },
+  { material = "insulation", thickness = 0.06, function = "insulation" },
+  { material = "render", thickness = 0.02, function = "finish" },
+]
+
+[[wall_type]]
+id = "partition"
+name = "Plastered internal block"
+layers = [
+  { material = "plaster", thickness = 0.015, function = "finish" },
+  { material = "block", thickness = 0.12, function = "structure" },
+  { material = "plaster", thickness = 0.015, function = "finish" },
+]
+
+# Ground floor
+
+[[wall]]
+id = "ext_g"
+type = "external"
+level = "ground"
+path = [[0, 0], [18, 0], [18, 14], [0, 14]]
+closed = true
+
+[[wall]]
+id = "g_x44_1"
+level = "ground"
+type = "partition"
+from = [4.4, 5.3]
+to = [4.4, 9.4]
+
+[[wall]]
+id = "g_x64_1"
+level = "ground"
+type = "partition"
+from = [6.4, 0]
+to = [6.4, 14]
+
+[[wall]]
+id = "g_x94_1"
+level = "ground"
+type = "partition"
+from = [9.4, 7.4]
+to = [9.4, 14]
+
+[[wall]]
+id = "g_x116_1"
+level = "ground"
+type = "partition"
+from = [11.6, 0]
+to = [11.6, 14]
+
+[[wall]]
+id = "g_x136_1"
+level = "ground"
+type = "partition"
+from = [13.6, 10.4]
+to = [13.6, 14]
+
+[[wall]]
+id = "g_x159_1"
+level = "ground"
+type = "partition"
+from = [15.9, 0]
+to = [15.9, 5.3]
+
+[[wall]]
+id = "g_x163_1"
+level = "ground"
+type = "partition"
+from = [16.3, 10.4]
+to = [16.3, 14]
+
+[[wall]]
+id = "g_y27_1"
+level = "ground"
+type = "partition"
+from = [15.9, 2.7]
+to = [18, 2.7]
+
+[[wall]]
+id = "g_y53_1"
+level = "ground"
+type = "partition"
+from = [0, 5.3]
+to = [18, 5.3]
+
+[[wall]]
+id = "g_y74_1"
+level = "ground"
+type = "partition"
+from = [4.4, 7.4]
+to = [11.6, 7.4]
+
+[[wall]]
+id = "g_y94_1"
+level = "ground"
+type = "partition"
+from = [0, 9.4]
+to = [6.4, 9.4]
+
+[[wall]]
+id = "g_y104_1"
+level = "ground"
+type = "partition"
+from = [11.6, 10.4]
+to = [18, 10.4]
+
+[[wall]]
+id = "g_y122_1"
+level = "ground"
+type = "partition"
+from = [11.6, 12.2]
+to = [13.6, 12.2]
+
+[[wall]]
+id = "g_y126_1"
+level = "ground"
+type = "partition"
+from = [6.4, 12.6]
+to = [9.4, 12.6]
+
+[[room]]
+id = "majlis"
+name = "Majlis"
+level = "ground"
+use = "majlis"
+boundary = [[0, 0], [6.4, 0], [6.4, 5.3], [0, 5.3]]
+ceiling_height = 3.29
+floor_finish = "marble_floor"
+
+[[room]]
+id = "entrance"
+name = "Entrance"
+level = "ground"
+use = "entrance"
+boundary = [[6.4, 0], [11.6, 0], [11.6, 5.3], [6.4, 5.3]]
+ceiling_height = 3.29
+floor_finish = "marble_floor"
+
+[[room]]
+id = "guest_bedroom"
+name = "Guest Bedroom"
+level = "ground"
+use = "bedroom"
+boundary = [[11.6, 0], [15.9, 0], [15.9, 5.3], [11.6, 5.3]]
+ceiling_height = 3.29
+
+[[room]]
+id = "guest_bath"
+name = "Guest Bath"
+level = "ground"
+use = "bathroom"
+boundary = [[15.9, 0], [18, 0], [18, 2.7], [15.9, 2.7]]
+ceiling_height = 3.29
+
+[[room]]
+id = "store"
+name = "Store"
+level = "ground"
+use = "store"
+boundary = [[15.9, 2.7], [18, 2.7], [18, 5.3], [15.9, 5.3]]
+ceiling_height = 3.29
+
+[[room]]
+id = "dining"
+name = "Dining"
+level = "ground"
+use = "dining"
+boundary = [[0, 5.3], [4.4, 5.3], [4.4, 9.4], [0, 9.4]]
+ceiling_height = 3.29
+
+[[room]]
+id = "guest_wc"
+name = "Guest WC"
+level = "ground"
+use = "wc"
+boundary = [[4.4, 5.3], [6.4, 5.3], [6.4, 7.4], [4.4, 7.4]]
+ceiling_height = 3.29
+
+[[room]]
+id = "passage"
+name = "Passage"
+level = "ground"
+use = "corridor"
+boundary = [[4.4, 7.4], [6.4, 7.4], [6.4, 9.4], [4.4, 9.4]]
+ceiling_height = 3.29
+
+[[room]]
+id = "hall"
+name = "Hall"
+level = "ground"
+use = "lobby"
+boundary = [[6.4, 5.3], [11.6, 5.3], [11.6, 7.4], [6.4, 7.4]]
+ceiling_height = 3.29
+floor_finish = "marble_floor"
+
+[[room]]
+id = "family_living"
+name = "Family Living"
+level = "ground"
+use = "living"
+boundary = [[0, 9.4], [6.4, 9.4], [6.4, 14], [0, 14]]
+ceiling_height = 3.29
+
+[[room]]
+id = "kitchen"
+name = "Kitchen"
+level = "ground"
+use = "kitchen"
+boundary = [[11.6, 5.3], [18, 5.3], [18, 10.4], [11.6, 10.4]]
+ceiling_height = 3.29
+
+[[room]]
+id = "pantry"
+name = "Pantry"
+level = "ground"
+use = "pantry"
+boundary = [[11.6, 10.4], [13.6, 10.4], [13.6, 12.2], [11.6, 12.2]]
+ceiling_height = 3.29
+
+[[room]]
+id = "laundry"
+name = "Laundry"
+level = "ground"
+use = "laundry"
+boundary = [[11.6, 12.2], [13.6, 12.2], [13.6, 14], [11.6, 14]]
+ceiling_height = 3.29
+
+[[room]]
+id = "maids_room"
+name = "Maid\u2019s room"
+level = "ground"
+use = "maid_room"
+boundary = [[13.6, 10.4], [16.3, 10.4], [16.3, 14], [13.6, 14]]
+ceiling_height = 3.29
+
+[[room]]
+id = "maids_bath"
+name = "Maid\u2019s bathroom"
+level = "ground"
+use = "bathroom"
+boundary = [[16.3, 10.4], [18, 10.4], [18, 14], [16.3, 14]]
+ceiling_height = 3.29
+
+[[room]]
+id = "stair_g"
+name = "Stair G"
+level = "ground"
+use = "stair"
+boundary = [[6.4, 7.4], [9.4, 7.4], [9.4, 12.6], [6.4, 12.6]]
+
+[[room]]
+id = "landing_g"
+name = "Landing G"
+level = "ground"
+use = "lobby"
+boundary = [[9.4, 7.4], [11.6, 7.4], [11.6, 14], [9.4, 14]]
+ceiling_height = 3.29
+floor_finish = "marble_floor"
+
+[[room]]
+id = "linen_g"
+name = "Linen G"
+level = "ground"
+use = "store"
+boundary = [[6.4, 12.6], [9.4, 12.6], [9.4, 14], [6.4, 14]]
+ceiling_height = 3.29
+
+[[door]]
+id = "main_entrance"
+wall = "ext_g_1"
+offset = 9
+width = 1.8
+height = 2.7
+operation = "double"
+opens_into = "entrance"
+
+[[door]]
+id = "d_majlis"
+wall = "g_x64_1"
+offset = 2.8
+width = 1.4
+height = 2.3
+operation = "double"
+opens_into = "majlis"
+
+[[door]]
+id = "d_guest_bedroom"
+wall = "g_x116_1"
+offset = 3.8
+width = 1
+height = 2.3
+operation = "single_left"
+opens_into = "guest_bedroom"
+
+[[door]]
+id = "d_guest_bath"
+wall = "g_x159_1"
+offset = 1.5
+width = 0.9
+height = 2.3
+operation = "single_left"
+opens_into = "guest_bath"
+
+[[door]]
+id = "d_store"
+wall = "g_x159_1"
+offset = 4
+width = 0.9
+height = 2.3
+operation = "single_left"
+opens_into = "store"
+
+[[door]]
+id = "d_guest_wc"
+wall = "g_y53_1"
+offset = 5.4
+width = 0.9
+height = 2.3
+operation = "single_left"
+opens_into = "guest_wc"
+
+[[door]]
+id = "d_hall"
+wall = "g_y53_1"
+offset = 9
+width = 2
+height = 2.3
+operation = "double"
+opens_into = "hall"
+
+[[door]]
+id = "d_guest_wc_side"
+wall = "g_x64_1"
+offset = 6.35
+width = 0.9
+height = 2.3
+operation = "single_left"
+opens_into = "guest_wc"
+
+[[door]]
+id = "d_dining"
+wall = "g_x44_1"
+offset = 3.1
+width = 1.1
+height = 2.3
+operation = "single_left"
+opens_into = "dining"
+
+[[door]]
+id = "d_family_living"
+wall = "g_y94_1"
+offset = 5.4
+width = 1.3
+height = 2.3
+operation = "single_left"
+opens_into = "family_living"
+
+[[door]]
+id = "d_dining_side"
+wall = "g_y94_1"
+offset = 2.2
+width = 1.8
+height = 2.3
+operation = "double"
+opens_into = "dining"
+
+[[door]]
+id = "d_kitchen"
+wall = "g_x116_1"
+offset = 6.35
+width = 1.2
+height = 2.3
+operation = "single_left"
+opens_into = "kitchen"
+
+[[door]]
+id = "d_pantry"
+wall = "g_y104_1"
+offset = 1.0
+width = 0.9
+height = 2.3
+operation = "single_left"
+opens_into = "pantry"
+
+[[door]]
+id = "d_laundry"
+wall = "g_x116_1"
+offset = 13
+width = 0.9
+height = 2.3
+operation = "single_left"
+opens_into = "laundry"
+
+[[door]]
+id = "d_maids_room"
+wall = "g_y104_1"
+offset = 3.3
+width = 0.95
+height = 2.3
+operation = "single_left"
+opens_into = "maids_room"
+
+[[door]]
+id = "d_maids_bath"
+wall = "g_x163_1"
+offset = 1.6
+width = 0.9
+height = 2.3
+operation = "single_left"
+opens_into = "maids_bath"
+
+[[door]]
+id = "d_passage"
+wall = "g_x64_1"
+offset = 8.1
+width = 0.95
+height = 2.3
+operation = "single_left"
+opens_into = "passage"
+
+[[door]]
+id = "d_stair_g"
+wall = "g_y74_1"
+offset = 3.5
+width = 1.5
+height = 2.3
+operation = "double"
+opens_into = "stair_g"
+
+[[door]]
+id = "d_landing_g"
+wall = "g_y74_1"
+offset = 6.1
+width = 1.4
+height = 2.3
+operation = "double"
+opens_into = "landing_g"
+
+[[door]]
+id = "d_linen_g"
+wall = "g_y126_1"
+offset = 1.5
+width = 0.9
+height = 2.3
+operation = "single_left"
+opens_into = "linen_g"
+
+[[window]]
+id = "w_g1_1"
+wall = "ext_g_1"
+offset = 3.2
+width = 3.8
+height = 2.15
+sill = 0.52
+operation = "sliding"
+panes = 3
+
+[[window]]
+id = "w_g1_2"
+wall = "ext_g_1"
+offset = 13.75
+width = 2.65
+height = 2.15
+sill = 0.52
+operation = "sliding"
+panes = 3
+
+[[window]]
+id = "w_g1_3"
+wall = "ext_g_1"
+offset = 16.95
+width = 0.87
+height = 0.95
+sill = 1.5
+operation = "casement"
+panes = 1
+
+[[window]]
+id = "w_g2_1"
+wall = "ext_g_2"
+offset = 1.45
+width = 1
+height = 0.95
+sill = 1.5
+operation = "casement"
+panes = 1
+
+[[window]]
+id = "w_g2_2"
+wall = "ext_g_2"
+offset = 4
+width = 1
+height = 0.95
+sill = 1.5
+operation = "casement"
+panes = 1
+
+[[window]]
+id = "w_g2_3"
+wall = "ext_g_2"
+offset = 6.35
+width = 1
+height = 0.95
+sill = 1.5
+operation = "casement"
+panes = 1
+
+[[window]]
+id = "w_g2_4"
+wall = "ext_g_2"
+offset = 8.9
+width = 1.6
+height = 0.95
+sill = 1.5
+operation = "casement"
+panes = 1
+
+[[window]]
+id = "w_g2_5"
+wall = "ext_g_2"
+offset = 12
+width = 1.5
+height = 0.95
+sill = 1.5
+operation = "casement"
+panes = 1
+
+[[window]]
+id = "w_g3_1"
+wall = "ext_g_3"
+offset = 3
+width = 1.9
+height = 2.15
+sill = 0.52
+operation = "sliding"
+panes = 3
+
+[[window]]
+id = "w_g3_2"
+wall = "ext_g_3"
+offset = 7.5
+width = 1.1
+height = 0.95
+sill = 1.5
+operation = "casement"
+panes = 1
+
+[[window]]
+id = "w_g3_3"
+wall = "ext_g_3"
+offset = 14.8
+width = 3.8
+height = 2.15
+sill = 0.52
+operation = "sliding"
+panes = 3
+
+[[window]]
+id = "w_g4_1"
+wall = "ext_g_4"
+offset = 2.2
+width = 2.5
+height = 2.15
+sill = 0.52
+operation = "sliding"
+panes = 3
+
+[[window]]
+id = "w_g4_2"
+wall = "ext_g_4"
+offset = 5.6
+width = 1.15
+height = 0.95
+sill = 1.5
+operation = "casement"
+panes = 1
+
+[[window]]
+id = "w_g4_3"
+wall = "ext_g_4"
+offset = 7.7
+width = 1.05
+height = 0.95
+sill = 1.5
+operation = "casement"
+panes = 1
+
+[[window]]
+id = "w_g4_4"
+wall = "ext_g_4"
+offset = 11.4
+width = 2.65
+height = 2.15
+sill = 0.52
+operation = "sliding"
+panes = 3
+
+[[stair]]
+id = "main_stair"
+kind = "dog_leg"
+from = "ground"
+to = "first"
+origin = [8.55, 8.3]
+direction = 90
+width = 1.2
+risers = 20
+going = 0.285
+landing_depth = 1.2
+
+[[slab]]
+id = "slab_ground"
+level = "ground"
+outline = [[0, 0], [18, 0], [18, 14], [0, 14]]
+thickness = 0.25
+holes = []
+
+# First floor
+
+[[wall]]
+id = "ext_f"
+type = "external"
+level = "first"
+path = [[0, 0], [18, 0], [18, 14], [0, 14]]
+closed = true
+
+[[wall]]
+id = "f_x35_1"
+level = "first"
+type = "partition"
+from = [3.5, 5.3]
+to = [3.5, 9.5]
+
+[[wall]]
+id = "f_x64_1"
+level = "first"
+type = "partition"
+from = [6.4, 0]
+to = [6.4, 14]
+
+[[wall]]
+id = "f_x94_1"
+level = "first"
+type = "partition"
+from = [9.4, 7.4]
+to = [9.4, 14]
+
+[[wall]]
+id = "f_x116_1"
+level = "first"
+type = "partition"
+from = [11.6, 0]
+to = [11.6, 14]
+
+[[wall]]
+id = "f_x159_1"
+level = "first"
+type = "partition"
+from = [15.9, 0]
+to = [15.9, 5.3]
+
+[[wall]]
+id = "f_x159_2"
+level = "first"
+type = "partition"
+from = [15.9, 7.4]
+to = [15.9, 14]
+
+[[wall]]
+id = "f_y53_1"
+level = "first"
+type = "partition"
+from = [0, 5.3]
+to = [6.4, 5.3]
+
+[[wall]]
+id = "f_y53_2"
+level = "first"
+type = "partition"
+from = [11.6, 5.3]
+to = [18, 5.3]
+
+[[wall]]
+id = "f_y74_1"
+level = "first"
+type = "partition"
+from = [0, 7.4]
+to = [18, 7.4]
+
+[[wall]]
+id = "f_y95_1"
+level = "first"
+type = "partition"
+from = [0, 9.5]
+to = [6.4, 9.5]
+
+[[wall]]
+id = "f_y126_1"
+level = "first"
+type = "partition"
+from = [6.4, 12.6]
+to = [9.4, 12.6]
+
+[[room]]
+id = "master"
+name = "Master bedroom"
+level = "first"
+use = "master_bedroom"
+boundary = [[0, 0], [6.4, 0], [6.4, 5.3], [0, 5.3]]
+ceiling_height = 3.09
+
+[[room]]
+id = "master_bath"
+name = "Master Bath"
+level = "first"
+use = "bathroom"
+boundary = [[0, 5.3], [3.5, 5.3], [3.5, 7.4], [0, 7.4]]
+ceiling_height = 3.09
+
+[[room]]
+id = "walk_in_wardrobe"
+name = "Walk In Wardrobe"
+level = "first"
+use = "store"
+boundary = [[3.5, 5.3], [6.4, 5.3], [6.4, 7.4], [3.5, 7.4]]
+ceiling_height = 3.09
+
+[[room]]
+id = "family_lounge"
+name = "Family Lounge"
+level = "first"
+use = "family"
+boundary = [[6.4, 0], [11.6, 0], [11.6, 7.4], [6.4, 7.4]]
+ceiling_height = 3.09
+floor_finish = "marble_floor"
+
+[[room]]
+id = "bedroom_2"
+name = "Bedroom 2"
+level = "first"
+use = "bedroom"
+boundary = [[0, 9.5], [6.4, 9.5], [6.4, 14], [0, 14]]
+ceiling_height = 3.09
+
+[[room]]
+id = "bath_2"
+name = "Bath 2"
+level = "first"
+use = "bathroom"
+boundary = [[0, 7.4], [3.5, 7.4], [3.5, 9.5], [0, 9.5]]
+ceiling_height = 3.09
+
+[[room]]
+id = "vestibule"
+name = "Vestibule"
+level = "first"
+use = "lobby"
+boundary = [[3.5, 7.4], [6.4, 7.4], [6.4, 9.5], [3.5, 9.5]]
+ceiling_height = 3.09
+floor_finish = "marble_floor"
+
+[[room]]
+id = "bedroom_3"
+name = "Bedroom 3"
+level = "first"
+use = "bedroom"
+boundary = [[11.6, 0], [15.9, 0], [15.9, 5.3], [11.6, 5.3]]
+ceiling_height = 3.09
+
+[[room]]
+id = "bath_3"
+name = "Bath 3"
+level = "first"
+use = "bathroom"
+boundary = [[15.9, 0], [18, 0], [18, 5.3], [15.9, 5.3]]
+ceiling_height = 3.09
+
+[[room]]
+id = "gallery"
+name = "Gallery"
+level = "first"
+use = "corridor"
+boundary = [[11.6, 5.3], [18, 5.3], [18, 7.4], [11.6, 7.4]]
+ceiling_height = 3.09
+
+[[room]]
+id = "bedroom_4"
+name = "Bedroom 4"
+level = "first"
+use = "bedroom"
+boundary = [[11.6, 7.4], [15.9, 7.4], [15.9, 14], [11.6, 14]]
+ceiling_height = 3.09
+
+[[room]]
+id = "bath_4"
+name = "Bath 4"
+level = "first"
+use = "bathroom"
+boundary = [[15.9, 7.4], [18, 7.4], [18, 14], [15.9, 14]]
+ceiling_height = 3.09
+
+[[room]]
+id = "stair_f"
+name = "Stair F"
+level = "first"
+use = "stair"
+boundary = [[6.4, 7.4], [9.4, 7.4], [9.4, 12.6], [6.4, 12.6]]
+
+[[room]]
+id = "landing_f"
+name = "Landing F"
+level = "first"
+use = "lobby"
+boundary = [[9.4, 7.4], [11.6, 7.4], [11.6, 14], [9.4, 14]]
+ceiling_height = 3.09
+floor_finish = "marble_floor"
+
+[[room]]
+id = "linen_f"
+name = "Linen F"
+level = "first"
+use = "store"
+boundary = [[6.4, 12.6], [9.4, 12.6], [9.4, 14], [6.4, 14]]
+ceiling_height = 3.09
+
+[[door]]
+id = "d_master"
+wall = "f_x64_1"
+offset = 3.9
+width = 1.1
+height = 2.3
+operation = "single_left"
+opens_into = "master"
+
+[[door]]
+id = "d_master_bath"
+wall = "f_y53_1"
+offset = 1.7
+width = 0.95
+height = 2.3
+operation = "single_left"
+opens_into = "master_bath"
+
+[[door]]
+id = "d_walk_in_wardrobe"
+wall = "f_y53_1"
+offset = 4.9
+width = 1
+height = 2.3
+operation = "single_left"
+opens_into = "walk_in_wardrobe"
+
+[[door]]
+id = "d_vestibule"
+wall = "f_x64_1"
+offset = 8.1
+width = 0.95
+height = 2.3
+operation = "single_left"
+opens_into = "vestibule"
+
+[[door]]
+id = "d_bedroom_2"
+wall = "f_y95_1"
+offset = 5
+width = 1
+height = 2.3
+operation = "single_left"
+opens_into = "bedroom_2"
+
+[[door]]
+id = "d_bath_2"
+wall = "f_y95_1"
+offset = 1.8
+width = 0.9
+height = 2.3
+operation = "single_left"
+opens_into = "bath_2"
+
+[[door]]
+id = "d_gallery"
+wall = "f_x116_1"
+offset = 6.3
+width = 1.4
+height = 2.3
+operation = "double"
+opens_into = "gallery"
+
+[[door]]
+id = "d_bedroom_3"
+wall = "f_y53_2"
+offset = 1.9
+width = 1
+height = 2.3
+operation = "single_left"
+opens_into = "bedroom_3"
+
+[[door]]
+id = "d_bath_3"
+wall = "f_x159_1"
+offset = 3.5
+width = 0.9
+height = 2.3
+operation = "single_left"
+opens_into = "bath_3"
+
+[[door]]
+id = "d_bedroom_4"
+wall = "f_y74_1"
+offset = 13.5
+width = 1
+height = 2.3
+operation = "single_left"
+opens_into = "bedroom_4"
+
+[[door]]
+id = "d_bath_4"
+wall = "f_x159_2"
+offset = 1.6
+width = 0.9
+height = 2.3
+operation = "single_left"
+opens_into = "bath_4"
+
+[[door]]
+id = "d_stair_f"
+wall = "f_y74_1"
+offset = 7.9
+width = 1.5
+height = 2.3
+operation = "double"
+opens_into = "stair_f"
+
+[[door]]
+id = "d_landing_f"
+wall = "f_y74_1"
+offset = 10.5
+width = 1.4
+height = 2.3
+operation = "double"
+opens_into = "landing_f"
+
+[[door]]
+id = "d_linen_f"
+wall = "f_y126_1"
+offset = 1.5
+width = 0.9
+height = 2.3
+operation = "single_left"
+opens_into = "linen_f"
+
+[[window]]
+id = "w_f1_1"
+wall = "ext_f_1"
+offset = 3.2
+width = 3.8
+height = 2.15
+sill = 0.52
+operation = "sliding"
+panes = 3
+
+[[window]]
+id = "w_f1_2"
+wall = "ext_f_1"
+offset = 13.75
+width = 2.65
+height = 2.15
+sill = 0.52
+operation = "sliding"
+panes = 3
+
+[[window]]
+id = "w_f1_3"
+wall = "ext_f_1"
+offset = 16.95
+width = 0.87
+height = 0.95
+sill = 1.5
+operation = "casement"
+panes = 1
+
+[[window]]
+id = "w_f1_4"
+wall = "ext_f_1"
+offset = 9
+width = 3.05
+height = 2.15
+sill = 0.52
+operation = "sliding"
+panes = 3
+
+[[window]]
+id = "w_f2_1"
+wall = "ext_f_2"
+offset = 1.45
+width = 1
+height = 0.95
+sill = 1.5
+operation = "casement"
+panes = 1
+
+[[window]]
+id = "w_f2_2"
+wall = "ext_f_2"
+offset = 4
+width = 1
+height = 0.95
+sill = 1.5
+operation = "casement"
+panes = 1
+
+[[window]]
+id = "w_f2_3"
+wall = "ext_f_2"
+offset = 6.35
+width = 1
+height = 0.95
+sill = 1.5
+operation = "casement"
+panes = 1
+
+[[window]]
+id = "w_f2_4"
+wall = "ext_f_2"
+offset = 8.9
+width = 1.6
+height = 0.95
+sill = 1.5
+operation = "casement"
+panes = 1
+
+[[window]]
+id = "w_f2_5"
+wall = "ext_f_2"
+offset = 12
+width = 1.5
+height = 0.95
+sill = 1.5
+operation = "casement"
+panes = 1
+
+[[window]]
+id = "w_f3_1"
+wall = "ext_f_3"
+offset = 3
+width = 1.9
+height = 2.15
+sill = 0.52
+operation = "sliding"
+panes = 3
+
+[[window]]
+id = "w_f3_2"
+wall = "ext_f_3"
+offset = 7.5
+width = 1.1
+height = 0.95
+sill = 1.5
+operation = "casement"
+panes = 1
+
+[[window]]
+id = "w_f3_3"
+wall = "ext_f_3"
+offset = 14.8
+width = 3.8
+height = 2.15
+sill = 0.52
+operation = "sliding"
+panes = 3
+
+[[window]]
+id = "w_f4_1"
+wall = "ext_f_4"
+offset = 2.2
+width = 2.5
+height = 2.15
+sill = 0.52
+operation = "sliding"
+panes = 3
+
+[[window]]
+id = "w_f4_2"
+wall = "ext_f_4"
+offset = 5.6
+width = 1.15
+height = 0.95
+sill = 1.5
+operation = "casement"
+panes = 1
+
+[[window]]
+id = "w_f4_3"
+wall = "ext_f_4"
+offset = 7.7
+width = 1.05
+height = 0.95
+sill = 1.5
+operation = "casement"
+panes = 1
+
+[[window]]
+id = "w_f4_4"
+wall = "ext_f_4"
+offset = 11.4
+width = 2.65
+height = 2.15
+sill = 0.52
+operation = "sliding"
+panes = 3
+
+[[stair]]
+id = "roof_stair"
+kind = "dog_leg"
+from = "first"
+to = "roof"
+origin = [8.55, 8.3]
+direction = 90
+width = 1.2
+risers = 20
+going = 0.285
+landing_depth = 1.2
+
+[[slab]]
+id = "slab_first"
+level = "first"
+outline = [[0, 0], [18, 0], [18, 14], [0, 14]]
+thickness = 0.25
+holes = [[[6.6, 8.3], [9.23, 8.3], [9.23, 12.43], [6.6, 12.43]]]
+
+# Roof access and plant
+
+[[slab]]
+id = "roof_deck"
+level = "roof"
+outline = [[0, 0], [18, 0], [18, 14], [0, 14]]
+holes = [[[6.6, 8.3], [9.23, 8.3], [9.23, 12.43], [6.6, 12.43]]]
+thickness = 0.25
+
+[[roof]]
+id = "roof"
+level = "roof"
+outline = [[0, 0], [18, 0], [18, 14], [0, 14]]
+thickness = 0.055
+kind = { kind = "flat", fall = 0.006, parapet_height = 1.1 }
+
+[[wall]]
+id = "head"
+level = "roof"
+type = "external"
+path = [[6.4, 7.4], [9.4, 7.4], [9.4, 12.6], [6.4, 12.6]]
+closed = true
+
+[[room]]
+id = "stair_head"
+name = "Stair head room"
+level = "roof"
+use = "stair"
+boundary = [[6.4, 7.4], [9.4, 7.4], [9.4, 12.6], [6.4, 12.6]]
+
+[[door]]
+id = "roof_access"
+wall = "head_1"
+offset = 1.5
+width = 1.15
+height = 2.3
+operation = "single_right"
+
+[[slab]]
+id = "head_cover"
+top = 2.8
+material = "render"
+level = "roof"
+outline = [[6.2, 7.2], [9.6, 7.2], [9.6, 12.8], [6.2, 12.8]]
+thickness = 0.18
+
+
+[[equipment]]
+id = "ac_0"
+level = "roof"
+kind = { kind = "ac_outdoor", cooling_kw = 7 }
+position = [12.0, 11, 0.14]
+
+[[equipment]]
+id = "ac_1"
+level = "roof"
+kind = { kind = "ac_outdoor", cooling_kw = 7 }
+position = [13.5, 11, 0.14]
+
+[[equipment]]
+id = "ac_2"
+level = "roof"
+kind = { kind = "ac_outdoor", cooling_kw = 7 }
+position = [15.0, 11, 0.14]
+
+[[equipment]]
+id = "tank_roof"
+level = "roof"
+kind = { kind = "water_tank", litres = 3000 }
+position = [4.5, 10, 0.14]
+
+[[equipment]]
+id = "db_ground"
+level = "ground"
+kind = { kind = "distribution_board", ways = 24, main_rating_a = 100 }
+position = [7, 5.48, 1.5]
+
+[[device]]
+id = "s_majlis"
+room = "majlis"
+kind = { kind = "socket", amps = 13, gangs = 2 }
+position = [2.8, 5.21]
+height = 0.3
+
+[[circuit]]
+id = "c_majlis"
+board = "db_ground"
+way = 3
+purpose = "sockets"
+protective_device_a = 20
+devices = ["s_majlis"]
+
+[[fixture]]
+id = "wc_master"
+kind = "wc"
+room = "master_bath"
+position = [0.75, 6.9]
+rotation = 0
+
+[[system]]
+id = "cold_water"
+kind = "cold_water"
+source = "tank_roof"
+route = "auto"
+
+[[sheet]]
+id = "A-101"
+title = "Ground floor plan"
+paper = "A1"
+scale = 100
+view = { kind = "plan", level = "ground", cut_height = 1.2 }
+
+[[camera]]
+id = "front"
+position = [16, -25, 7.5]
+target = [9, 1.5, 3.35]
+fov = 37
+
+[[camera]]
+# The _cutaway suffix clips still previews at target Z.
+id = "aerial_cutaway"
+position = [14, -4, 29]
+target = [9, 7, 5.1]
+fov = 42
+
+[[camera]]
+id = "majlis_interior"
+position = [5.87, 4.66, 1.62]
+target = [2.5, 1.9, 1.33]
+fov = 70
+
+[[camera]]
+id = "master_interior"
+position = [5.84, 4.68, 5.22]
+target = [2.25, 1.96, 4.83]
+fov = 68
+
+# Paired centreline spans bound the gross areas of these rectangular rooms.
+
+[[assert]]
+expr = "size_x(room/majlis) >= 6"
+message = "majlis: both dimensions must hold for at least 30 m\u00b2 gross."
+
+[[assert]]
+expr = "size_y(room/majlis) >= 5"
+message = "majlis: both dimensions must hold for at least 30 m\u00b2 gross."
+
+[[assert]]
+expr = "size_x(room/master) >= 5"
+message = "master: both dimensions must hold for at least 20 m\u00b2 gross."
+
+[[assert]]
+expr = "size_y(room/master) >= 4"
+message = "master: both dimensions must hold for at least 20 m\u00b2 gross."
+
+[[assert]]
+expr = "size_x(room/guest_bedroom) >= 4"
+message = "guest_bedroom: both dimensions must hold for at least 20 m\u00b2 gross."
+
+[[assert]]
+expr = "size_y(room/guest_bedroom) >= 5"
+message = "guest_bedroom: both dimensions must hold for at least 20 m\u00b2 gross."
+
+[[assert]]
+expr = "size_x(room/family_living) >= 6"
+message = "family_living: both dimensions must hold for at least 27.0 m\u00b2 gross."
+
+[[assert]]
+expr = "size_y(room/family_living) >= 4.5"
+message = "family_living: both dimensions must hold for at least 27.0 m\u00b2 gross."
+
+[[assert]]
+expr = "clear_width(main_entrance) >= 1.2"
+
+[[assert]]
+expr = "clear_width(d_majlis) >= 0.9"
+
+[[assert]]
+expr = "clear_width(d_master) >= 0.9"
+
+[[assert]]
+expr = "clear_width(d_bedroom_2) >= 0.9"
+
+[[assert]]
+expr = "clear_width(d_bedroom_3) >= 0.9"
+
+[[assert]]
+expr = "clear_width(d_bedroom_4) >= 0.9"
+
+[[assert]]
+expr = "clear_width(d_guest_bedroom) >= 0.9"
+
+[[assert]]
+expr = "clear_width(d_kitchen) >= 0.9"
+
+[[assert]]
+expr = "top(ceiling/majlis) >= 3.215"
+
+[[assert]]
+expr = "top(ceiling/master) >= 6.615"
+
+[[assert]]
+expr = "size_z(stair/main_stair/tread_1) <= 0.18"
+
+[[assert]]
+expr = "size_y(stair/main_stair/tread_1) >= 0.28"
+
+[[assert]]
+expr = "size_z(stair/roof_stair/tread_1) <= 0.18"
+
+[[assert]]
+expr = "size_y(stair/roof_stair/tread_1) >= 0.28"
+
+[[assert]]
+expr = "top(*) <= 10"
+
+[[assert]]
+expr = "watertight(*)"

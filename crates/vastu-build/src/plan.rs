@@ -42,6 +42,7 @@ pub struct BuildNode {
 
 pub(crate) enum Work {
     Materials,
+    Building(Box<vastu_bim::Building>),
     Look,
     Terrain,
     Structure(Box<Structure>, Box<Placement>),
@@ -111,7 +112,16 @@ pub fn plan_with_assets(
         .terrain
         .as_ref()
         .is_some_and(|t| t.river.is_some() || !t.rivers.is_empty());
-    let textures = environment::texture_hashes(&model.material, &graph.asset_root);
+    let building = match model.building() {
+        Ok(value) => value,
+        Err(e) => {
+            graph
+                .problems
+                .push((format!("{}/{}", e.table, e.id), *e.code, e.to_string()));
+            None
+        }
+    };
+    let textures = environment::texture_hashes(model, &graph.asset_root);
     let mut expansion_errors = vec![];
     let structures = structures(
         model,
@@ -164,6 +174,24 @@ pub fn plan_with_assets(
         vec![],
         Work::Look,
     );
+    if let Some(b) = building {
+        for w in &model.wall {
+            if let Some(path) = &w.path {
+                for i in 1..=path.len() {
+                    graph
+                        .origins
+                        .insert(format!("wall/{}_{i}", w.id), format!("wall/{}", w.id));
+                }
+            }
+        }
+        add(
+            "building",
+            "building",
+            digest(&b),
+            vec!["materials".into()],
+            Work::Building(Box::new(b)),
+        );
+    }
     if let Some(t) = &model.terrain {
         let mut deps: Vec<_> = t
             .river

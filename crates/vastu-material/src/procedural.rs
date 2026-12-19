@@ -209,7 +209,7 @@ fn surface(name: &str, p: Point, metres: f32, pixel: f32) -> Sample {
     let grain = p.value(fine, fine);
     let cloud = p.fbm(5, 5);
     match name {
-        "white_marble" | "marble_dome" => {
+        "white_marble" | "marble_dome" | "marble_floor" => {
             let q = p.warp(0.16);
             let ridge = q.ridged_fbm(count(2.), count(0.7));
             let vein = ridge.powi(18);
@@ -218,6 +218,19 @@ fn surface(name: &str, p: Point, metres: f32, pixel: f32) -> Sample {
             sample(tone, 0.095 * honey * vein, -tone * 0.6, tone * 0.9)
         }
         "paving_red" | "red_sandstone" | "path_tiles" => masonry(p, name, metres, pixel, grain),
+        "tiles_floor" => masonry(p, "path_tiles", metres, pixel, grain),
+        "render" => sample(
+            0.02 * cloud + 0.06 * grain,
+            0.005 * cloud,
+            0.08 * grain,
+            0.85 * grain,
+        ),
+        "porcelain_white" => sample(
+            0.012 * cloud + 0.003 * grain,
+            0.,
+            0.012 * grain,
+            0.035 * grain,
+        ),
         "lawn" | "terrain_grass" => {
             let q = p.warp(0.036);
             let blades = q.fbm(count(54.), count(9.));
@@ -239,7 +252,7 @@ fn surface(name: &str, p: Point, metres: f32, pixel: f32) -> Sample {
             let tone = 0.32 * leaves + 0.18 * cloud + 0.03 * grain;
             sample(tone, 0.07 * leaves, -0.5 * tone, 6. * leaves + 0.5 * grain)
         }
-        "wood" => {
+        "wood" | "wood_door" => {
             let q = p.warp(0.042);
             let radius = ((TAU * q.x).cos() + 0.14 * (TAU * q.y).cos() + 1.17).sqrt();
             let rings = (TAU * radius * 14.).sin();
@@ -247,7 +260,7 @@ fn surface(name: &str, p: Point, metres: f32, pixel: f32) -> Sample {
             let tone = 0.045 * rings + 0.06 * fibres + 0.1 * cloud;
             sample(tone, 0.02 * rings, -tone, 0.25 * rings + 0.4 * fibres)
         }
-        "gold" => {
+        "gold" | "aluminium" => {
             let brush = p.warp(0.006).value(7, 144) + 0.28 * grain;
             sample(0.024 * brush, 0., 0.075 * brush, 0.04 * brush)
         }
