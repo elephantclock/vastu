@@ -130,6 +130,26 @@
 - Fix: Use vastu --help or vastu help to list command names and aliases.
 - Example: `vastu help build`
 
+## E-DRAW
+
+### E-DRAW-001 — Invalid drawing input
+
+- Cause: Building data or drawing primitives cannot be drawn.
+- Fix: Correct the model element or sheet field named in the message.
+- Example: `Door wider than its wall`
+
+### E-DRAW-002 — Unsupported drawing view
+
+- Cause: The sheet requests a view the drawing engine does not produce.
+- Fix: Select a plan, section, elevation or supported schedule.
+- Example: `view = riser_diagram`
+
+### E-DRAW-003 — Drawing does not fit
+
+- Cause: Content cannot be placed on the paper at the requested true scale.
+- Fix: Use larger paper, a larger scale denominator or shorter annotations.
+- Example: `Villa plan at 1:50 on A4`
+
 ## E-ENV
 
 ### E-ENV-001 — Cannot read world

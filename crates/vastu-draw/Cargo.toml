@@ -1,0 +1,13 @@
+[package]
+name = "vastu-draw"
+description = "Deterministic architectural drawings and SVG, PDF, and DXF sheet writers"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+geo = { version = "0.31", default-features = false }
+thiserror = "2"
+vastu-bim = { path = "../vastu-bim" }
