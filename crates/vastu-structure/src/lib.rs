@@ -162,7 +162,7 @@ fn assumptions(st: &Structure, site: &bim::Site) -> Vec<String> {
         ),
         "Beam moments wL²/10 between columns, wL²/8 where an end sits on another beam; no moment redistribution.".into(),
         "Slab panels: the beam-bounded bay holding most of each room under the slab; top reinforcement over beams and trimmer beams at stair openings are for detailing.".into(),
-        "Combined pads are centred on their column group; load eccentricity is for the engineer to check.".into(),
+        "Combined pads are centred on their column group and widened across it; load eccentricity and longitudinal bending between columns are for the engineer to check.".into(),
     ]
 }
 
@@ -597,16 +597,14 @@ fn size_pad(
             let side = ceil_to(area.sqrt(), 0.05).max(1.0);
             (l, w) = (side, side);
         } else {
-            let k = (area / (l0 * w0)).sqrt().max(1.0);
-            (l, w) = (ceil_to(l0 * k, 0.05), ceil_to(w0 * k, 0.05));
+            // Keep the length along the column group and widen across it.
+            if l0 >= w0 {
+                (l, w) = (ceil_to(l0, 0.05), ceil_to(w0.max(area / l0), 0.05));
+            } else {
+                (l, w) = (ceil_to(l0.max(area / w0), 0.05), ceil_to(w0, 0.05));
+            }
         }
-        let proj = cols
-            .iter()
-            .map(|c| {
-                (l / 2.0 - (c.at[0] - centre[0]).abs() - c.dx / 2.0)
-                    .max(w / 2.0 - (c.at[1] - centre[1]).abs() - c.dy / 2.0)
-            })
-            .fold(0.0, f64::max);
+        let proj = overhang(cols, centre, l, w);
         let mut need = (0.4f64).max(ceil_to(proj / 2.0, 0.05));
         let d = need - cover - 0.016;
         let punch = cols
@@ -628,6 +626,18 @@ fn size_pad(
     };
     let at = if cols.len() == 1 { cols[0].at } else { centre };
     (shape, at, mm(t))
+}
+
+/// Largest cantilever of a pad beyond the outermost column faces, metres.
+fn overhang(cols: &[PadInput], centre: P2, l: f64, w: f64) -> f64 {
+    let reach = |axis: usize, size: fn(&PadInput) -> f64| {
+        cols.iter()
+            .map(|c| (c.at[axis] - centre[axis]).abs() + size(c) / 2.0)
+            .fold(0.0, f64::max)
+    };
+    (l / 2.0 - reach(0, |c| c.dx))
+        .max(w / 2.0 - reach(1, |c| c.dy))
+        .max(0.0)
 }
 
 fn rect(f: &bim::Footing) -> Option<(P2, P2)> {
@@ -1084,14 +1094,7 @@ impl Checker<'_> {
                 "punching at d/2 from the column, Vc = 0.33√f'c b0 d (ACI 318 principle; GS-095)",
             ));
             let qu = nu / area;
-            let proj = cols
-                .iter()
-                .map(|c| {
-                    (l / 2.0 - (c.at[0] - f.at[0]).abs() - c.dx / 2.0)
-                        .max(w / 2.0 - (c.at[1] - f.at[1]).abs() - c.dy / 2.0)
-                })
-                .fold(0.0, f64::max)
-                .max(0.0);
+            let proj = overhang(&cols, f.at, l, w);
             let moment = qu * proj * proj / 2.0;
             let (k, z) = members::flexure(moment, 1.0, d, fc);
             self.push(check(
