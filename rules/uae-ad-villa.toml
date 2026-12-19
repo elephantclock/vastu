@@ -510,15 +510,50 @@ status = "unverified"
 [values."uae_ad.plan.setback_street_min"]
 value = 2.0
 unit = "m"
-description = "Minimum villa setback on the street side, measured horizontally from the exterior wall face to the plot line. The model has no street edge; the south edge is taken as the street"
+description = "Minimum setback of the principal building (the villa) on the street side, measured horizontally from the exterior wall face to the plot line. Street edges come from [site] street_edges (the south edge when none are given)"
 source = "dmt-capital-development-code-2022 p17, VR development regulations (AD-PL-021); p177-178 603.04 for measurement (AD-PL-023)"
 status = "unverified"
 
 [values."uae_ad.plan.setback_other_min"]
 value = 1.5
 unit = "m"
-description = "Minimum villa setback on the other sides. The check measures every building on the plot, so detached accessory blocks that the code lets stand closer will show as failures to be judged by a person"
+description = "Minimum setback of the principal building (the villa) on the other sides. Accessory buildings have their own rows (AD-PL-038, AD-PL-039); with no [[site.building]] classification the whole model is taken as the principal building"
 source = "dmt-capital-development-code-2022 p17, VR development regulations (AD-PL-022)"
+status = "unverified"
+
+[values."uae_ad.accessory.height_max"]
+value = 6.0
+unit = "m"
+description = "Maximum height of a detached accessory building (majlis, service block) above site ground level, to the highest modelled point (walls, roof slab); parapets and copings modelled as scenery are not measured"
+source = "dmt-capital-development-code-2022 p17, VR accessory buildings (AD-PL-034 majlis, AD-PL-035 service block)"
+status = "unverified"
+
+[values."uae_ad.accessory.storeys_max"]
+value = 1
+unit = "count"
+description = "Detached accessory buildings are single storey (ground only): levels with rooms inside the building outline"
+source = "dmt-capital-development-code-2022 p17, VR accessory buildings (AD-PL-036)"
+status = "unverified"
+
+[values."uae_ad.accessory.building_gap_min"]
+value = 1.5
+unit = "m"
+description = "Minimum clear distance from an accessory building to other buildings within the plot, wall face to wall face (measured like the setbacks, AD-PL-023)"
+source = "dmt-capital-development-code-2022 p17, VR accessory buildings (AD-PL-037)"
+status = "unverified"
+
+[values."uae_ad.accessory.setback_min"]
+value = 0
+unit = "m"
+description = "Accessory buildings may stand on the street line (for part of the frontage, see the frontage row) and on the other plot lines, but not beyond them"
+source = "dmt-capital-development-code-2022 p17, VR accessory buildings (AD-PL-038 street side, AD-PL-039 other sides)"
+status = "unverified"
+
+[values."uae_ad.accessory.street_frontage_max"]
+value = 50
+unit = "%"
+description = "Share of the street frontage that accessory buildings standing within the 2 m villa street setback may occupy (projection of each such building onto the street edges)"
+source = "dmt-capital-development-code-2022 p17, VR accessory buildings (AD-PL-038)"
 status = "unverified"
 
 [values."uae_ad.plan.roof_structure_max"]
@@ -620,15 +655,45 @@ message = "Built footprint exceeds the maximum plot coverage."
 
 [[checks]]
 id = "uae_ad.plot.setback_street"
-applies_to = "plot:*"
+applies_to = "building:principal"
 expr = "setback_street >= $uae_ad.plan.setback_street_min"
-message = "A building is closer to the street plot line than the minimum setback."
+message = "The principal building is closer to the street plot line than the minimum setback."
 
 [[checks]]
 id = "uae_ad.plot.setback_other"
-applies_to = "plot:*"
+applies_to = "building:principal"
 expr = "setback_other >= $uae_ad.plan.setback_other_min"
-message = "A building is closer to a side or rear plot line than the minimum setback."
+message = "The principal building is closer to a side or rear plot line than the minimum setback."
+
+[[checks]]
+id = "uae_ad.accessory.height"
+applies_to = "building:accessory"
+expr = "height <= $uae_ad.accessory.height_max"
+message = "Accessory building is taller than the maximum accessory height."
+
+[[checks]]
+id = "uae_ad.accessory.storeys"
+applies_to = "building:accessory"
+expr = "storeys <= $uae_ad.accessory.storeys_max"
+message = "Accessory building has more than one storey."
+
+[[checks]]
+id = "uae_ad.accessory.building_gap"
+applies_to = "building:accessory"
+expr = "building_gap >= $uae_ad.accessory.building_gap_min"
+message = "Accessory building is closer to another building on the plot than the minimum distance."
+
+[[checks]]
+id = "uae_ad.accessory.setback"
+applies_to = "building:accessory"
+expr = "setback_min >= $uae_ad.accessory.setback_min"
+message = "Accessory building stands beyond a plot line."
+
+[[checks]]
+id = "uae_ad.accessory.street_frontage"
+applies_to = "plot:*"
+expr = "accessory_street_frontage <= $uae_ad.accessory.street_frontage_max"
+message = "Accessory buildings on the street line take more than the permitted share of the street frontage."
 
 [[checks]]
 id = "uae_ad.plot.height"

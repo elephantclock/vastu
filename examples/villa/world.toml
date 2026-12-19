@@ -25,6 +25,38 @@ plot_number = "VR-000 (placeholder)"
 datum = "finished plot level 0.00; add the level certificate value (RAK-217 proxy)"
 ground_level = 0
 soil = { allowable_bearing_kpa = 150, groundwater_depth = 3.0, unit_weight_kn_m3 = 18, founding_depth = 1.5, source = "practice: typical Abu Dhabi dense sand; replace with the approved geotechnical report", status = "practice" }
+# The south plot edge (corner 0 to corner 1) faces the street.
+street_edges = [0]
+
+# Buildings on the plot (AD-PL-033: an ancillary building has a secondary function).
+# Outlines enclose each building's walls, slabs and roofs.
+[[site.building]]
+id = "villa"
+name = "Main villa"
+role = "principal"
+use = "dwelling"
+outline = [[2.9, 5.9], [23.1, 5.9], [23.1, 20.1], [2.9, 20.1]]
+
+[[site.building]]
+id = "majlis_annex"
+name = "Men's majlis annex"
+role = "accessory"
+use = "majlis"
+outline = [[0, 0], [9.05, 0], [9.05, 4.6], [0, 4.6]]
+
+[[site.building]]
+id = "service_block"
+name = "Driver and service block"
+role = "accessory"
+use = "service"
+outline = [[25.7, 5.7], [30, 5.7], [30, 18.3], [25.7, 18.3]]
+
+[[site.building]]
+id = "utility_block"
+name = "Electrical intake and waste store"
+role = "accessory"
+use = "utility"
+outline = [[24.9, 0], [30, 0], [30, 2.7], [24.9, 2.7]]
 
 # Preliminary structure: columns, beams, ground beams and pad footings laid out and sized
 # by vastu-structure (report in .vastu/out/structure.json). Not for construction.
@@ -1426,7 +1458,7 @@ id = "d_intake"
 wall = "ext_u_3"
 offset = 3.55
 width = 1
-height = 2.1
+height = 2.2
 operation = "single_right"
 frame_material = "aluminium"
 leaf_material = "aluminium"
@@ -1436,7 +1468,7 @@ id = "d_waste"
 wall = "ext_u_3"
 offset = 1.2
 width = 1.2
-height = 2.1
+height = 2.2
 operation = "double"
 frame_material = "aluminium"
 leaf_material = "aluminium"
@@ -1532,7 +1564,7 @@ outline = [[25.8, 5.8], [30, 5.8], [30, 18.2], [25.8, 18.2]]
 id = "utility_roof"
 level = "site"
 top = 2.4
-thickness = 0.15
+thickness = 0.2
 material = "render"
 outline = [[25, 0], [30, 0], [30, 2.6], [25, 2.6]]
 
