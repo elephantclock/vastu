@@ -1,0 +1,497 @@
+id = "uae_ad_villa"
+name = "UAE villa, Abu Dhabi primary (unverified)"
+jurisdiction = "AE-AZ Abu Dhabi; UAE proxies (RAK, Sharjah) where the AD Private Villas Provisions are not public"
+version = "0.1"
+
+# Checks the current engine can express from the Building model. Every value is
+# status "unverified": it was extracted from the cited document but no person has yet checked
+# it against the source for this project. Results are advisory. No code compliance is claimed.
+# Not for construction: requires review and stamp by a licensed engineer.
+#
+# IMPORTANT: the governing Abu Dhabi document for private villas (Private Villas Design and
+# Construction Provisions, which prevails over the Capital Development Code, ADCDC 2022 p17
+# note N-9) is not publicly available. Room, stair, door, corridor and wall values below are
+# therefore taken from the published RAK Building Conditions and Specifications Regulation
+# (Resolution 7 of 2026) or the Sharjah villa audit checklist (2023) as UAE proxies, and say so.
+# Where two sources differ the stricter value is used and the source string says "conflict".
+# Full citations and the source list: docs/VILLA-SPEC.md.
+#
+# Sources are named by file stem (copies in vastu-swarm/refs/uae/):
+#   dmt-capital-development-code-2022 = Abu Dhabi Capital Development Code 2022 (DMT)
+#   rak-architectural-regulation-2026 = RAK Building Conditions and Specifications Regulation, Resolution 7 of 2026
+#   rak-building-regs-architecture-2023 = RAK Building Regulations, Architecture V4 2023 (superseded)
+#   shj-architectural-audit-checklist = Sharjah Municipality villa architectural audit checklist 2023
+# Pages are PDF pages. All values and checks use the uae_ad. prefix so they never replace
+# generic-pack entries when packs are merged.
+
+# ---------------------------------------------------------------------------------------
+# Planning (Abu Dhabi, VR base district)
+# ---------------------------------------------------------------------------------------
+
+[values."uae_ad.plan.height_max"]
+value = 18
+unit = "m"
+description = "Maximum building height in the VR (villa residential) base district, from grade to highest point"
+source = "dmt-capital-development-code-2022 p17, VR development regulations, Maximum Height (Metres) and note N-8"
+status = "unverified"
+
+# ---------------------------------------------------------------------------------------
+# Rooms (UAE proxy: RAK 2026 Table 3, net clear area and least dimension)
+# ---------------------------------------------------------------------------------------
+
+[values."uae_ad.room.living_area_min"]
+value = 12.0
+unit = "m2"
+description = "Minimum area, living room / dining room (applied also to majlis and family rooms)"
+source = "rak-architectural-regulation-2026 p33, art. 6.12 Table 3 row 1 (UAE proxy; AD Private Villas Provisions not public)"
+status = "unverified"
+
+[values."uae_ad.room.living_width_min"]
+value = 3.0
+unit = "m"
+description = "Minimum least dimension, living room / dining room (applied also to majlis and family rooms)"
+source = "rak-architectural-regulation-2026 p33, art. 6.12 Table 3 row 1 (UAE proxy; AD Private Villas Provisions not public)"
+status = "unverified"
+
+[values."uae_ad.room.bedroom_area_min"]
+value = 12.0
+unit = "m2"
+description = "Minimum bedroom area"
+source = "rak-architectural-regulation-2026 p33, art. 6.12 Table 3 row 2 (UAE proxy; AD Private Villas Provisions not public)"
+status = "unverified"
+
+[values."uae_ad.room.bedroom_width_min"]
+value = 3.0
+unit = "m"
+description = "Minimum bedroom least dimension"
+source = "rak-architectural-regulation-2026 p33, art. 6.12 Table 3 row 2 (UAE proxy; AD Private Villas Provisions not public)"
+status = "unverified"
+
+[values."uae_ad.room.kitchen_area_min"]
+value = 7.0
+unit = "m2"
+description = "Minimum kitchen area (Table 3 lists the open kitchen; used for any kitchen)"
+source = "rak-architectural-regulation-2026 p33, art. 6.12 Table 3 row 4 (UAE proxy; AD Private Villas Provisions not public)"
+status = "unverified"
+
+[values."uae_ad.room.kitchen_width_min"]
+value = 2.5
+unit = "m"
+description = "Minimum kitchen least dimension (Table 3 open kitchen)"
+source = "rak-architectural-regulation-2026 p33, art. 6.12 Table 3 row 4 (UAE proxy; AD Private Villas Provisions not public)"
+status = "unverified"
+
+[values."uae_ad.room.pantry_area_min"]
+value = 4.0
+unit = "m2"
+description = "Minimum pantry / preparation kitchen area"
+source = "rak-architectural-regulation-2026 p33, art. 6.12 Table 3 row 5 (UAE proxy; AD Private Villas Provisions not public)"
+status = "unverified"
+
+[values."uae_ad.room.pantry_width_min"]
+value = 1.8
+unit = "m"
+description = "Minimum pantry / preparation kitchen least dimension"
+source = "rak-architectural-regulation-2026 p33, art. 6.12 Table 3 row 5 (UAE proxy; AD Private Villas Provisions not public)"
+status = "unverified"
+
+[values."uae_ad.room.maid_area_min"]
+value = 7.0
+unit = "m2"
+description = "Minimum guard / servant (maid) room area"
+source = "rak-architectural-regulation-2026 p33, art. 6.12 Table 3 row 6 (UAE proxy; AD Private Villas Provisions not public)"
+status = "unverified"
+
+[values."uae_ad.room.maid_width_min"]
+value = 2.2
+unit = "m"
+description = "Minimum guard / servant (maid) room least dimension"
+source = "rak-architectural-regulation-2026 p33, art. 6.12 Table 3 row 6 (UAE proxy; AD Private Villas Provisions not public)"
+status = "unverified"
+
+[values."uae_ad.room.bathroom_area_min"]
+value = 3.0
+unit = "m2"
+description = "Minimum bathroom area, including maid or guard bathroom"
+source = "rak-architectural-regulation-2026 p34, art. 6.12 Table 3 row 7 (UAE proxy; AD Private Villas Provisions not public)"
+status = "unverified"
+
+[values."uae_ad.room.bathroom_width_min"]
+value = 1.5
+unit = "m"
+description = "Minimum bathroom least dimension"
+source = "rak-architectural-regulation-2026 p34, art. 6.12 Table 3 row 7 (UAE proxy; AD Private Villas Provisions not public)"
+status = "unverified"
+
+[values."uae_ad.room.wc_area_min"]
+value = 1.8
+unit = "m2"
+description = "Minimum toilet (WC) area"
+source = "rak-architectural-regulation-2026 p34, art. 6.12 Table 3 row 8 (UAE proxy; AD Private Villas Provisions not public)"
+status = "unverified"
+
+[values."uae_ad.room.wc_width_min"]
+value = 1.1
+unit = "m"
+description = "Minimum toilet (WC) least dimension"
+source = "rak-architectural-regulation-2026 p34, art. 6.12 Table 3 row 8 (UAE proxy; AD Private Villas Provisions not public)"
+status = "unverified"
+
+[values."uae_ad.room.corridor_width_min"]
+value = 1.2
+unit = "m"
+description = "Minimum clear width of internal corridors"
+source = "conflict: rak-architectural-regulation-2026 p33 art. 6.11 gives 1.10 m for villas; rak-building-regs-architecture-2023 p27 art. 6.11 and rak-architectural-regulation-2026 p150 art. 39.2 (general) give 1.20 m; stricter 1.20 m used (UAE proxy; AD Provisions not public)"
+status = "unverified"
+
+[values."uae_ad.room.clear_height_min"]
+value = 2.7
+unit = "m"
+description = "Minimum clear internal height of a residential floor (source measures to the underside of the structural ceiling; compared here with the room's finished ceiling height)"
+source = "rak-architectural-regulation-2026 p24, art. 6.3(6) Table 2 row 1 (UAE proxy; AD Private Villas Provisions not public)"
+status = "unverified"
+
+[values."uae_ad.room.clear_height_max"]
+value = 4.5
+unit = "m"
+description = "Maximum clear internal height of a residential floor"
+source = "rak-architectural-regulation-2026 p24, art. 6.3(6) Table 2 row 1 (UAE proxy; AD Private Villas Provisions not public)"
+status = "unverified"
+
+[values."uae_ad.room.opening_ratio_habitable_min"]
+value = 10
+unit = "%"
+description = "Minimum lighting/ventilation opening area as a share of floor area, residential rooms (source means openable area; the engine measures total window area)"
+source = "rak-architectural-regulation-2026 p111, art. 29.1(1) (UAE proxy; AD Private Villas Provisions not public)"
+status = "unverified"
+
+[values."uae_ad.room.opening_ratio_kitchen_min"]
+value = 5
+unit = "%"
+description = "Minimum lighting/ventilation opening area as a share of floor area, service rooms (kitchen); bathrooms and WCs may use mechanical ventilation instead (art. 29.3(3))"
+source = "rak-architectural-regulation-2026 p111, art. 29.1(1) (UAE proxy; AD Private Villas Provisions not public)"
+status = "unverified"
+
+# ---------------------------------------------------------------------------------------
+# Stairs (UAE proxy: RAK 2026 art. 41.2; Sharjah checklist for width)
+# ---------------------------------------------------------------------------------------
+
+[values."uae_ad.stair.riser_max"]
+value = 0.18
+unit = "m"
+description = "Maximum riser height"
+source = "rak-architectural-regulation-2026 p154, art. 41.2(2) (UAE proxy; AD Private Villas Provisions not public)"
+status = "unverified"
+
+[values."uae_ad.stair.going_min"]
+value = 0.28
+unit = "m"
+description = "Minimum tread (going)"
+source = "rak-architectural-regulation-2026 p154, art. 41.2(2) (UAE proxy; AD Private Villas Provisions not public)"
+status = "unverified"
+
+[values."uae_ad.stair.going_max"]
+value = 0.32
+unit = "m"
+description = "Maximum tread (going)"
+source = "rak-architectural-regulation-2026 p154, art. 41.2(2) (UAE proxy; AD Private Villas Provisions not public)"
+status = "unverified"
+
+[values."uae_ad.stair.two_r_g_min"]
+value = 0.60
+unit = "m"
+description = "Lower bound of 2 x riser + going"
+source = "rak-architectural-regulation-2026 p154, art. 41.2(2) (UAE proxy; AD Private Villas Provisions not public)"
+status = "unverified"
+
+[values."uae_ad.stair.two_r_g_max"]
+value = 0.65
+unit = "m"
+description = "Upper bound of 2 x riser + going"
+source = "rak-architectural-regulation-2026 p154, art. 41.2(2) (UAE proxy; AD Private Villas Provisions not public)"
+status = "unverified"
+
+[values."uae_ad.stair.headroom_min"]
+value = 2.40
+unit = "m"
+description = "Minimum clear height above any step"
+source = "rak-architectural-regulation-2026 p154, art. 41.2(4) (UAE proxy; AD Private Villas Provisions not public)"
+status = "unverified"
+
+[values."uae_ad.stair.width_min"]
+value = 1.20
+unit = "m"
+description = "Minimum clear width of stair and landing"
+source = "conflict: rak-architectural-regulation-2026 p154 art. 41.2(1) gives 1.10 m (residential); shj-architectural-audit-checklist p4/p6/p9 stair notes give 1.20 m; stricter 1.20 m used (UAE proxies; AD Provisions not public)"
+status = "unverified"
+
+[values."uae_ad.stair.flight_steps_max"]
+value = 14
+unit = "count"
+description = "Maximum consecutive steps in one flight; the engine only knows total risers, so the check assumes two equal flights (dog-leg or L-shaped stair)"
+source = "rak-architectural-regulation-2026 p154, art. 41.2(2) and 41.2(5) (UAE proxy; AD Private Villas Provisions not public)"
+status = "unverified"
+
+# ---------------------------------------------------------------------------------------
+# Doors (UAE proxy: RAK 2026 art. 29.2 Table 49)
+# ---------------------------------------------------------------------------------------
+
+[values."uae_ad.door.main_width_min"]
+value = 1.10
+unit = "m"
+description = "Minimum width, main door of a residential unit"
+source = "rak-architectural-regulation-2026 p111, art. 29.2 Table 49 row 1 (UAE proxy; AD Private Villas Provisions not public)"
+status = "unverified"
+
+[values."uae_ad.door.internal_width_min"]
+value = 0.90
+unit = "m"
+description = "Minimum internal door width, lowest Table 49 value (bathrooms and toilets); bedroom, office and kitchen doors need 1.00 m but the engine cannot tell door destinations apart yet"
+source = "rak-architectural-regulation-2026 p111, art. 29.2 Table 49 row 4 (UAE proxy; AD Private Villas Provisions not public)"
+status = "unverified"
+
+[values."uae_ad.door.height_min"]
+value = 2.20
+unit = "m"
+description = "Minimum door height"
+source = "rak-architectural-regulation-2026 p111, art. 29.2 (UAE proxy; AD Private Villas Provisions not public)"
+status = "unverified"
+
+# ---------------------------------------------------------------------------------------
+# Walls (UAE proxy: RAK 2026 art. 38(7))
+# ---------------------------------------------------------------------------------------
+
+[values."uae_ad.wall.thickness_min"]
+value = 0.20
+unit = "m"
+description = "Minimum thickness of external walls and of internal partitions between rooms and corridors (applied here to every wall, including site boundary walls modelled as walls)"
+source = "rak-architectural-regulation-2026 p149, art. 38(7) (UAE proxy; AD Private Villas Provisions not public)"
+status = "unverified"
+
+# ---------------------------------------------------------------------------------------
+# Roof
+# ---------------------------------------------------------------------------------------
+
+[values."uae_ad.roof.parapet_min"]
+value = 1.20
+unit = "m"
+description = "Minimum roof parapet height"
+source = "conflict: shj-architectural-audit-checklist p9-p10 roof plan notes give 1.20 m minimum; rak-architectural-regulation-2026 p23 art. 6.3(5) gives 1.00 to 2.00 m; stricter 1.20 m used (UAE proxies; AD Provisions not public)"
+status = "unverified"
+
+[values."uae_ad.roof.parapet_max"]
+value = 2.0
+unit = "m"
+description = "Maximum roof parapet height above the top floor, at the roof edge"
+source = "dmt-capital-development-code-2022 p175, Table 603-A (Parapet Wall, 2 m; text controls over the doubtful 1.5 m figure label, p173 602.01 C); agrees with rak-architectural-regulation-2026 p23 art. 6.3(5) upper bound"
+status = "unverified"
+
+[values."uae_ad.roof.fall_steepest_run"]
+value = 50
+unit = "count"
+description = "Roof slope to outlets is 1:50 to 1:70; this is the run of the steepest permitted slope (1 in 50)"
+source = "rak-architectural-regulation-2026 p174, art. 48.4(2) (UAE proxy; AD Private Villas Provisions not public)"
+status = "unverified"
+
+[values."uae_ad.roof.fall_flattest_run"]
+value = 70
+unit = "count"
+description = "Roof slope to outlets is 1:50 to 1:70; this is the run of the flattest permitted slope (1 in 70)"
+source = "rak-architectural-regulation-2026 p174, art. 48.4(2) (UAE proxy; AD Private Villas Provisions not public)"
+status = "unverified"
+
+# =======================================================================================
+# Checks
+# =======================================================================================
+
+[[checks]]
+id = "uae_ad.plan.height"
+applies_to = "level:*"
+expr = "elevation + height <= $uae_ad.plan.height_max"
+message = "Level top is above the VR maximum building height (approximation: level top, not highest point)."
+
+[[checks]]
+id = "uae_ad.living.area"
+applies_to = "room:living,dining,family,majlis"
+expr = "area >= $uae_ad.room.living_area_min"
+message = "Living, dining, family or majlis room is below the minimum area."
+
+[[checks]]
+id = "uae_ad.living.width"
+applies_to = "room:living,dining,family,majlis"
+expr = "width >= $uae_ad.room.living_width_min"
+message = "Living, dining, family or majlis room is narrower than the minimum dimension."
+
+[[checks]]
+id = "uae_ad.bedroom.area"
+applies_to = "room:bedroom,master_bedroom"
+expr = "area >= $uae_ad.room.bedroom_area_min"
+message = "Bedroom is below the minimum area."
+
+[[checks]]
+id = "uae_ad.bedroom.width"
+applies_to = "room:bedroom,master_bedroom"
+expr = "width >= $uae_ad.room.bedroom_width_min"
+message = "Bedroom is narrower than the minimum dimension."
+
+[[checks]]
+id = "uae_ad.kitchen.area"
+applies_to = "room:kitchen"
+expr = "area >= $uae_ad.room.kitchen_area_min"
+message = "Kitchen is below the minimum area."
+
+[[checks]]
+id = "uae_ad.kitchen.width"
+applies_to = "room:kitchen"
+expr = "width >= $uae_ad.room.kitchen_width_min"
+message = "Kitchen is narrower than the minimum dimension."
+
+[[checks]]
+id = "uae_ad.pantry.area"
+applies_to = "room:pantry"
+expr = "area >= $uae_ad.room.pantry_area_min"
+message = "Pantry is below the minimum area."
+
+[[checks]]
+id = "uae_ad.pantry.width"
+applies_to = "room:pantry"
+expr = "width >= $uae_ad.room.pantry_width_min"
+message = "Pantry is narrower than the minimum dimension."
+
+[[checks]]
+id = "uae_ad.maid.area"
+applies_to = "room:maid_room"
+expr = "area >= $uae_ad.room.maid_area_min"
+message = "Maid's room is below the minimum area."
+
+[[checks]]
+id = "uae_ad.maid.width"
+applies_to = "room:maid_room"
+expr = "width >= $uae_ad.room.maid_width_min"
+message = "Maid's room is narrower than the minimum dimension."
+
+[[checks]]
+id = "uae_ad.bathroom.area"
+applies_to = "room:bathroom"
+expr = "area >= $uae_ad.room.bathroom_area_min"
+message = "Bathroom is below the minimum area."
+
+[[checks]]
+id = "uae_ad.bathroom.width"
+applies_to = "room:bathroom"
+expr = "width >= $uae_ad.room.bathroom_width_min"
+message = "Bathroom is narrower than the minimum dimension."
+
+[[checks]]
+id = "uae_ad.wc.area"
+applies_to = "room:wc"
+expr = "area >= $uae_ad.room.wc_area_min"
+message = "WC is below the minimum area."
+
+[[checks]]
+id = "uae_ad.wc.width"
+applies_to = "room:wc"
+expr = "width >= $uae_ad.room.wc_width_min"
+message = "WC is narrower than the minimum dimension."
+
+[[checks]]
+id = "uae_ad.corridor.width"
+applies_to = "room:corridor"
+expr = "width >= $uae_ad.room.corridor_width_min"
+message = "Corridor is narrower than the minimum clear width."
+
+[[checks]]
+id = "uae_ad.habitable.clear_height"
+applies_to = "room:habitable"
+expr = "ceiling_height >= $uae_ad.room.clear_height_min and ceiling_height <= $uae_ad.room.clear_height_max"
+message = "Habitable room clear height is outside the permitted range."
+
+[[checks]]
+id = "uae_ad.habitable.openings"
+applies_to = "room:habitable"
+expr = "window_ratio >= $uae_ad.room.opening_ratio_habitable_min"
+message = "Window area is below the minimum share of floor area for a residential room."
+
+[[checks]]
+id = "uae_ad.kitchen.openings"
+applies_to = "room:kitchen"
+expr = "window_ratio >= $uae_ad.room.opening_ratio_kitchen_min"
+message = "Kitchen window area is below the minimum share of floor area."
+
+[[checks]]
+id = "uae_ad.stair.riser"
+applies_to = "stair:*"
+expr = "riser <= $uae_ad.stair.riser_max"
+message = "Riser is higher than the maximum."
+
+[[checks]]
+id = "uae_ad.stair.going"
+applies_to = "stair:*"
+expr = "going >= $uae_ad.stair.going_min and going <= $uae_ad.stair.going_max"
+message = "Tread going is outside the permitted range."
+
+[[checks]]
+id = "uae_ad.stair.formula"
+applies_to = "stair:*"
+expr = "two_r_plus_g >= $uae_ad.stair.two_r_g_min and two_r_plus_g <= $uae_ad.stair.two_r_g_max"
+message = "2 x riser + going is outside the permitted range."
+
+[[checks]]
+id = "uae_ad.stair.headroom"
+applies_to = "stair:*"
+expr = "headroom >= $uae_ad.stair.headroom_min"
+message = "Clear height above the stair is below the minimum."
+
+[[checks]]
+id = "uae_ad.stair.width"
+applies_to = "stair:*"
+expr = "width >= $uae_ad.stair.width_min"
+message = "Stair is narrower than the minimum clear width."
+
+[[checks]]
+id = "uae_ad.stair.landing"
+applies_to = "stair:*"
+expr = "landing_depth >= width and landing_depth >= $uae_ad.stair.width_min"
+message = "Landing is narrower than the stair or than the minimum stair width."
+
+[[checks]]
+id = "uae_ad.stair.flight_steps"
+applies_to = "stair:*"
+expr = "risers <= 2 * $uae_ad.stair.flight_steps_max"
+message = "Too many risers for two flights of the maximum length (assumes a two-flight stair)."
+
+[[checks]]
+id = "uae_ad.door.main_width"
+applies_to = "door:main"
+expr = "width >= $uae_ad.door.main_width_min"
+message = "Main entrance door is narrower than the minimum."
+
+[[checks]]
+id = "uae_ad.door.internal_width"
+applies_to = "door:internal"
+expr = "width >= $uae_ad.door.internal_width_min"
+message = "Internal door is narrower than the lowest permitted width (bedroom and kitchen doors need more)."
+
+[[checks]]
+id = "uae_ad.door.height"
+applies_to = "door:*"
+expr = "height >= $uae_ad.door.height_min"
+message = "Door is lower than the minimum height."
+
+[[checks]]
+id = "uae_ad.wall.thickness"
+applies_to = "wall:*"
+expr = "thickness >= $uae_ad.wall.thickness_min"
+message = "Wall is thinner than the minimum for external walls and partitions between rooms and corridors."
+
+[[checks]]
+id = "uae_ad.roof.parapet"
+applies_to = "roof:flat"
+expr = "parapet_height >= $uae_ad.roof.parapet_min and parapet_height <= $uae_ad.roof.parapet_max"
+message = "Roof parapet height is outside the permitted range."
+
+[[checks]]
+id = "uae_ad.roof.fall"
+applies_to = "roof:flat"
+expr = "fall >= 1 / $uae_ad.roof.fall_flattest_run and fall <= 1 / $uae_ad.roof.fall_steepest_run"
+message = "Flat roof fall is outside the 1:50 to 1:70 range."
