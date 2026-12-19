@@ -1,5 +1,6 @@
 //! Vastu CLI. Piped stdout carries a single JSON report.
 
+mod drawings;
 mod inspect;
 mod new;
 mod preview;
@@ -133,6 +134,12 @@ enum Command {
         #[command(flatten)]
         options: preview::Options,
     },
+    /// Draw plans, sections, elevations and schedules as PDF, SVG and DXF sheets.
+    #[command(
+        alias = "sheets",
+        after_help = "Example: vastu drawings --world examples/villa/world.toml --format pdf,svg --sheet A-101"
+    )]
+    Drawings(drawings::Options),
     /// Start the local viewer.
     #[command(alias = "serve", after_help = "Example: vastu view --open --port 8080")]
     View(ViewOptions),
@@ -257,6 +264,7 @@ fn run(command: Command) -> Report {
         Command::Preview { world, options } => {
             with_scene("preview", &world, |scene| preview::render(scene, options))
         }
+        Command::Drawings(options) => drawings::run(options),
         Command::Replay(options) => replay::run(options),
         Command::View(options) => viewer::live("view", options),
         Command::Watch(options) => viewer::live("watch", options),
