@@ -77,8 +77,9 @@ pub fn plan(
         }
     }
     draw_services(&mut view, &model, level);
-    place_opening_tags(&mut view, tags, mm);
     room_tags(&mut view, &model, &rooms, level, mm);
+    // Opening tags go last: they must avoid room tags and internal dimensions too.
+    place_opening_tags(&mut view, tags, mm);
     external_dimensions(&mut view, &hosts, mul(add(lo, hi), 0.5), mm);
     plan_key(&mut view, lo, hi, mm);
     Ok(view)
@@ -506,13 +507,17 @@ fn draw_openings(
 /// and further out) that clears drawn geometry and earlier tags. Falls back to the default.
 fn place_opening_tags(view: &mut View, tags: Vec<PendingTag>, mm: f64) {
     let mut blocked = obstacles(view);
+    blocked.extend(dimension_rects(view));
     let margin = 0.4 * mm;
+    let solids = wall_solids(view);
     for tag in tags {
         let height = 2.0 * mm;
         let width = crate::font::width(&tag.value, height);
-        let mut chosen = None;
-        'search: for reach in [2.5, 4.5, 7.0] {
-            for shift in [0.0, 1.0, -1.0, 2.0, -2.0] {
+        // First candidate with no clash wins; if every candidate clashes, the one with the
+        // fewest clashes (earliest on ties) is used instead of a fixed default position.
+        let mut best: Option<(usize, Shape, Rect)> = None;
+        'search: for reach in [2.5, 4.5, 7.0, 10.0, 14.0] {
+            for shift in [0.0, 1.0, -1.0, 2.0, -2.0, 3.0, -3.0, 4.0, -4.0, 6.0, -6.0] {
                 for side in [1.0, -1.0] {
                     let along = shift * (width / 2.0 + mm);
                     let at = add(
@@ -522,25 +527,75 @@ fn place_opening_tags(view: &mut View, tags: Vec<PendingTag>, mm: f64) {
                     let candidate = text(at, height, Align::Centre, tag.value.clone());
                     let Shape::Text(t) = &candidate else { continue };
                     let rect = text_rect(t);
-                    if !blocked.iter().any(|o| overlaps(rect, *o, margin)) {
-                        chosen = Some((candidate, rect));
+                    let clashes = blocked
+                        .iter()
+                        .filter(|o| overlaps(rect, **o, margin))
+                        .count()
+                        + 2 * usize::from(hits_wall(&solids, rect, margin));
+                    if best.as_ref().is_none_or(|(n, ..)| clashes < *n) {
+                        best = Some((clashes, candidate, rect));
+                    }
+                    if clashes == 0 {
                         break 'search;
                     }
                 }
             }
         }
-        let (shape, rect) = chosen.unwrap_or_else(|| {
-            let at = add(tag.mid, mul(tag.normal, tag.half + 2.5 * mm));
-            let shape = text(at, height, Align::Centre, tag.value.clone());
-            let rect = match &shape {
-                Shape::Text(t) => text_rect(t),
-                _ => unreachable!(),
-            };
-            (shape, rect)
-        });
+        let (_, shape, rect) = best.expect("candidate list is not empty");
         blocked.push(rect);
         view.push(tag.layer, shape);
     }
+}
+
+/// Cut wall material as polygons, so a tag next to a perpendicular wall is not judged
+/// against the whole wall network's bounding box but against the actual hatched solids.
+fn wall_solids(view: &View) -> Vec<Polygon<f64>> {
+    view.entities
+        .iter()
+        .filter(|e| e.layer == "A-WALL-HATCH")
+        .filter_map(|e| match &e.shape {
+            Shape::Hatch { rings, .. } => {
+                let (outer, holes) = rings.split_first()?;
+                let ring = |r: &Vec<Point>| geo::LineString::from(r.clone());
+                Some(Polygon::new(ring(outer), holes.iter().map(ring).collect()))
+            }
+            _ => None,
+        })
+        .collect()
+}
+
+/// Dimension lines with their text band; opening tags keep clear of them.
+fn dimension_rects(view: &View) -> Vec<Rect> {
+    view.entities
+        .iter()
+        .filter_map(|e| match &e.shape {
+            Shape::Dimension(d) if distance(d.from, d.to) > EPS => {
+                let n = left(mul(sub(d.to, d.from), 1.0 / distance(d.from, d.to)));
+                let shift = mul(n, d.offset);
+                Some(grow_rect(
+                    bounds([add(d.from, shift), add(d.to, shift)]),
+                    1.2 * d.text_height,
+                ))
+            }
+            _ => None,
+        })
+        .collect()
+}
+
+fn grow_rect([lo, hi]: Rect, by: f64) -> Rect {
+    [sub(lo, [by; 2]), add(hi, [by; 2])]
+}
+
+fn hits_wall(solids: &[Polygon<f64>], rect: Rect, margin: f64) -> bool {
+    use geo::Intersects;
+    let [lo, hi] = rect;
+    let probe = polygon(&[
+        [lo[0] - margin, lo[1] - margin],
+        [hi[0] + margin, lo[1] - margin],
+        [hi[0] + margin, hi[1] + margin],
+        [lo[0] - margin, hi[1] + margin],
+    ]);
+    solids.iter().any(|s| s.intersects(&probe))
 }
 
 fn swing(view: &mut View, hinge: Point, latch: Point, normal: Point, side: f64, radius: f64) {

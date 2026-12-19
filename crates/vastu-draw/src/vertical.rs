@@ -76,9 +76,9 @@ pub fn section(building: &Building, from: Point, to: Point, scale: u32) -> Resul
         }
         stair_cuts.extend(union(&cuts).0);
     }
-    let walls = union(&wall_cuts);
-    let slabs = union(&slab_cuts).difference(&walls);
-    let stairs = union(&stair_cuts).difference(&walls.union(&slabs));
+    let walls = drop_slivers(union(&wall_cuts));
+    let slabs = drop_slivers(union(&slab_cuts).difference(&walls));
+    let stairs = drop_slivers(union(&stair_cuts).difference(&walls.union(&slabs)));
     require(
         !(walls.0.is_empty() && slabs.0.is_empty() && stairs.0.is_empty()),
         "section",
@@ -103,6 +103,28 @@ pub fn section(building: &Building, from: Point, to: Point, scale: u32) -> Resul
     }
     datums(&mut view, model.levels.values().copied(), 0.0, length, mm);
     Ok(view)
+}
+
+/// Boolean differences leave hairline slivers (micrometres wide) where cut faces meet; they
+/// are not drawable and are removed, along with sliver holes.
+fn drop_slivers(areas: MultiPolygon<f64>) -> MultiPolygon<f64> {
+    use geo::Area;
+    const MIN_AREA: f64 = 1e-6;
+    MultiPolygon::new(
+        areas
+            .0
+            .into_iter()
+            .filter(|p| p.unsigned_area() >= MIN_AREA)
+            .map(|p| {
+                let (exterior, holes) = p.into_inner();
+                let holes = holes
+                    .into_iter()
+                    .filter(|h| Polygon::new(h.clone(), Vec::new()).unsigned_area() >= MIN_AREA)
+                    .collect();
+                Polygon::new(exterior, holes)
+            })
+            .collect(),
+    )
 }
 
 fn datums<'a>(
