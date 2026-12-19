@@ -465,3 +465,20 @@ fn laps_links_and_slender_columns() {
     let v = members::oneway_shear(200.0, 0.8, 0.3, 40.0);
     assert!((v - 200.0 * 0.5 / (0.75 * 0.17 * 40f64.sqrt() * 0.3 * 1000.0)).abs() < 1e-12);
 }
+
+#[test]
+fn slab_bays_cover_the_slab_between_beam_centrelines_once() {
+    // 13 x 4 m: intermediate columns on the long walls, no crossing beam: one 52 m² bay
+    // (the 0.25 m strips beyond the beam centrelines lie over the beams and walls).
+    for (w, d) in [(13.0, 4.0), (5.0, 4.0), (9.0, 7.0)] {
+        let b = bay(w, d);
+        let s = designed(&b);
+        let storeys = frame::storeys(&b, s.loads.masonry_density.value);
+        let si = b.slabs.iter().position(|x| x.id == "roof").unwrap();
+        let below = storeys.iter().find(|x| x.ceiling == Some(si)).unwrap();
+        let beams = loads::beams_under(&b, &s, si);
+        let found = bays(&b, &storeys, &s.loads, si, below, &beams);
+        let area: f64 = found.iter().map(|x| x.area).sum();
+        assert!((area - w * d).abs() < 1e-9, "{w} x {d}: {area}");
+    }
+}

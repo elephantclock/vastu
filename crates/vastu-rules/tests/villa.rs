@@ -14,6 +14,24 @@ fn villa_passes_generic_and_uae_packs() {
     let dir = std::env::temp_dir().join(format!("vastu-rules-villa-test-{}", std::process::id()));
     let out = build(plan(&model, &dir), BuildOptions::default());
     let b = out.building.expect("villa building");
+    // The preliminary structural design has no failed check (no W-STRUCT warning).
+    let failed_checks: Vec<String> = b
+        .structure
+        .as_ref()
+        .expect("villa structure")
+        .checks
+        .iter()
+        .filter(|c| !c.pass)
+        .map(|c| format!("{} {} {} vs {}", c.element, c.check, c.value, c.limit))
+        .collect();
+    assert!(failed_checks.is_empty(), "{failed_checks:?}");
+    assert!(
+        !out.report
+            .diagnostics
+            .iter()
+            .any(|d| d.code == "W-STRUCT-001"),
+        "W-STRUCT warnings in the villa build"
+    );
     let uae = load_pack(&root.join("rules/uae-ad-villa.toml")).unwrap();
     let packs = [generic_pack(), uae];
     let results = check_building(&b, &packs).unwrap();

@@ -193,7 +193,7 @@ fn assumptions(st: &Structure, site: &bim::Site) -> Vec<String> {
             FOOTING_MIN_THICKNESS
         ),
         format!(
-            "Ground beams: at least {} m deep or L/16, as wide as the thickest wall they carry rounded up to 50 mm and at least {} m; where a pad is shifted inside the plot the ground beam to that column along the shift carries top steel for Mu = Nu·e beyond its continuity bars (strap).",
+            "Ground beams: at least {} m deep or L/16, as wide as the thickest wall they carry rounded up to 50 mm and at least {} m; where a pad is shifted inside the plot the ground beam to that column along the shift carries top steel for its gravity hogging plus Mu = Nu·e (strap), less its continuity bars.",
             GROUND_BEAM_DEPTH_MIN, GROUND_BEAM_WIDTH_MIN
         ),
         "Slab panels: the unique bays bounded by beams, slab edges and hole edges, found from 0.25 m samples of each suspended slab and counted once each (strips over the edge beams excluded); stair-opening trimmer beams are for detailing.".into(),
@@ -1684,7 +1684,16 @@ impl Checker<'_> {
                         m.fck(ElementClass::GroundBeam),
                         m.cover(ElementClass::GroundBeam),
                     );
-                    let mu = nu * ex.max(ey);
+                    // The strap moment adds to the beam's own gravity hogging at the column.
+                    let strap_m = nu * ex.max(ey);
+                    let gravity = members::beam_demand(
+                        self.dem.beam.get(&gb.id).copied().unwrap_or_default(),
+                        gb.span(),
+                        continuous(st, gb),
+                        &st.loads,
+                    )
+                    .mu;
+                    let mu = gravity + strap_m;
                     let gd = members::beam_d(gb.h, gcover);
                     let (k, z) = members::flexure(mu, gb.b, gd, gfc);
                     self.push(check(
@@ -1694,11 +1703,11 @@ impl Checker<'_> {
                         members::K_LIMIT,
                         "K",
                         &format!(
-                            "strap for footing {}: Mu = Nu·e = {mu:.1} kNm, K = M/(b d² fck) (BS EN 1992 simplified)",
+                            "strap for footing {}: Mu = gravity hogging {gravity:.1} + Nu·e {strap_m:.1} = {mu:.1} kNm, K = M/(b d² fck) (BS EN 1992 simplified)",
                             f.id
                         ),
                     ));
-                    // Only what the beam's own top bars do not already provide.
+                    // Top steel for the combined moment, less the beam's own top bars.
                     let provided: f64 = self
                         .rebar
                         .iter()
@@ -2118,7 +2127,8 @@ impl Checker<'_> {
 struct Bay {
     lo: P2,
     hi: P2,
-    /// Net slab area of the bay (samples on the slab, outside holes), m².
+    /// Net slab area of the bay (its rectangle times the share of samples on the slab,
+    /// outside holes), m².
     area: f64,
     /// Room of the storey below holding most of the bay.
     room: Option<String>,
@@ -2217,10 +2227,27 @@ fn bays(
             .iter()
             .max_by(|a, b| a.1.cmp(b.1).then(b.0.cmp(a.0)))
             .map(|(r, _)| r.clone());
+        // Net area: the bay rectangle times the share of its grid samples on the slab
+        // (this removes the 0.25 m grid's rounding at the bay edges).
+        let inside = |lo_: f64, hi_: f64, start: f64, n: usize| {
+            (0..n)
+                .filter(|&k| {
+                    let c = start + (k as f64 + 0.5) * BAY_STEP;
+                    c > lo_ && c < hi_
+                })
+                .count()
+        };
+        let cells = inside(blo[0], bhi[0], lo[0], nx) * inside(blo[1], bhi[1], lo[1], ny);
+        let rect = (bhi[0] - blo[0]) * (bhi[1] - blo[1]);
+        let area = if cells > 0 {
+            rect * acc.n as f64 / cells as f64
+        } else {
+            acc.n as f64 * BAY_STEP * BAY_STEP
+        };
         out.push(Bay {
             lo: blo,
             hi: bhi,
-            area: acc.n as f64 * BAY_STEP * BAY_STEP,
+            area,
             room,
             w_uls: acc.w,
             beam: acc.hit,
@@ -2287,7 +2314,7 @@ fn stops(slab: &bim::Slab, beams: &[&bim::Beam]) -> Vec<Stop> {
 }
 
 /// Limits [x0, x1, y0, y1] of the bay around `c` and whether each is a beam. The first
-/// axis runs to the nearest stop crossing the ray through `c` (more than 50 mm away); the
+/// axis runs to the nearest stop crossing the ray through `c` (strictly beyond it); the
 /// other axis to the nearest stop parallel to the first that overlaps the band found
 /// (so a beam that only partly bounds the bay still divides it). Both orders are tried
 /// and the bay with the shorter long side wins (then the smaller area). The slab's
@@ -2307,7 +2334,7 @@ fn bay_edges(c: P2, lo: P2, hi: P2, stops: &[Stop]) -> ([f64; 4], [bool; 4]) {
                     return None;
                 }
                 let x = m.a[axis] + t * (m.b[axis] - m.a[axis]);
-                ((x - c[axis]) * sign > 0.05).then_some((x, m.beam))
+                ((x - c[axis]) * sign > 1e-6).then_some((x, m.beam))
             })
             .min_by(|x, y| {
                 ((x.0 - c[axis]) * sign)
@@ -2329,7 +2356,7 @@ fn bay_edges(c: P2, lo: P2, hi: P2, stops: &[Stop]) -> ([f64; 4], [bool; 4]) {
                     return None;
                 }
                 let x = m.a[other];
-                ((x - c[other]) * sign > 0.05).then_some((x, m.beam))
+                ((x - c[other]) * sign > 1e-6).then_some((x, m.beam))
             })
             .min_by(|x, y| {
                 ((x.0 - c[other]) * sign)

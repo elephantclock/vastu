@@ -85,12 +85,14 @@ const CLASSES: &[&str] = &[
 
 impl Selector {
     /// Parse `kind[:filter,...]` (`/` is accepted in place of `:`).
-    /// Kinds: room, door, window, stair, wall, level, roof, plot, column, beam, footing,
-    /// concrete, load. Filters: rooms take uses (for example `bedroom,master_bedroom`) or
+    /// Kinds: room, door, window, stair, wall, level, roof, plot, building, column, beam,
+    /// footing, concrete, load. Filters: rooms take uses (for example `bedroom,master_bedroom`) or
     /// the groups `habitable` and `wet`; doors take `main`, `internal`, `external` (main
     /// entrances are external) or a room use or group (the room it opens into, or every room it touches
     /// if it has none, so `door:bedroom` is every bedroom door); windows and walls take `internal` or
-    /// `external`; roofs take `flat` or `pitched`; beams take `floor`, `roof` or `ground`;
+    /// `external`; roofs take `flat` or `pitched`; buildings take a role (`principal`,
+    /// `accessory`) or a use (`dwelling`, `majlis`, `service`, `utility`, `garage`,
+    /// `other`); beams take `floor`, `roof` or `ground`;
     /// concrete takes an element class (`foundation`, `ground_beam`, `column`, `beam`,
     /// `slab`, `wall`); loads take room uses or groups, or `inaccessible_roof`; `*`
     /// selects all.
