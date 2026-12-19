@@ -24,6 +24,10 @@ fn host<'a>(
     ))
 }
 
+/// Clearance between the hinge line and the leaf. With the 15 degree opening
+/// the rear corner sweeps 0.022 * sin(15) = 5.7 mm back towards the jamb.
+const LEAF_GAP: f64 = 0.01;
+
 pub(super) fn door(out: &mut Output, b: &Building, d: &bim::Door, id: &str) -> Result<()> {
     use bim::DoorOperation::*;
     let (wall, pose, depth) = host(b, &d.wall, d.offset, 0.)?;
@@ -99,17 +103,24 @@ pub(super) fn door(out: &mut Output, b: &Building, d: &bim::Door, id: &str) -> R
             &name,
             leaf,
             &d.leaf_material,
-            [0.004, -0.022, 0.012],
-            [width - 0.004, 0.022, h - 0.004],
+            [LEAF_GAP, -0.022, 0.012],
+            [width - LEAF_GAP, 0.022, h - 0.004],
         )?;
         let handle = width * 0.88;
         let z = h.min(2.) * 0.5;
+        // Sliding pulls stay on the room side of the leaf and pocket pulls are
+        // flush, so neither reaches the wall.
+        let (y0, y1) = match d.operation {
+            Pocket => (-0.022, 0.022),
+            Sliding => (-0.03, 0.06),
+            _ => (-0.075, 0.075),
+        };
         out.block(
             &format!("{id}/handle_{i}"),
             leaf,
             "gold",
-            [handle - 0.055, -0.075, z - 0.018],
-            [handle + 0.055, 0.075, z + 0.018],
+            [handle - 0.055, y0, z - 0.018],
+            [handle + 0.055, y1, z + 0.018],
         )?;
         if width > 0.45 && h > 1. {
             for (j, (a, z)) in [(0.15, 0.4 * h), (0.4 * h + 0.1, h - 0.15)]
@@ -180,13 +191,19 @@ pub(super) fn window(out: &mut Output, b: &Building, w: &bim::Window, id: &str) 
         }
     }
     for (name, z, overhang) in [("sill", -0.065, 0.09), ("lintel", h, 0.045)] {
-        out.block(
-            &format!("{id}/{name}"),
-            pose,
-            "marble_floor",
-            [-x - 0.09, -depth - overhang, z],
-            [x + 0.09, depth + overhang, z + 0.065],
-        )?;
+        // Project only beyond the wall faces, since the wall is solid here.
+        for (face, y0, y1) in [
+            ("front", -depth - overhang, -depth),
+            ("back", depth, depth + overhang),
+        ] {
+            out.block(
+                &format!("{id}/{name}/{face}"),
+                pose,
+                "marble_floor",
+                [-x - 0.09, y0, z],
+                [x + 0.09, y1, z + 0.065],
+            )?;
+        }
     }
     Ok(())
 }

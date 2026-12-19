@@ -103,7 +103,7 @@ tables! {
         #[serde(skip_serializing_if = "Option::is_none")] direction: Option<Xyz> }
     Opening {
         id: Option<String>, kind: OpeningKind,
-        #[schemars(regex(pattern = r"^(all|cardinal|north|south|east|west|angle\([+-]?(?:[0-9]+\.?[0-9]*|\.[0-9]+)(?:[eE][+-]?[0-9]+)?\))$"))]
+        #[schemars(regex(pattern = r"^(all|cardinal|north|south|east|west|segment\([0-9]+\)|angle\([+-]?(?:[0-9]+\.?[0-9]*|\.[0-9]+)(?:[eE][+-]?[0-9]+)?\))$"))]
         face: String, width: f64, z0: f64, spring: f64, depth: Xy,
         offsets: Option<Vec<f64>>, levels: Option<Vec<f64>>, frame_steps: Option<Vec<FrameStep>>,
         hood: Option<Hood>, array: Option<Array>,

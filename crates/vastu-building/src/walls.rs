@@ -139,6 +139,23 @@ pub(super) fn wall(out: &mut Output, b: &Building, w: &Wall, id: &str) -> Result
         .filter(|d| d.wall == w.id)
         .map(|d| (&d.id, d.offset, d.width, d.sill, d.height));
     let mut cutters = vec![];
+    // A pocket door slides into the wall thickness, so give the leaf a cavity.
+    // It starts inside the opening cutter so both cuts merge cleanly.
+    for d in b
+        .doors
+        .iter()
+        .filter(|d| d.wall == w.id && d.operation == bim::DoorOperation::Pocket)
+    {
+        let right = d.offset + d.width / 2.;
+        cutters.push(Cutter {
+            id: format!("{}/pocket", d.id),
+            mesh: block(
+                [right - 0.05, -0.04, 0.005],
+                [right + d.width * 0.32 + 0.02, 0.04, d.height],
+                "",
+            )?,
+        });
+    }
     for (name, x, width, z, rise) in doors.chain(windows) {
         let depth = half + 0.05;
         let min = [x - width / 2., -depth, if z == 0. { -0.05 } else { z }];

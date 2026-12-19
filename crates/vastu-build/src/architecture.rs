@@ -32,6 +32,16 @@ fn face(value: &str, rotation: f64) -> Result<arch::FaceSel, Diag> {
         "nw" => Named(Nw),
         "se" => Named(Se),
         "sw" => Named(Sw),
+        _ if value.starts_with("segment(") => value
+            .strip_prefix("segment(")
+            .and_then(|s| s.strip_suffix(')'))
+            .and_then(|s| s.parse::<usize>().ok())
+            .map(Segment)
+            .ok_or_else(|| {
+                invalid(format!(
+                    "unknown face '{value}', use segment(<zero-based index>)"
+                ))
+            })?,
         _ => {
             let angle = value
                 .strip_prefix("angle(")
@@ -298,9 +308,14 @@ impl Architecture<'_> {
         let mut placement =
             Transform::translation(position).mul(&Transform::rotation_z_deg(rotation));
         if !s.openings().is_empty()
-            && !matches!(s, Structure::Box { .. } | Structure::OctagonHall { .. })
+            && !matches!(
+                s,
+                Structure::Box { .. } | Structure::OctagonHall { .. } | Structure::Wall { .. }
+            )
         {
-            return Err(invalid("openings require a box or octagon_hall facade"));
+            return Err(invalid(
+                "openings require a box, octagon_hall or wall structure",
+            ));
         }
         let mut built = match s {
             Structure::Box { size, .. } => {
@@ -365,7 +380,7 @@ impl Architecture<'_> {
                     .as_ref()
                     .or_else(|| path.as_ref().and_then(|id| ctx.paths.get(id)))
                     .ok_or_else(|| invalid("provide a wall path or inline points"))?;
-                arch::build_wall(&arch::WallParams {
+                let params = arch::WallParams {
                     id,
                     material: key.into(),
                     path: path.clone(),
@@ -376,8 +391,10 @@ impl Architecture<'_> {
                         gap: c.gap,
                         height: c.height,
                     }),
-                })
-                .map_err(invalid)?
+                };
+                let mut built = arch::build_wall(&params).map_err(invalid)?;
+                openings(&mut built, (&params).into(), s, 0.)?;
+                built
             }
             Structure::Stairs {
                 width,
