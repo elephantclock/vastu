@@ -8,6 +8,7 @@ mod plan;
 mod schedule;
 mod sheet;
 mod stairs;
+mod structural;
 mod vertical;
 mod writers;
 

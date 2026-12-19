@@ -1857,3 +1857,49 @@ message = "Far below the 18 m VR height limit."
 
 [[assert]]
 expr = "watertight(*)"
+
+# Structural sheets (preliminary; drawn from the structure by the S- id convention).
+# S-100 foundation plan, S-101..S-103 framing plans of the named level, S-201 schedules
+# (the schedule `of` is ignored), S-301 typical details.
+
+[[sheet]]
+id = "S-100"
+title = "Foundation plan"
+paper = "A1"
+scale = 75
+view = { kind = "plan", level = "ground", cut_height = 0.0 }
+
+[[sheet]]
+id = "S-101"
+title = "Ground floor column and beam layout"
+paper = "A1"
+scale = 75
+view = { kind = "plan", level = "ground", cut_height = 0.0 }
+
+[[sheet]]
+id = "S-102"
+title = "First floor column, beam and slab layout"
+paper = "A1"
+scale = 75
+view = { kind = "plan", level = "first", cut_height = 0.0 }
+
+[[sheet]]
+id = "S-103"
+title = "Roof beam and slab layout"
+paper = "A1"
+scale = 75
+view = { kind = "plan", level = "roof", cut_height = 0.0 }
+
+[[sheet]]
+id = "S-201"
+title = "Footing, column, beam and slab schedules"
+paper = "A1"
+scale = 50
+view = { kind = "schedule", of = "rooms" }
+
+[[sheet]]
+id = "S-301"
+title = "Typical details: footing, column and beam sections"
+paper = "A1"
+scale = 20
+view = { kind = "plan", level = "ground", cut_height = 0.0 }

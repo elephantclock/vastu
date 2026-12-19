@@ -18,6 +18,7 @@ vastu-core = { path = "../vastu-core" }
 vastu-schema = { path = "../vastu-schema" }
 vastu-bim = { path = "../vastu-bim" }
 vastu-draw = { path = "../vastu-draw" }
+vastu-worker = { path = "../vastu-worker" }
 vastu-rules = { path = "../vastu-rules" }
 vastu-boq = { path = "../vastu-boq" }
 vastu-ifc = { path = "../vastu-ifc" }

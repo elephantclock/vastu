@@ -290,6 +290,12 @@ impl View {
                 "A-WALL-FNSH" | "A-WALL-HATCH" | "A-ANNO-GRID" => (0.13, LineType::Continuous),
                 "A-STAIR-CUT" | "A-GLAZ-OVER" | "A-DOOR-OVER" => (0.18, LineType::Dashed),
                 "A-ANNO-DATM" | "A-STAIR-WALK" => (0.18, LineType::Centre),
+                "S-COL" | "S-REBAR" => (0.35, LineType::Continuous),
+                "S-FTNG" | "S-CONC" => (0.30, LineType::Continuous),
+                "S-BEAM" => (0.25, LineType::Continuous),
+                "S-BEAM-GND" | "S-SITE" | "S-COVER" => (0.15, LineType::Dashed),
+                "S-GRID" => (0.13, LineType::Centre),
+                "S-SLAB" | "S-ANNO" => (0.13, LineType::Continuous),
                 _ => (0.20, LineType::Continuous),
             };
             Style {

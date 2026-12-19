@@ -682,6 +682,20 @@
 - Fix: Provide a world file with --world.
 - Example: `watch with no world file`
 
+## E-WORKER
+
+### E-WORKER-001 — No structure to document
+
+- Cause: The building has no structure, so there is no bar bending schedule, pour card or setting-out sheet.
+- Fix: Add [site] soil data and a [structural] table (auto = true for the preliminary designer), then run vastu worker again.
+- Example: `vastu worker on a world without [site] and [structural]`
+
+### E-WORKER-002 — Unsupported bar shape
+
+- Cause: A bar set uses a shape code the bar bending schedule has no cut-length formula for.
+- Fix: Use shape code 00, 11 or 51, or extend the schedule formulas.
+- Example: `shape_code = '21' on a footing`
+
 ## W-BOOL
 
 ### W-BOOL-000 — Openings pending

@@ -1706,6 +1706,7 @@ dependencies = [
  "vastu-serve",
  "vastu-verify",
  "vastu-viewer",
+ "vastu-worker",
 ]
 
 [[package]]
@@ -1912,6 +1913,17 @@ dependencies = [
  "thiserror",
  "vastu-mesh",
  "vastu-render",
+]
+
+[[package]]
+name = "vastu-worker"
+version = "0.0.1"
+dependencies = [
+ "thiserror",
+ "vastu-bim",
+ "vastu-build",
+ "vastu-draw",
+ "vastu-schema",
 ]
 
 [[package]]
