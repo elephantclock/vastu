@@ -99,14 +99,12 @@ fn nearest(axes: &[(&str, f64)], v: f64) -> String {
 pub fn setting_out(b: &Building) -> Result<SettingOut, WorkerError> {
     let st = b.structure.as_ref().ok_or(WorkerError::NoStructure)?;
     let site = b.site.as_ref();
-    let origin = site
-        .filter(|s| !s.plot.is_empty())
-        .map_or([0.0, 0.0], |s| {
-            [
-                s.plot.iter().map(|p| p[0]).fold(f64::MAX, f64::min),
-                s.plot.iter().map(|p| p[1]).fold(f64::MAX, f64::min),
-            ]
-        });
+    let origin = site.filter(|s| !s.plot.is_empty()).map_or([0.0, 0.0], |s| {
+        [
+            s.plot.iter().map(|p| p[0]).fold(f64::MAX, f64::min),
+            s.plot.iter().map(|p| p[1]).fold(f64::MAX, f64::min),
+        ]
+    });
     let to_plot = |p: [f64; 2]| [r4(p[0] - origin[0]), r4(p[1] - origin[1])];
     let mut xs: Vec<(&str, f64)> = Vec::new();
     let mut ys: Vec<(&str, f64)> = Vec::new();
@@ -125,9 +123,7 @@ pub fn setting_out(b: &Building) -> Result<SettingOut, WorkerError> {
             let mut columns: Vec<String> = st
                 .columns
                 .iter()
-                .filter(|c| {
-                    ((c.at[0] - at[0]).powi(2) + (c.at[1] - at[1]).powi(2)).sqrt() <= 0.30
-                })
+                .filter(|c| ((c.at[0] - at[0]).powi(2) + (c.at[1] - at[1]).powi(2)).sqrt() <= 0.30)
                 .map(|c| c.line.clone())
                 .collect();
             columns.sort();
@@ -146,8 +142,12 @@ pub fn setting_out(b: &Building) -> Result<SettingOut, WorkerError> {
         .iter()
         .map(|f| {
             let size = match &f.shape {
-                FootingShape::Isolated { l, w } => format!("isolated {:.0} x {:.0}", l * 1000.0, w * 1000.0),
-                FootingShape::Combined { l, w } => format!("combined {:.0} x {:.0}", l * 1000.0, w * 1000.0),
+                FootingShape::Isolated { l, w } => {
+                    format!("isolated {:.0} x {:.0}", l * 1000.0, w * 1000.0)
+                }
+                FootingShape::Combined { l, w } => {
+                    format!("combined {:.0} x {:.0}", l * 1000.0, w * 1000.0)
+                }
                 FootingShape::Strip { width, .. } => format!("strip {:.0} wide", width * 1000.0),
                 FootingShape::Raft { .. } => "raft".into(),
             };

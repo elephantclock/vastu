@@ -215,22 +215,23 @@ mod drawings {
         let (status, one) = drawings(&world, a, &[]);
         assert_eq!(status, 0, "{one}");
         let ids: Vec<_> = one["sheets"].as_array().unwrap().iter().collect();
-        assert_eq!(ids.len(), 17, "{ids:?}");
+        assert_eq!(ids.len(), 23, "{ids:?}");
         for id in [
             "A-100", "A-101", "A-102", "A-103", "A-104", "A-105", "A-106", "A-201", "A-202",
-            "A-301", "A-304", "A-603", "P-601",
+            "A-301", "A-304", "A-603", "P-601", "S-100", "S-101", "S-102", "S-103", "S-201",
+            "S-301",
         ] {
             assert!(
                 one["sheets"].as_array().unwrap().contains(&id.into()),
                 "{id}"
             );
         }
-        // 1 PDF + SVG and DXF for each of 17 sheets.
-        assert_eq!(one["files"].as_array().unwrap().len(), 35);
+        // 1 PDF + SVG and DXF for each of 23 sheets.
+        assert_eq!(one["files"].as_array().unwrap().len(), 47);
         let dir = villa().join(a);
         let pdf = fs::read(dir.join("sheet-set.pdf")).unwrap();
         let text = String::from_utf8_lossy(&pdf);
-        assert_eq!(text.matches("/Type /Page /Parent").count(), 17);
+        assert_eq!(text.matches("/Type /Page /Parent").count(), 23);
         let (status, two) = drawings(&world, b, &["--date", "2026-01-01"]);
         assert_eq!(status, 0, "{two}");
         let other = villa().join(b);
@@ -249,6 +250,60 @@ mod drawings {
         assert_eq!(status, 2, "{bad}");
         fs::remove_dir_all(dir).unwrap();
         fs::remove_dir_all(other).unwrap();
+    }
+
+    #[test]
+    fn villa_worker_documents_are_deterministic() {
+        let world = villa().join("world.toml");
+        let run = |out: &str| {
+            let o = Command::new(env!("CARGO_BIN_EXE_vastu"))
+                .args(["worker", "--json", "--world"])
+                .arg(&world)
+                .args(["--out", out])
+                .output()
+                .unwrap();
+            assert_eq!(o.status.code(), Some(0), "{o:?}");
+            serde_json::from_slice::<Value>(&o.stdout).unwrap()
+        };
+        let (a, b) = (".vastu/worker-test-a", ".vastu/worker-test-b");
+        let one = run(a);
+        run(b);
+        // 8 CSV tables... 3 workbooks and 3 PDFs: 4 + 4 + 2 CSV files, 3 xlsx, 3 pdf (with
+        // bbs-summary, pour-concrete, pour-checklists, pour-elements, 4 setting-out).
+        assert_eq!(one["files"].as_array().unwrap().len(), 16, "{one}");
+        assert_eq!(one["pours"].as_array().unwrap().len(), 8);
+        let (da, db) = (villa().join(a), villa().join(b));
+        for name in fs::read_dir(&da).unwrap() {
+            let name = name.unwrap().file_name();
+            assert_eq!(
+                fs::read(da.join(&name)).unwrap(),
+                fs::read(db.join(&name)).unwrap(),
+                "{name:?}"
+            );
+        }
+        fs::remove_dir_all(da).unwrap();
+        fs::remove_dir_all(db).unwrap();
+    }
+
+    #[test]
+    fn worker_on_a_world_without_structure_is_a_coded_error() {
+        let dir = std::env::temp_dir().join(format!("vastu-cli-worker-{}", std::process::id()));
+        fs::create_dir_all(&dir).unwrap();
+        let world = dir.join("world.toml");
+        fs::write(
+            &world,
+            "world.name='garden'\n[[structure]]\nid='base'\nkind='box'\nsize=[3,4,5]",
+        )
+        .unwrap();
+        let o = Command::new(env!("CARGO_BIN_EXE_vastu"))
+            .args(["worker", "--json", "--world"])
+            .arg(&world)
+            .output()
+            .unwrap();
+        assert_eq!(o.status.code(), Some(2));
+        let doc: Value = serde_json::from_slice(&o.stdout).unwrap();
+        assert_eq!(doc["diagnostics"][0]["code"], "E-WORKER-001");
+        fs::remove_dir_all(dir).unwrap();
     }
 
     #[test]

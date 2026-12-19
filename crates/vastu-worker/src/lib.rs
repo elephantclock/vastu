@@ -35,7 +35,9 @@ pub enum WorkerError {
     )]
     NoStructure,
     /// A page could not be laid out.
-    #[error("E-DRAW-003 at worker page {page}: {message}. Fix: shorten the content or split the table")]
+    #[error(
+        "E-DRAW-003 at worker page {page}: {message}. Fix: shorten the content or split the table"
+    )]
     Layout {
         /// Page identifier.
         page: String,
@@ -43,7 +45,9 @@ pub enum WorkerError {
         message: String,
     },
     /// A shape code the schedule has no formula for.
-    #[error("E-WORKER-002 at bar {mark}: shape code {shape} has no cut-length formula. Fix: use 00, 11 or 51")]
+    #[error(
+        "E-WORKER-002 at bar {mark}: shape code {shape} has no cut-length formula. Fix: use 00, 11 or 51"
+    )]
     Shape {
         /// Bar mark.
         mark: String,

@@ -32,9 +32,13 @@ pub(super) struct Options {
 fn valid_date(s: &str) -> bool {
     let b = s.as_bytes();
     b.len() == 10
-        && b.iter()
-            .enumerate()
-            .all(|(i, c)| if i == 4 || i == 7 { *c == b'-' } else { c.is_ascii_digit() })
+        && b.iter().enumerate().all(|(i, c)| {
+            if i == 4 || i == 7 {
+                *c == b'-'
+            } else {
+                c.is_ascii_digit()
+            }
+        })
 }
 
 fn worker_problem(world: &str, e: &WorkerError) -> core::Diagnostic {
@@ -57,8 +61,14 @@ fn worker_problem(world: &str, e: &WorkerError) -> core::Diagnostic {
 
 pub(super) fn run(o: Options) -> Report {
     let formats: Vec<String> = o.format.iter().map(|f| f.to_ascii_lowercase()).collect();
-    if let Some(bad) = formats.iter().find(|f| !["pdf", "csv", "xlsx"].contains(&f.as_str())) {
-        return usage("worker", format!("unsupported format '{bad}', choose pdf, csv or xlsx"));
+    if let Some(bad) = formats
+        .iter()
+        .find(|f| !["pdf", "csv", "xlsx"].contains(&f.as_str()))
+    {
+        return usage(
+            "worker",
+            format!("unsupported format '{bad}', choose pdf, csv or xlsx"),
+        );
     }
     let date = o.date.as_deref().unwrap_or(DEFAULT_DATE);
     if !valid_date(date) {
@@ -78,7 +88,11 @@ pub(super) fn run(o: Options) -> Report {
         );
     }
     let Some(building) = output.building else {
-        return Report::new("worker", json!({}), vec![worker_problem(&o.world, &WorkerError::NoStructure)]);
+        return Report::new(
+            "worker",
+            json!({}),
+            vec![worker_problem(&o.world, &WorkerError::NoStructure)],
+        );
     };
     let docs = match documents(&building) {
         Ok(d) => d,
@@ -106,8 +120,16 @@ pub(super) fn run(o: Options) -> Report {
         };
         // (document stem, tables, pdf pages)
         let sets = [
-            ("bar-bending-schedule", docs.bbs_tables(), vastu_worker::bbs_pages(&docs.bbs)),
-            ("pour-cards", docs.pour_tables(), vastu_worker::pour_pages(&docs.pours)),
+            (
+                "bar-bending-schedule",
+                docs.bbs_tables(),
+                vastu_worker::bbs_pages(&docs.bbs),
+            ),
+            (
+                "pour-cards",
+                docs.pour_tables(),
+                vastu_worker::pour_pages(&docs.pours),
+            ),
             (
                 "setting-out",
                 docs.setout_tables(),
@@ -117,7 +139,10 @@ pub(super) fn run(o: Options) -> Report {
         for (stem, tables, pages) in &sets {
             if formats.iter().any(|f| f == "csv") {
                 for t in tables {
-                    write(&format!("{}.csv", t.file), vastu_worker::csv(t).into_bytes())?;
+                    write(
+                        &format!("{}.csv", t.file),
+                        vastu_worker::csv(t).into_bytes(),
+                    )?;
                 }
             }
             if formats.iter().any(|f| f == "xlsx") {

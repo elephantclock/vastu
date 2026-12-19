@@ -1,9 +1,7 @@
 //! Bar bending schedule: one row per bar mark with BS 8666 style dimensions A..E.
 
 use std::collections::BTreeMap;
-use vastu_bim::{
-    BeamKind, Building, ElementClass, Footing, RebarSet, Section, Structure,
-};
+use vastu_bim::{BeamKind, Building, ElementClass, Footing, RebarSet, Section, Structure};
 
 use crate::WorkerError;
 
@@ -185,10 +183,11 @@ pub(crate) fn bbs(b: &Building) -> Result<Bbs, WorkerError> {
     let mut rows = Vec::new();
     for (i, r) in st.rebar.iter().enumerate() {
         let dims = dimensions(st, r)?;
-        let cut = cut_length(&r.shape_code, &dims, r.diameter_mm).ok_or_else(|| WorkerError::Shape {
-            mark: r.mark.clone(),
-            shape: r.shape_code.clone(),
-        })?;
+        let cut =
+            cut_length(&r.shape_code, &dims, r.diameter_mm).ok_or_else(|| WorkerError::Shape {
+                mark: r.mark.clone(),
+                shape: r.shape_code.clone(),
+            })?;
         let (kind, rank) = kind_of(st, &r.host);
         let total_m = f64::from(cut) * f64::from(r.count) / 1000.0;
         let unit = unit_weight(r.diameter_mm);

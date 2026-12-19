@@ -597,7 +597,7 @@ impl<'a> Ctx<'a> {
                     -(0.8 * u + th + (row as f64 - 1.0) * (th + 0.8 * u))
                 };
                 if vertical {
-                    let x = line + if row == 0 { -off } else { -off };
+                    let x = line - off;
                     view.push(
                         "S-ANNO",
                         Shape::Text(Text {
@@ -707,7 +707,11 @@ impl<'a> Ctx<'a> {
             let [a, z] = self.bounds_of(ring);
             let mark = self.footings.marks.get(&f.id).cloned().unwrap_or_default();
             let size = footing_dims(f).1.replace(" x ", "x");
-            let cx = (a[0] + z[0]) / 2.0;
+            let mid = (a[0] + z[0]) / 2.0;
+            // Keep clear of beams along the pad's centre line when the pad is wide enough.
+            let q = (z[0] - a[0]) / 4.0;
+            let wide = font::width(&size, th * 0.85) / 2.0 + 0.1;
+            let cx = if wide <= q { mid + q } else { mid };
             // Label inside the pad below the column, then just below the pad edge.
             let c1 = [cx, a[1] + 0.5 * u + th * 1.4];
             let c2 = [cx, a[1] + 0.5 * u];

@@ -171,7 +171,9 @@ pub fn pours(b: &Building, bbs: &Bbs) -> Result<Vec<Pour>, WorkerError> {
             .collect();
         let mut seen: Vec<&str> = Vec::new();
         for s in &st.slabs {
-            let Some(a) = b.slabs.iter().find(|a| a.id == s.slab) else { continue };
+            let Some(a) = b.slabs.iter().find(|a| a.id == s.slab) else {
+                continue;
+            };
             if !members.contains(&a.level.as_str()) || seen.contains(&a.id.as_str()) {
                 continue;
             }
@@ -213,7 +215,9 @@ pub fn pours(b: &Building, bbs: &Bbs) -> Result<Vec<Pour>, WorkerError> {
                 grade: spec.map_or("-".into(), |s| s.grade.clone()),
                 cover_mm: spec.map_or(0.0, |s| s.cover_mm),
                 exposure: spec.map_or(String::new(), |s| s.exposure.clone()),
-                status: spec.map_or("assumed".into(), |s| format!("{:?}", s.status).to_lowercase()),
+                status: spec.map_or("assumed".into(), |s| {
+                    format!("{:?}", s.status).to_lowercase()
+                }),
                 m3: r3(per[&format!("{c:?}")]),
             });
         }
@@ -239,7 +243,8 @@ pub fn pours(b: &Building, bbs: &Bbs) -> Result<Vec<Pour>, WorkerError> {
         };
         c(
             "H4.1",
-            "Grid lines and levels set out and checked by the consultant (setting-out sheet)".into(),
+            "Grid lines and levels set out and checked by the consultant (setting-out sheet)"
+                .into(),
             "VILLA-SPEC 3.4 H4.1: hold point is practice",
         );
         if sub {
@@ -252,7 +257,9 @@ pub fn pours(b: &Building, bbs: &Bbs) -> Result<Vec<Pour>, WorkerError> {
             }
             c(
                 "H5.2",
-                format!("Reinforcement fixed to the bar bending schedule and cover checked before the pour: {covers}"),
+                format!(
+                    "Reinforcement fixed to the bar bending schedule and cover checked before the pour: {covers}"
+                ),
                 "VILLA-SPEC 3.5 H5.2: hold point is practice; covers cited (GS-068 to GS-072, unverified)",
             );
         } else {

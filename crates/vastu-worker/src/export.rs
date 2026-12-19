@@ -3,9 +3,7 @@
 use vastu_bim::Building;
 use vastu_draw::{Orientation, Paper, Sheet, SheetInfo, Table};
 
-use crate::{
-    Bbs, DISCLAIMER, Documents, Pour, PRELIMINARY_NOTE, SettingOut, WorkerError,
-};
+use crate::{Bbs, DISCLAIMER, Documents, PRELIMINARY_NOTE, Pour, SettingOut, WorkerError};
 
 /// One cell: text or a number with a fixed number of decimals.
 #[derive(Clone, Debug, PartialEq)]
@@ -52,7 +50,7 @@ pub struct TableDoc {
 /// One PDF page: tables stacked top to bottom.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Page {
-    /// Page identifier, e.g. "W-BBS-01".
+    /// Page identifier, e.g. the BBS summary page.
     pub id: String,
     /// Page title.
     pub title: String,
@@ -83,7 +81,10 @@ impl TableDoc {
                 tables: vec![Table {
                     title: self.title.clone(),
                     columns: self.columns.clone(),
-                    rows: rows.iter().map(|r| r.iter().map(Cell::text).collect()).collect(),
+                    rows: rows
+                        .iter()
+                        .map(|r| r.iter().map(Cell::text).collect())
+                        .collect(),
                 }],
             })
             .collect()
@@ -224,14 +225,30 @@ pub fn pour_tables(pours: &[Pour]) -> Vec<TableDoc> {
             "pours",
             "Pours",
             "Pour cards (gross volumes, no deduction where members overlap)",
-            &["Pour", "Description", "Stage", "Elements", "Volume (m3)", "Steel (kg)", "Slump / target (practice)"],
+            &[
+                "Pour",
+                "Description",
+                "Stage",
+                "Elements",
+                "Volume (m3)",
+                "Steel (kg)",
+                "Slump / target (practice)",
+            ],
             summary,
         ),
         table(
             "pour-concrete",
             "Concrete",
             "Concrete per pour",
-            &["Pour", "Class", "Grade", "Cover (mm)", "Status", "Exposure", "Volume (m3)"],
+            &[
+                "Pour",
+                "Class",
+                "Grade",
+                "Cover (mm)",
+                "Status",
+                "Exposure",
+                "Volume (m3)",
+            ],
             volumes,
         ),
         table(
@@ -259,9 +276,15 @@ pub fn pour_pages(pours: &[Pour]) -> Vec<Page> {
         let mut card = vec![
             kv("Description", p.title.clone()),
             kv("Stage", p.stage.clone()),
-            kv("Elements", format!("{} (listed on the following pages)", p.elements.len())),
+            kv(
+                "Elements",
+                format!("{} (listed on the following pages)", p.elements.len()),
+            ),
             kv("Gross volume", format!("{:.3} m3", p.volume_m3)),
-            kv("Reinforcement", format!("{:.1} kg (bar bending schedule)", p.steel_kg)),
+            kv(
+                "Reinforcement",
+                format!("{:.1} kg (bar bending schedule)", p.steel_kg),
+            ),
             kv("Slump / target", p.slump.clone()),
         ];
         for v in &p.volumes {
@@ -279,8 +302,16 @@ pub fn pour_pages(pours: &[Pour]) -> Vec<Page> {
             let basis = wrap(&c.basis, 60);
             for k in 0..text.len().max(basis.len()) {
                 check_rows.push(vec![
-                    if k == 0 { format!("{}", i + 1) } else { String::new() },
-                    if k == 0 { c.hold.clone() } else { String::new() },
+                    if k == 0 {
+                        format!("{}", i + 1)
+                    } else {
+                        String::new()
+                    },
+                    if k == 0 {
+                        c.hold.clone()
+                    } else {
+                        String::new()
+                    },
                     text.get(k).cloned().unwrap_or_default(),
                     basis.get(k).cloned().unwrap_or_default(),
                     if k == 0 { "[ ]".into() } else { String::new() },
@@ -308,8 +339,11 @@ pub fn pour_pages(pours: &[Pour]) -> Vec<Page> {
                     rows: card,
                 },
                 Table {
-                    title: "Pre-pour checklist (hold points must be signed before the pour starts)".into(),
-                    columns: ["No.", "Hold", "Check", "Basis", "Done"].map(String::from).to_vec(),
+                    title: "Pre-pour checklist (hold points must be signed before the pour starts)"
+                        .into(),
+                    columns: ["No.", "Hold", "Check", "Basis", "Done"]
+                        .map(String::from)
+                        .to_vec(),
                     rows: check_rows,
                 },
             ],
@@ -324,7 +358,11 @@ pub fn pour_pages(pours: &[Pour]) -> Vec<Page> {
         for (i, chunk) in lines.chunks(ROWS_PER_PAGE).enumerate() {
             pages.push(Page {
                 id: format!("W-POUR-{}-E{}", p.id, i + 1),
-                title: format!("Pour card {}: element list (page {} of {total})", p.id, i + 1),
+                title: format!(
+                    "Pour card {}: element list (page {} of {total})",
+                    p.id,
+                    i + 1
+                ),
                 tables: vec![Table {
                     title: format!("Elements poured together in {}", p.id),
                     columns: vec!["From".into(), "Element ids".into()],
@@ -366,7 +404,16 @@ pub fn setout_tables(s: &SettingOut) -> Vec<TableDoc> {
     let columns = s
         .columns
         .iter()
-        .map(|c| vec![t(&c.id), t(&c.grid), n(c.x, 3), n(c.y, 3), n(c.base, 3), n(c.top, 3)])
+        .map(|c| {
+            vec![
+                t(&c.id),
+                t(&c.grid),
+                n(c.x, 3),
+                n(c.y, 3),
+                n(c.base, 3),
+                n(c.top, 3),
+            ]
+        })
         .collect();
     let mut levels: Vec<Vec<Cell>> = s
         .levels
@@ -374,7 +421,11 @@ pub fn setout_tables(s: &SettingOut) -> Vec<TableDoc> {
         .map(|l| vec![t(&l.name), n(l.value, 3), t(&l.note)])
         .collect();
     for (i, p) in s.plot.iter().enumerate() {
-        levels.push(vec![t(format!("Plot corner {}", i + 1)), t(""), t(format!("E {:.3}  N {:.3}", p[0], p[1]))]);
+        levels.push(vec![
+            t(format!("Plot corner {}", i + 1)),
+            t(""),
+            t(format!("E {:.3}  N {:.3}", p[0], p[1])),
+        ]);
     }
     let table = |file: &str, sheet: &str, title: String, cols: &[&str], rows| TableDoc {
         file: file.into(),
@@ -399,7 +450,16 @@ pub fn setout_tables(s: &SettingOut) -> Vec<TableDoc> {
             "setting-out-footings",
             "Footings",
             format!("Footing centres. {origin}"),
-            &["Footing", "Size (mm)", "E (m)", "N (m)", "From x axis (m)", "From y axis (m)", "Underside (m)", "Top (m)"],
+            &[
+                "Footing",
+                "Size (mm)",
+                "E (m)",
+                "N (m)",
+                "From x axis (m)",
+                "From y axis (m)",
+                "Underside (m)",
+                "Top (m)",
+            ],
             footings,
         ),
         table(
@@ -423,7 +483,12 @@ pub fn setout_tables(s: &SettingOut) -> Vec<TableDoc> {
 pub fn setout_pages(s: &SettingOut) -> Vec<Page> {
     setout_tables(s)
         .iter()
-        .flat_map(|d| d.pages(&format!("W-SET-{}", d.sheet.to_uppercase()), &format!("Setting-out: {}", d.sheet)))
+        .flat_map(|d| {
+            d.pages(
+                &format!("W-SET-{}", d.sheet.to_uppercase()),
+                &format!("Setting-out: {}", d.sheet),
+            )
+        })
         .collect()
 }
 
@@ -431,7 +496,12 @@ pub fn setout_pages(s: &SettingOut) -> Vec<Page> {
 pub fn bbs_pages(b: &Bbs) -> Vec<Page> {
     bbs_tables(b)
         .iter()
-        .flat_map(|d| d.pages(&format!("W-{}", d.sheet.to_uppercase()), &format!("Bar bending schedule: {}", d.sheet)))
+        .flat_map(|d| {
+            d.pages(
+                &format!("W-{}", d.sheet.to_uppercase()),
+                &format!("Bar bending schedule: {}", d.sheet),
+            )
+        })
         .collect()
 }
 
@@ -464,10 +534,19 @@ fn csv_field(s: &str) -> String {
 
 /// CSV text of one table, with disclaimers as NOTE rows at the end.
 pub fn csv(d: &TableDoc) -> String {
-    let mut out = d.columns.iter().map(|c| csv_field(c)).collect::<Vec<_>>().join(",");
+    let mut out = d
+        .columns
+        .iter()
+        .map(|c| csv_field(c))
+        .collect::<Vec<_>>()
+        .join(",");
     out.push('\n');
     for r in &d.rows {
-        out += &r.iter().map(|c| csv_field(&c.text())).collect::<Vec<_>>().join(",");
+        out += &r
+            .iter()
+            .map(|c| csv_field(&c.text()))
+            .collect::<Vec<_>>()
+            .join(",");
         out.push('\n');
     }
     for note in notes() {
@@ -521,7 +600,13 @@ fn sheet_xml(d: &TableDoc) -> String {
             match cell {
                 Cell::Text(s) => x += &text(r, c, s),
                 Cell::Num(v, dec) => {
-                    x += &format!("<c r=\"{}{}\"><v>{:.*}</v></c>", col_name(c), r, usize::from(*dec), v);
+                    x += &format!(
+                        "<c r=\"{}{}\"><v>{:.*}</v></c>",
+                        col_name(c),
+                        r,
+                        usize::from(*dec),
+                        v
+                    );
                 }
             }
         }
@@ -529,7 +614,11 @@ fn sheet_xml(d: &TableDoc) -> String {
     }
     for note in notes() {
         r += 1;
-        x += &format!("<row r=\"{r}\">{}{}</row>", text(r, 0, "NOTE"), text(r, 1, &note));
+        x += &format!(
+            "<row r=\"{r}\">{}{}</row>",
+            text(r, 0, "NOTE"),
+            text(r, 1, &note)
+        );
     }
     x + "</sheetData></worksheet>"
 }
@@ -539,7 +628,11 @@ fn crc32(data: &[u8]) -> u32 {
     for &b in data {
         crc ^= u32::from(b);
         for _ in 0..8 {
-            crc = if crc & 1 != 0 { (crc >> 1) ^ 0xEDB8_8320 } else { crc >> 1 };
+            crc = if crc & 1 != 0 {
+                (crc >> 1) ^ 0xEDB8_8320
+            } else {
+                crc >> 1
+            };
         }
     }
     !crc
@@ -593,21 +686,39 @@ fn zip_stored(files: &[(String, Vec<u8>)]) -> Vec<u8> {
 /// A workbook with one sheet per table. Disclaimers are NOTE rows at the end of each sheet.
 pub fn xlsx(tables: &[TableDoc]) -> Vec<u8> {
     let head = "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n";
-    let mut ct = format!("{head}<Types xmlns=\"http://schemas.openxmlformats.org/package/2006/content-types\"><Default Extension=\"rels\" ContentType=\"application/vnd.openxmlformats-package.relationships+xml\"/><Default Extension=\"xml\" ContentType=\"application/xml\"/><Override PartName=\"/xl/workbook.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml\"/>");
-    let mut wb = format!("{head}<workbook xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\"><sheets>");
-    let mut rels = format!("{head}<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\">");
+    let mut ct = format!(
+        "{head}<Types xmlns=\"http://schemas.openxmlformats.org/package/2006/content-types\"><Default Extension=\"rels\" ContentType=\"application/vnd.openxmlformats-package.relationships+xml\"/><Default Extension=\"xml\" ContentType=\"application/xml\"/><Override PartName=\"/xl/workbook.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml\"/>"
+    );
+    let mut wb = format!(
+        "{head}<workbook xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\"><sheets>"
+    );
+    let mut rels = format!(
+        "{head}<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\">"
+    );
     let mut files: Vec<(String, Vec<u8>)> = Vec::new();
     for (i, d) in tables.iter().enumerate() {
         let k = i + 1;
-        ct += &format!("<Override PartName=\"/xl/worksheets/sheet{k}.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml\"/>");
-        wb += &format!("<sheet name=\"{}\" sheetId=\"{k}\" r:id=\"rId{k}\"/>", xml_escape(&d.sheet));
-        rels += &format!("<Relationship Id=\"rId{k}\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet\" Target=\"worksheets/sheet{k}.xml\"/>");
-        files.push((format!("xl/worksheets/sheet{k}.xml"), sheet_xml(d).into_bytes()));
+        ct += &format!(
+            "<Override PartName=\"/xl/worksheets/sheet{k}.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml\"/>"
+        );
+        wb += &format!(
+            "<sheet name=\"{}\" sheetId=\"{k}\" r:id=\"rId{k}\"/>",
+            xml_escape(&d.sheet)
+        );
+        rels += &format!(
+            "<Relationship Id=\"rId{k}\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet\" Target=\"worksheets/sheet{k}.xml\"/>"
+        );
+        files.push((
+            format!("xl/worksheets/sheet{k}.xml"),
+            sheet_xml(d).into_bytes(),
+        ));
     }
     ct += "</Types>";
     wb += "</sheets></workbook>";
     rels += "</Relationships>";
-    let root = format!("{head}<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\"><Relationship Id=\"rId1\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument\" Target=\"xl/workbook.xml\"/></Relationships>");
+    let root = format!(
+        "{head}<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\"><Relationship Id=\"rId1\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument\" Target=\"xl/workbook.xml\"/></Relationships>"
+    );
     let mut all = vec![
         ("[Content_Types].xml".to_string(), ct.into_bytes()),
         ("_rels/.rels".to_string(), root.into_bytes()),
@@ -620,7 +731,12 @@ pub fn xlsx(tables: &[TableDoc]) -> Vec<u8> {
 
 /// A PDF with one A3 landscape sheet per page. The title block of every page carries the
 /// engineering disclaimer and the preliminary-design note.
-pub fn pdf(b: &Building, date: &str, revision: &str, pages: &[Page]) -> Result<Vec<u8>, WorkerError> {
+pub fn pdf(
+    b: &Building,
+    date: &str,
+    revision: &str,
+    pages: &[Page],
+) -> Result<Vec<u8>, WorkerError> {
     let mut sheets = Vec::new();
     for p in pages {
         let info = SheetInfo {
