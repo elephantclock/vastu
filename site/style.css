@@ -49,10 +49,12 @@ code { font-family: var(--mono); font-size: 0.9em; background: rgba(45, 54, 40, 
 
 /* Hero: the one bold element. Text becomes a place. */
 .hero { background: var(--green); color: #fff; padding: 3.5rem 1.5rem 4.5rem; }
-.hero-text, .compile { max-width: 1132px; margin: 0 auto; }
-.hero h1 { font-size: var(--step-3); line-height: 1.08; letter-spacing: -0.015em; margin: 0 0 1.1rem; max-width: 18ch; }
+.hero-text, .hero-img { max-width: 1132px; margin: 0 auto; }
+.hero h1 { font-size: var(--step-3); line-height: 1.08; letter-spacing: -0.015em; margin: 0 0 1.1rem; max-width: 22ch; }
 .lede { color: var(--beige); font-size: var(--step-1); line-height: 1.5; max-width: 58ch; margin: 0 0 1.8rem; }
 .actions { display: flex; gap: 0.8rem; flex-wrap: wrap; margin: 0 0 3rem; }
+.chips { list-style: none; display: flex; flex-wrap: wrap; gap: 0.6rem; margin: 0 0 1.6rem; padding: 0; }
+.chips li { border: 1px solid var(--gold); color: var(--beige); border-radius: 999px; padding: 0.25rem 0.85rem; font-size: var(--step--1); }
 .btn { display: inline-block; padding: 0.75rem 1.2rem; border-radius: 10px; border: 1.5px solid var(--gold); color: var(--gold); text-decoration: none; font-weight: 600; }
 .btn:hover { background: rgba(194, 155, 64, 0.12); color: var(--gold); }
 .btn.primary { background: var(--gold); color: var(--green); }
@@ -138,3 +140,39 @@ h3 { font-size: 1.05rem; margin: 0 0 0.25rem; color: var(--green); }
 
 /* Prevent grid children (the code panel) from forcing horizontal overflow on narrow screens */
 .compile > figure, .source, .result { min-width: 0; }
+
+/* Positioning additions */
+.hero-img { margin-top: 0; }
+.hero-img img { border-radius: 14px; box-shadow: 0 0 0 1px rgba(232, 220, 198, 0.18); width: 100%; }
+.hero-img figcaption { font-size: 0.8rem; color: var(--beige); margin-top: 0.5rem; }
+.disclaimer { max-width: 1132px; margin: 1.5rem auto 0; padding: 0.8rem 1.1rem; border-left: 4px solid var(--red); background: var(--beige); color: var(--ink); font-size: var(--step--1); }
+.disclaimer.inline { margin: 1.5rem 0 0; max-width: var(--measure); }
+@media (max-width: 1180px) { .disclaimer:not(.inline) { margin-left: 1.5rem; margin-right: 1.5rem; } }
+.code-block { background: #232b1f; border-radius: 12px; border-right: 0; max-width: 760px; margin-bottom: 2rem; }
+.code-block pre { margin: 0; overflow-x: auto; }
+.outputs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem; margin-bottom: 2.5rem; }
+.outputs figure, .gallery figure, .taj figure { margin: 0; min-width: 0; }
+.outputs img, .gallery img, .taj img { border-radius: 10px; width: 100%; }
+.outputs figcaption, .gallery figcaption, .taj figcaption { font-size: var(--step--1); color: var(--ink-2); margin-top: 0.5rem; }
+.h3-block { font-size: var(--step-1); margin: 2rem 0 0.5rem; }
+.table-wrap { overflow-x: auto; margin-bottom: 0.8rem; }
+table { border-collapse: collapse; width: 100%; min-width: 560px; font-size: var(--step--1); }
+th, td { text-align: left; padding: 0.55rem 0.7rem; border-bottom: 1px solid #d7ceba; vertical-align: top; }
+thead th { border-bottom: 2px solid var(--green); color: var(--green); }
+td:first-child { font-family: var(--mono); white-space: nowrap; }
+.num { text-align: right; font-variant-numeric: tabular-nums; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.stats { list-style: none; display: flex; flex-wrap: wrap; gap: 0.6rem 2rem; margin: 0 0 2rem; padding: 0; color: var(--ink-2); }
+.stats b { color: var(--green); font-size: var(--step-1); }
+.gallery { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.2rem; margin-bottom: 1.5rem; }
+.gallery .plan { grid-column: 1 / -1; }
+.limits { max-width: var(--measure); color: var(--ink-2); padding-left: 1.2rem; }
+.limits li { margin-bottom: 0.3rem; }
+.taj { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.2rem; margin-bottom: 1.5rem; }
+.taj video { width: 100%; border-radius: 10px; background: #000; }
+.btn.dark { background: var(--green); border-color: var(--green); color: #fff; }
+.btn.dark:hover { background: #3a4734; color: #fff; }
+.note { font-size: var(--step--1); color: var(--ink-2); margin-left: 0.5rem; }
+@media (max-width: 860px) {
+  .outputs, .gallery, .taj { grid-template-columns: 1fr; }
+}
