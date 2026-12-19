@@ -118,6 +118,7 @@ pub fn emit(
             date: date.into(),
             revision: revision.into(),
             unverified_rules: notes,
+            notes: vec![],
         },
         schedule(building, ScheduleKind::Devices)?,
     )?);

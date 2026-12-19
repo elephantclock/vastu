@@ -81,6 +81,8 @@ pub struct SheetInfo {
     pub revision: String,
     /// Rule notes, printed in caller-supplied order.
     pub unverified_rules: Vec<String>,
+    /// Extra notes printed under the mandatory engineering note, e.g. a design status.
+    pub notes: Vec<String>,
 }
 
 /// A model view placed on a sheet at a specified scale.
@@ -151,35 +153,46 @@ impl Sheet {
 
     /// Create a sheet containing a schedule table sized by its Hershey text advances.
     pub fn with_table(info: SheetInfo, table: Table) -> Result<Self, DrawError> {
+        Self::with_tables(info, vec![table])
+    }
+
+    /// Create a sheet with several tables stacked top to bottom, each sized by its text.
+    pub fn with_tables(info: SheetInfo, tables: Vec<Table>) -> Result<Self, DrawError> {
         let mm = paper_unit(info.scale)?;
         let height = 2.4 * mm;
-        let widths = table
-            .columns
-            .iter()
-            .enumerate()
-            .map(|(i, heading)| {
-                table
-                    .rows
-                    .iter()
-                    .filter_map(|r| r.get(i))
-                    .map(String::as_str)
-                    .chain(std::iter::once(heading.as_str()))
-                    .map(|s| font::width(s, height))
-                    .fold(0.0, f64::max)
-                    + 5.0 * mm
-            })
-            .collect();
+        let row_height = 6.0 * mm;
         let mut view = View::default();
-        view.push(
-            "A-ANNO-TABL",
-            Shape::Table {
-                at: [0.0, 0.0],
-                table,
-                widths,
-                row_height: 6.0 * mm,
-                text_height: height,
-            },
-        );
+        let mut y = 0.0;
+        for table in tables {
+            let widths = table
+                .columns
+                .iter()
+                .enumerate()
+                .map(|(i, heading)| {
+                    table
+                        .rows
+                        .iter()
+                        .filter_map(|r| r.get(i))
+                        .map(String::as_str)
+                        .chain(std::iter::once(heading.as_str()))
+                        .map(|s| font::width(s, height))
+                        .fold(0.0, f64::max)
+                        + 5.0 * mm
+                })
+                .collect();
+            let rows = table.rows.len();
+            view.push(
+                "A-ANNO-TABL",
+                Shape::Table {
+                    at: [0.0, y],
+                    table,
+                    widths,
+                    row_height,
+                    text_height: height,
+                },
+            );
+            y -= (rows + 2) as f64 * row_height + 6.0 * mm;
+        }
         Self::new(info, view)
     }
 
@@ -209,7 +222,13 @@ impl Sheet {
             date: date.into(),
             revision: revision.into(),
             unverified_rules: unverified_rules.to_vec(),
+            notes: Vec::new(),
         };
+        if crate::structural::is_structural(&definition.id) {
+            let mut info = info;
+            info.notes.push(crate::structural::PRELIM_NOTE.into());
+            return crate::structural::sheet(building, definition, info);
+        }
         let scale = definition.scale;
         let unsupported = || DrawError::Unsupported {
             sheet: definition.id.clone(),
@@ -294,6 +313,9 @@ impl Sheet {
             2.0,
             4.0,
         )?;
+        for note in &info.notes {
+            row(note, 2.0, 4.0)?;
+        }
         if !info.unverified_rules.is_empty() {
             row("Unverified rules", 2.0, 3.7)?;
             for note in &info.unverified_rules {
