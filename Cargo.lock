@@ -1633,6 +1633,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "vastu-boq"
+version = "0.0.1"
+dependencies = [
+ "vastu-bim",
+ "vastu-build",
+ "vastu-schema",
+]
+
+[[package]]
 name = "vastu-build"
 version = "0.0.1"
 dependencies = [
