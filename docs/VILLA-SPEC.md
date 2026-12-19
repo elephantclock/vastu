@@ -209,77 +209,53 @@ Targets are **net clear** dimensions, measured between finished wall faces. Vast
 
 ### 2.5 Comparison with `examples/villa` (Dar Al Yasmin)
 
-The shipped example is an 18 × 14 m G+1 villa on a 30 × 25 m plot with 34 rooms. It has rule pack `generic` only, 12 architectural sheets, a ground floor at 0.0 and a first floor at 3.6, and a roof terrace at 7.0 with a stair head.
+The example now follows this brief. It was rebuilt from the earlier 18 × 14 m G+1 villa (34 rooms, `generic` pack only, 282 pass and 45 fail with both packs).
 
-**Rule-pack run.** I copied the example to a scratch folder, set `[rules] packs = ["generic","uae-ad-villa"]`, put the pack in a local `rules/` folder and ran `cargo run -q -p vastu-cli -- check --world <tmp>/world.toml --json`.
-
-- The pack loads without errors.
-- Overall: **282 pass, 45 fail, 2 not applicable**. The geometry assertions pass 24/24.
-- The UAE pack's share of the combined result: **160 pass, 30 fail, 1 not applicable**. This was derived from a scratch run with each expression negated, which lists every element's measured value.
-- All rule results are advisory. The UAE results are `unverified`.
-
-**Failures from `uae-ad-villa`:**
-
-| Check | Element(s) | Measured | Limit | Note |
-|---|---|---|---|---|
-| `uae_ad.pantry.area` | pantry | 3.05 m² | ≥ 4.0 m² | 2.0 × 1.8 m on centrelines. Enlarge to at least 2.4 × 2.0 net. |
-| `uae_ad.pantry.width` | pantry | 1.65 m | ≥ 1.80 m | same |
-| `uae_ad.bathroom.width` | maids_bath | 1.475 m | ≥ 1.50 m | 1.7 m on centrelines minus walls. Widen by 0.05 m or more. |
-| `uae_ad.wall.thickness` | 26 partitions (`g_x44_1` … `f_y126_1`) | 0.15 m | ≥ 0.20 m | The `partition` type is 120 block + 2 × 15 plaster. Use 200 block between rooms and corridors (RAK proxy). |
-| `uae_ad.roof.parapet` | roof | 1.10 m | 1.20–2.00 m | Raise to 1.50 m (1.80 m within 10 m of a neighbour). |
-| `uae_ad.roof.fall` | roof | 0.006 (1:167) | 1:70 to 1:50 | Set the fall to 1:60. The generic pack also fails this (needs ≥ 1 %). |
-
-**Measured values that pass** (UAE pack):
-
-- **Living and majlis rooms:** 16.5–36.2 m², at least 3.95 m wide.
-- **Bedrooms:** 21.1–31.3 m², at least 4.15 m wide.
-- **Kitchen:** 30.6 m², 4.95 m wide, window ratio 8.1 %.
-- **Maid's room:** 8.6 m², 2.55 m wide.
-- **Bathrooms:** 4.6–12.0 m². **Guest WC:** 3.6 m², 1.85 m wide.
-- **Corridors:** passage 1.85 m, gallery 1.95 m.
-- **Habitable clear heights:** 3.09–3.29 m. **Habitable window ratios:** 12.7 %–51.3 %.
+**Model.**
+- **Levels:** site 0.00, service block +0.15, majlis annex +0.30, ground FFL +0.90 (4.0 m), first +4.90 (3.8 m), roof +8.70 (stair head 3.2 m). Road −0.15.
+- **Footprints:** villa 20 × 14 m with setbacks south 6.0, west 3.0, east 7.0 and north 5.0 m. Men's majlis annex 9.0 × 4.5 m on the west of the street fence. Electrical intake room and waste store 5.0 × 2.6 m on the east of the street fence, so fence-line blocks take 14 of 30 m (47 %). Service block 4 × 12 m on the east boundary. Carport 8 × 5.5 m for 3 cars.
+- **Rooms:** 40 rooms. Five bedroom suites: master and bedrooms 2 to 4 upstairs, and the parents' suite on the ground floor. §2.1 and the task ask for five suites; the table in §2.3 lists master plus bedrooms 2 to 5, which would make six. The example follows §2.1.
+- **Room sizes and widths:** the pantry is 2.37 × 1.97 m net (4.7 m²). The maid's bathroom is 1.97 m wide net. The majlis is 6.14 × 3.90 m net.
+- **Glazing:** 35 windows, 65.5 m². That is about 10.6 % of the 620 m² centreline conditioned area, under the 15 % PVRS limit (manual check). Habitable rooms have at least 10 % openings. Upper windows that face neighbours have 1.5 m sills.
+- **Walls:**
+  - external: 0.30 m (200 block, 60 insulation, render);
+  - partitions: 0.23 m (200 block, plastered both faces);
+  - boundary: 0.24 m, 2.40 m high, with strip footings that run below grade under the fence-line blocks.
 - **Stairs:**
-  - main stair: riser 0.18 m, going 0.285 m, 2R+G 0.645 m;
-  - roof stair: riser 0.17 m, 2R+G 0.625 m;
-  - both 1.2 m wide, with 1.2 m landings and 20 risers (two flights of 10);
-  - roof-stair headroom 2.62 m. The main stair's headroom is "not applicable" because no slab is found over its run.
-- **Doors:** main door 1.8 m; all internal doors ≥ 0.90 m; all doors 2.3–2.7 m high. On manual check against RAK Table 49 (bedroom and kitchen doors ≥ 1.00 m), the guest and family bedroom doors (1.0–1.1 m) and the kitchen door (1.2 m) pass. Two doors fail: `d_maids_room` (0.95 m, a bedroom) and `d_pantry` (0.90 m, kitchen area).
-- **Level tops:** at most 9.8 m (≤ 18 m).
-- **Walls:** external and boundary walls 0.24–0.30 m thick.
+  - main stair: 24 risers of 0.167 m, going 0.29 m, two flights of 12, width 1.2 m, headroom 2.58 m;
+  - roof stair: 22 risers of 0.173 m, two flights of 11, headroom 2.51 m.
+- **Doors:** main door 1.8 m double. Bedroom, staff-room, kitchen and pantry doors 1.0 m. Bathroom doors 0.9 m. All doors 2.4 m high (2.2 m on the utility rooms).
+- **Roof:** parapet 1.80 m and fall 1:60. The screened plant zone sits 2.15 m inside the parapet, behind louvres 2.6 m high. The 15 % renewables reserve is marked by a kerb, and a pergola shades the roof terrace.
+- **Services (model elements; networks not routed):**
+  - every bathroom and WC has a WC with shattaf, a basin on a vanity and a floor drain; bathrooms also have a shower;
+  - kitchen sink and dishwasher; two washing machines and a utility sink in the laundry;
+  - lights, switches and sockets per room (DoE minimum socket counts), data and TV outlets;
+  - a smoke detector in every dry room, and heat detectors in the kitchen and laundry. Wet rooms have none, because steam causes false alarms;
+  - a gas detector, a Hassantuk fire alarm panel and emergency luminaires;
+  - meter and main board in the intake room, and a final board on each floor and outbuilding;
+  - 16 ducted indoor units, 10 outdoor units, 9 electric water heaters and 2 solar heaters, 3 tanks and 3 pumps, and 3 manholes;
+  - 57 final circuits.
+- **Drawings:** 17 sheets.
 
-**Failures from `generic` (existing):** six bathrooms and the guest WC have no WC fixture, seven rooms have no basin, the kitchen has no sink, and the roof fall is 0.6 %. Only one fixture (`wc_master`) is modelled. The sanitaryware in `interiors.toml` is visual only.
+**Rule-pack run** (`vastu check --world examples/villa/world.toml`): **393 pass, 0 fail, 0 not applicable**. Of these, 154 are from `generic` and 239 from `uae-ad-villa`. The 28 geometry assertions pass, and `--strict-rules` passes. All rule results are advisory; the UAE values remain `unverified`.
 
-**What the example must change to become the reference villa** (manual checks marked *m*):
+**Still manual or outside the engine** (see section 6):
+- plot coverage and setbacks;
+- glazing share;
+- privacy sills;
+- the plant-screen distance from the parapet;
+- shaded walkways;
+- the fire-appliance distance.
 
-1. **Programme.**
-   - Add the detached men's majlis annex, the service block (driver's room, bath, gas cage), the electrical intake room and the waste store on the front fence. These are modelled as buildings or structures with rooms, not as visual boxes.
-   - Add a fifth bedroom suite, a laundry that opens to a service yard, and a lift-shaft provision.
-2. **Rooms.** Enlarge the pantry (≥ 4.0 m², ≥ 1.8 m net) and the maid's bathroom (≥ 1.5 m net). Widen `d_maids_room` and `d_pantry` to 1.00 m (*m*, RAK-111). Add fixtures to every wet room (WC, basin, shower or bath, shattaf, floor drain) and a kitchen sink, so the generic fixture checks pass.
-3. **Walls.** Change partitions between rooms and corridors to 200 mm block (`uae_ad.wall.thickness`).
-4. **Roof.**
-   - Parapet 1.50 m and fall 1:60.
-   - Add the screened plant zone, with the screen ≥ 2.0 m from the parapet (*m*, AD-PL-058). The AC condensers now sit at y = 11 m, open to view.
-   - Show the 15 % renewables reserve and the solar water heaters (*m*, GS-046, GS-047).
-5. **Levels.**
-   - Set the ground FFL to about +0.90 m above external ground. Today the plot surface is about 0.25–0.36 m below FFL (*m*, RAK-026 proxy).
-   - Use floor-to-floor heights of 4.0 / 3.8 m so ducted AC fits above a ≥ 2.70 m structural clear height.
-   - Re-step both stairs so each flight has at most 14 risers. Today the flights are 10 + 10, which is fine; keep each new flight ≤ 14.
-6. **Glazing.**
-   - Total window area is about 100.5 m². That is about 20 % of the 504 m² centreline floor area, so it fails the PVRS prescriptive limit of under 15 % of conditioned floor area (*m*, GS-037). Reduce it, or take the PVRS performance route.
-   - Add privacy sills and opening limiters on the first floor (*m*).
-7. **Site.**
-   - The boundary wall is 1.95 m high. Raise it to 2.4 m (*m*, AD-PL-072 R12 text; SHJ 1.8 m solid).
-   - Make the 4.2 m central gate a 1.2 m pedestrian gate plus a separate 5.5 m vehicle gate. The 5.5 m vehicle opening on the west already exists.
-   - Add shading over ≥ 50 % of walkways and the entrance (*m*, GS-016).
-   - Add the underground water tank, the sewer connection chamber and manholes (needs the contract additions in section 6).
-8. **Model content Vastu cannot yet hold:**
-   - plot, setbacks and survey;
-   - structural grid, columns, beams, footings and reinforcement;
-   - drainage network, manholes and tanks;
-   - fire alarm and ELV devices;
-   - stages and tasks.
+The contract cannot hold the following, so the example models them another way:
+- **Shading and site elements:** roof screens, the carport, gates, the gas cage and fence copings are `[[structure]]` geometry.
+- **Rooftop isolators:** outdoor AC units have no isolator devices, because a device must sit in a room.
+- **Fire detectors:** these are on the panel loop, not on board circuits.
+- **Underground tank and manholes:** these are equipment below grade with surface covers.
 
-   See section 6.
+**Engine limits found:**
+- A section cut along y = 17.3 m from x = 24 to x = 2, through the stair well and the first-floor slab opening, fails with E-DRAW-001 (degenerate wall-hatch ring). Each half of that cut draws on its own. Section B-B therefore cuts at y = 8.0 m.
+- Roof plans and elevations do not draw parapets.
 
 ---
 

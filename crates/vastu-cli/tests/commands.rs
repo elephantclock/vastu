@@ -215,21 +215,22 @@ mod drawings {
         let (status, one) = drawings(&world, a, &[]);
         assert_eq!(status, 0, "{one}");
         let ids: Vec<_> = one["sheets"].as_array().unwrap().iter().collect();
-        assert_eq!(ids.len(), 12, "{ids:?}");
+        assert_eq!(ids.len(), 17, "{ids:?}");
         for id in [
-            "A-101", "A-102", "A-103", "A-201", "A-301", "A-304", "A-603",
+            "A-100", "A-101", "A-102", "A-103", "A-104", "A-105", "A-106", "A-201", "A-202",
+            "A-301", "A-304", "A-603", "P-601",
         ] {
             assert!(
                 one["sheets"].as_array().unwrap().contains(&id.into()),
                 "{id}"
             );
         }
-        // 1 PDF + SVG and DXF for each of 12 sheets.
-        assert_eq!(one["files"].as_array().unwrap().len(), 25);
+        // 1 PDF + SVG and DXF for each of 17 sheets.
+        assert_eq!(one["files"].as_array().unwrap().len(), 35);
         let dir = villa().join(a);
         let pdf = fs::read(dir.join("sheet-set.pdf")).unwrap();
         let text = String::from_utf8_lossy(&pdf);
-        assert_eq!(text.matches("/Type /Page /Parent").count(), 12);
+        assert_eq!(text.matches("/Type /Page /Parent").count(), 17);
         let (status, two) = drawings(&world, b, &["--date", "2026-01-01"]);
         assert_eq!(status, 0, "{two}");
         let other = villa().join(b);
@@ -278,16 +279,40 @@ mod drawings {
     }
 
     #[test]
-    fn villa_check_reports_advisory_rules_and_strict_fails() {
+    fn villa_check_passes_both_packs_and_strict_holds() {
         let world = villa().join("world.toml");
+        let w = world.to_str().unwrap();
+        let (status, doc) = vastu(&["check", "--json", "--strict-rules", "--world", w]);
+        assert_eq!(status, 0, "{doc}");
+        let r = &doc["rules"];
+        assert_eq!(r["packs"], serde_json::json!(["generic", "uae-ad-villa"]));
+        assert_eq!(r["fail"], 0, "{r}");
+        assert!(r["pass"].as_u64().unwrap() > 300, "{r}");
+        assert!(r["label"].as_str().unwrap().contains("no code compliance"));
+    }
+
+    #[test]
+    fn failed_rules_are_advisory_and_strict_fails() {
+        // A bathroom without fixtures fails the generic WC and basin checks.
+        let dir = std::env::temp_dir().join(format!("vastu-cli-rules-{}", std::process::id()));
+        fs::create_dir_all(&dir).unwrap();
+        let world = dir.join("world.toml");
+        fs::write(
+            &world,
+            r#"world.name = "Bath"
+level = [{id="g", elevation=0, height=3}]
+wall_type = [{id="ext", external=true, layers=[{material="render", thickness=0.2, function="finish"}]}]
+wall = [{id="a", level="g", type="ext", path=[[0,0],[3,0],[3,2],[0,2]], closed=true}]
+room = [{id="bath", name="Bath", level="g", use="bathroom", boundary=[[0,0],[3,0],[3,2],[0,2]], ceiling_height=2.6}]
+"#,
+        )
+        .unwrap();
         let w = world.to_str().unwrap();
         let (status, doc) = vastu(&["check", "--json", "--world", w]);
         assert_eq!(status, 0, "{doc}");
         assert_eq!(doc["ok"], true);
         let r = &doc["rules"];
         assert!(r["fail"].as_u64().unwrap() > 0, "{r}");
-        assert!(r["pass"].as_u64().unwrap() > 0);
-        assert!(r["label"].as_str().unwrap().contains("no code compliance"));
         let f = &r["failures"][0];
         for k in ["rule", "element", "measured", "limit", "message"] {
             assert!(f.get(k).is_some(), "missing {k}");
@@ -295,6 +320,7 @@ mod drawings {
         let (status, doc) = vastu(&["check", "--json", "--strict-rules", "--world", w]);
         assert_ne!(status, 0, "{doc}");
         assert_eq!(doc["ok"], false);
+        fs::remove_dir_all(dir).unwrap();
     }
 
     #[test]

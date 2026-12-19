@@ -1,61 +1,61 @@
-//! The generic pack against the real G+1 villa (`examples/villa/world.toml`).
+//! The generic and UAE (Abu Dhabi villa) packs against the reference villa
+//! (`examples/villa/world.toml`, VILLA-SPEC section 2).
 
 use std::{collections::BTreeSet, fs, path::Path};
 use vastu_build::{BuildOptions, build, plan};
-use vastu_rules::{Outcome, check_building, generic_pack};
+use vastu_rules::{Outcome, check_building, generic_pack, load_pack};
 use vastu_schema::validate;
 
 #[test]
-fn villa_against_generic_pack() {
-    let file = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/villa/world.toml");
+fn villa_passes_generic_and_uae_packs() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let file = root.join("examples/villa/world.toml");
     let model = validate(file.to_str().unwrap(), &fs::read_to_string(&file).unwrap()).unwrap();
     let dir = std::env::temp_dir().join(format!("vastu-rules-villa-test-{}", std::process::id()));
     let out = build(plan(&model, &dir), BuildOptions::default());
     let b = out.building.expect("villa building");
-    let results = check_building(&b, &[generic_pack()]).unwrap();
-    let again = check_building(&b, &[generic_pack()]).unwrap();
-    assert_eq!(results, again);
+    let uae = load_pack(&root.join("rules/uae-ad-villa.toml")).unwrap();
+    let packs = [generic_pack(), uae];
+    let results = check_building(&b, &packs).unwrap();
+    assert_eq!(results, check_building(&b, &packs).unwrap());
 
-    let failed: BTreeSet<&str> = results
+    let failed: BTreeSet<(&str, &str)> = results
         .iter()
         .filter(|r| r.status == Outcome::Fail)
-        .map(|r| r.rule.as_str())
+        .map(|r| (r.rule.as_str(), r.element.as_str()))
         .collect();
-    // Geometry, openings, ceilings and daylight pass. The villa model lacks fixtures
-    // (only the master WC exists) and its flat roof falls 0.6 %; both are villa gaps.
-    assert_eq!(
-        failed,
-        BTreeSet::from(["bathroom.basin", "bathroom.wc", "kitchen.sink", "roof.fall"])
-    );
-    for rule in [
-        "stair.riser",
-        "stair.going",
-        "stair.formula",
-        "stair.width",
-        "door.main_width",
-        "door.internal_width",
-        "door.height",
-        "bedroom.area",
-        "bedroom.width",
-        "habitable.ceiling",
-        "wet.ceiling",
-        "habitable.window_ratio",
-        "roof.parapet",
-    ] {
-        assert!(
-            results
-                .iter()
-                .any(|r| r.rule == rule && r.status == Outcome::Pass),
-            "{rule}"
-        );
-    }
-    assert_eq!(
+    assert!(failed.is_empty(), "{failed:?}");
+    let passed = |rule: &str| {
         results
             .iter()
-            .find(|r| r.rule == "door.main_width")
-            .unwrap()
-            .element,
-        "main_entrance"
-    );
+            .any(|r| r.rule == rule && r.status == Outcome::Pass)
+    };
+    for rule in [
+        "stair.riser",
+        "stair.headroom",
+        "bathroom.wc",
+        "bathroom.basin",
+        "kitchen.sink",
+        "roof.fall",
+        "habitable.window_ratio",
+        "uae_ad.pantry.area",
+        "uae_ad.bathroom.width",
+        "uae_ad.wall.thickness",
+        "uae_ad.roof.parapet",
+        "uae_ad.roof.fall",
+        "uae_ad.stair.headroom",
+        "uae_ad.stair.flight_steps",
+        "uae_ad.corridor.width",
+        "uae_ad.maid.area",
+    ] {
+        assert!(passed(rule), "{rule}");
+    }
+    // Only the villa's front door is a main door; every room-to-room door is internal.
+    let main: Vec<_> = results
+        .iter()
+        .filter(|r| r.rule == "uae_ad.door.main_width")
+        .map(|r| r.element.as_str())
+        .collect();
+    assert_eq!(main, ["main_entrance"]);
     let _ = fs::remove_dir_all(dir);
 }

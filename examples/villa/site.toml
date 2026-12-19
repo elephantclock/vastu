@@ -172,6 +172,27 @@ position = [42.5, 12.5, -0.25]
 material = "gravel"
 
 [[structure]]
+id = "plot_north"
+kind = "box"
+size = [80, 25, 0.23]
+position = [15, 37.5, -0.25]
+material = "gravel"
+
+[[structure]]
+id = "neighbour_north"
+kind = "box"
+size = [20, 13, 8.62]
+position = [15, 37.5, -0.02]
+material = "neighbour"
+
+[[structure]]
+id = "neighbour_north_parapet"
+kind = "box"
+size = [20.1, 13.1, 1.1]
+position = [15, 37.5, 8.6]
+material = "neighbour"
+
+[[structure]]
 id = "neighbour_west"
 kind = "box"
 size = [18, 14, 8.62]
@@ -328,8 +349,8 @@ base_offset = -0.05
 id = "fence_street_1"
 level = "site"
 type = "boundary"
-from = [10.8, 0.12]
-to = [15.4, 0.12]
+from = [10.7, 0.12]
+to = [15.5, 0.12]
 height = 2.45
 base_offset = -0.05
 
@@ -337,10 +358,34 @@ base_offset = -0.05
 id = "fence_street_2"
 level = "site"
 type = "boundary"
-from = [21.1, 0.12]
+from = [21, 0.12]
 to = [25, 0.12]
 height = 2.45
 base_offset = -0.05
+
+[[wall]]
+id = "fence_footing_w"
+level = "site"
+type = "boundary"
+path = [[0.12, 4.5], [0.12, 0.12], [9.5, 0.12]]
+height = 0.45
+base_offset = -0.65
+
+[[wall]]
+id = "fence_footing_e"
+level = "site"
+type = "boundary"
+path = [[25, 0.12], [29.88, 0.12], [29.88, 2.6]]
+height = 0.45
+base_offset = -0.65
+
+[[wall]]
+id = "fence_footing_s"
+level = "site"
+type = "boundary"
+path = [[29.88, 5.95], [29.88, 18]]
+height = 0.45
+base_offset = -0.65
 
 [[structure]]
 id = "fence_west_coping"
@@ -373,43 +418,43 @@ material = "limestone"
 [[structure]]
 id = "fence_street_1_coping"
 kind = "box"
-size = [4.7, 0.34, 0.06]
+size = [4.9, 0.34, 0.06]
 position = [13.1, 0.12, 2.4]
 material = "limestone"
 
 [[structure]]
 id = "fence_street_2_coping"
 kind = "box"
-size = [4, 0.34, 0.06]
-position = [23.05, 0.12, 2.4]
+size = [4.1, 0.34, 0.06]
+position = [23, 0.12, 2.4]
 material = "limestone"
 
 [[structure]]
 id = "street_clad_1"
 kind = "box"
-size = [4.3, 0.04, 1.88]
+size = [3.82, 0.04, 1.88]
 position = [13.1, -0.02, 0.32]
 material = "limestone"
 
 [[structure]]
 id = "street_clad_1_base"
 kind = "box"
-size = [4.45, 0.07, 0.37]
+size = [3.97, 0.07, 0.37]
 position = [13.025, -0.035, -0.05]
 material = "sandstone"
 
 [[structure]]
 id = "street_clad_2"
 kind = "box"
-size = [3.75, 0.04, 1.88]
-position = [23.125, -0.02, 0.32]
+size = [3.51, 0.04, 1.88]
+position = [23.245, -0.02, 0.32]
 material = "limestone"
 
 [[structure]]
 id = "street_clad_2_base"
 kind = "box"
-size = [3.9, 0.07, 0.37]
-position = [23.05, -0.035, -0.05]
+size = [3.66, 0.07, 0.37]
+position = [23.17, -0.035, -0.05]
 material = "sandstone"
 
 [[structure]]
@@ -451,42 +496,42 @@ material = "sandstone"
 id = "gate_post_1"
 kind = "box"
 size = [0.5, 0.5, 2.75]
-position = [10.95, 0.12, -0.05]
+position = [10.94, 0.12, -0.05]
 material = "limestone"
 
 [[structure]]
 id = "gate_post_cap_1"
 kind = "box"
 size = [0.58, 0.58, 0.1]
-position = [10.95, 0.12, 2.7]
+position = [10.94, 0.12, 2.7]
 material = "sandstone"
 
 [[structure]]
 id = "gate_post_2"
 kind = "box"
 size = [0.5, 0.5, 2.75]
-position = [15.25, 0.12, -0.05]
+position = [15.26, 0.12, -0.05]
 material = "limestone"
 
 [[structure]]
 id = "gate_post_cap_2"
 kind = "box"
 size = [0.58, 0.58, 0.1]
-position = [15.25, 0.12, 2.7]
+position = [15.26, 0.12, 2.7]
 material = "sandstone"
 
 [[structure]]
 id = "gate_post_3"
 kind = "box"
 size = [0.5, 0.5, 2.75]
-position = [21.25, 0.12, -0.05]
+position = [21.24, 0.12, -0.05]
 material = "limestone"
 
 [[structure]]
 id = "gate_post_cap_3"
 kind = "box"
 size = [0.58, 0.58, 0.1]
-position = [21.25, 0.12, 2.7]
+position = [21.24, 0.12, 2.7]
 material = "sandstone"
 
 [[structure]]
@@ -1794,7 +1839,7 @@ height = [7, 8]
 [[scatter]]
 id = "palm_rear_3"
 species = "palm"
-area = [[20.6, 23.2], [21.2, 23.2], [21.2, 23.8], [20.6, 23.8]]
+area = [[17.4, 23.6], [18, 23.6], [18, 24.2], [17.4, 24.2]]
 spacing = 0.65
 height = [6, 7]
 

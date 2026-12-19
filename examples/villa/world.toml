@@ -1612,10 +1612,10 @@ view = { kind = "section", from = [11.1, -1], to = [11.1, 26] }
 
 [[sheet]]
 id = "A-202"
-title = "Section B-B through living and kitchen"
+title = "Section B-B through formal living and bedrooms"
 paper = "A1"
 scale = 50
-view = { kind = "section", from = [24, 17.5], to = [2, 17.5] }
+view = { kind = "section", from = [24, 8.0], to = [2, 8.0] }
 
 [[sheet]]
 id = "A-301"
@@ -1648,14 +1648,14 @@ view = { kind = "elevation", facing = "west" }
 [[sheet]]
 id = "A-601"
 title = "Room schedule"
-paper = "A3"
+paper = "A1"
 scale = 50
 view = { kind = "schedule", of = "rooms" }
 
 [[sheet]]
 id = "A-602"
 title = "Door schedule"
-paper = "A3"
+paper = "A1"
 scale = 50
 view = { kind = "schedule", of = "doors" }
 
@@ -1669,7 +1669,7 @@ view = { kind = "schedule", of = "windows" }
 [[sheet]]
 id = "P-601"
 title = "Sanitary fixture schedule"
-paper = "A3"
+paper = "A1"
 scale = 50
 view = { kind = "schedule", of = "fixtures" }
 
@@ -1683,9 +1683,9 @@ fov = 40
 
 [[camera]]
 id = "aerial_cutaway"
-position = [24, -6, 30]
-target = [13, 12.5, 7.4]
-fov = 44
+position = [14, -5, 27]
+target = [13, 12.6, 7.4]
+fov = 46
 
 [[camera]]
 id = "majlis_interior"
@@ -1701,15 +1701,15 @@ fov = 74
 
 [[camera]]
 id = "roof_plant"
-position = [5.5, 4, 15.5]
-target = [17.5, 13.2, 9.3]
-fov = 50
+position = [24.5, 22.5, 17.5]
+target = [16.8, 12.8, 9.3]
+fov = 55
 
 [[camera]]
 id = "rear_garden"
-position = [27.4, 24.3, 1.75]
-target = [10, 18, 4.4]
-fov = 62
+position = [23.6, 24.5, 4.6]
+target = [9, 19.5, 2.6]
+fov = 68
 
 # Geometric assertions (spec section 2 design values).
 

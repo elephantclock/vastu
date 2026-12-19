@@ -21,16 +21,20 @@ fn villa_checks_and_cached_replay() {
     let out = run(1);
     assert!(out.report.ok, "{:?}", out.report.diagnostics);
     let b = out.building.as_ref().unwrap();
-    assert_eq!(b.rule_packs, ["generic"]);
-    for (id, area) in [("majlis", 30.), ("master", 20.)] {
+    assert_eq!(b.rule_packs, ["generic", "uae-ad-villa"]);
+    // VILLA-SPEC section 2: G+1+roof plus the majlis annex, service block and site levels.
+    assert_eq!(b.levels.len(), 6);
+    for (id, area) in [("majlis", 26.), ("master", 29.), ("family_living", 36.)] {
         let r = b.rooms.iter().find(|r| r.id == id).unwrap();
-        assert!(r.gross_area() >= area && r.ceiling_height.unwrap() >= 3.);
+        assert!(r.gross_area() >= area && r.ceiling_height.unwrap() >= 2.7);
     }
+    let ground = b.levels.iter().find(|l| l.id == "ground").unwrap();
+    assert!(ground.elevation >= 0.9 && ground.height >= 4.);
     for s in &b.stairs {
         assert!(s.riser_height(&b.levels).unwrap() <= 0.18 && s.going >= 0.28);
     }
     assert!(b.doors.iter().all(|d| d.width >= 0.9));
-    assert_eq!(out.scene.cameras.len(), 4);
+    assert_eq!(out.scene.cameras.len(), 6);
     assert!(out.scene.meshes.contains_key("roof/roof/parapet_0"));
     assert_eq!(out.scene.materials["glass"].base_color[3], 0.25);
     let mut scope = MeasurementScope::new(&out.measurement_targets);

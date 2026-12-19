@@ -10,11 +10,11 @@ The shared contract is the [`vastu-bim`](../crates/vastu-bim/src/lib.rs) crate. 
 
 Phases A and B are built. Phases C to E are not started.
 
-- **Building compiler and villa:** `examples/villa/` is a G+1 house, 18 × 14 m, with 34 rooms.
-- **Drawings:** 12 sheets (site plan, floor plans, roof plan, section, elevations, room, door and window schedules). Output is one PDF, plus an SVG and a DXF per sheet. The DXF opens in FreeCAD.
+- **Building compiler and villa:** `examples/villa/` is the [VILLA-SPEC](VILLA-SPEC.md) section 2 reference villa: a 30 × 25 m plot with a 20 × 14 m G+1+roof villa, a detached men's majlis, a service block and front-fence utility rooms. It has 40 rooms on 6 levels, and services as model elements (53 fixtures, 283 devices, 55 equipment items, 57 circuits).
+- **Drawings:** 17 sheets (site plan, ground, first and roof plans, majlis annex, service block and utility room plans, 2 sections, 4 elevations, and room, door, window and fixture schedules). Output is one PDF, plus an SVG and a DXF per sheet. The DXF opens in FreeCAD.
 - **IFC4:** the villa export passes IfcOpenShell schema and rule validation with 0 issues.
 - **Bill of quantities:** GFA summary, slabs, walls by type and level (net of openings), doors, windows, finishes, fixtures and devices. Output is CSV and XLSX. These are estimates. Do not use them for tender without a quantity surveyor's review.
-- **Rule packs:** `vastu check` runs `rules/generic.toml`, which has 20 generic good-practice checks. Results are advisory, not verified. `--strict-rules` makes a failed rule fail the check. No code compliance is claimed.
+- **Rule packs:** `vastu check` runs the packs a world names. `rules/generic.toml` has 20 generic good-practice checks; `rules/uae-ad-villa.toml` holds the Abu Dhabi villa values from VILLA-SPEC (unverified). The villa passes both packs: 393 pass, 0 fail. Results are advisory, not verified. `--strict-rules` makes a failed rule fail the check. No code compliance is claimed.
 
 Commands, run from a world folder such as `examples/villa/`:
 
@@ -25,7 +25,7 @@ vastu boq [--format csv,xlsx]
 vastu check [--strict-rules]
 ```
 
-Next: C (plumbing and drainage), then D (electrical) and E (HVAC, clashes, full villa acceptance). The UAE rule pack comes later, and its values stay unverified until checked against their sources.
+Next: C (plumbing and drainage), then D (electrical) and E (HVAC, clashes, full villa acceptance). The UAE rule pack values stay unverified until checked against their sources.
 
 ## 1. Pipeline
 
@@ -237,12 +237,16 @@ message = "Riser too high for a private stair."
 
 ## 7. Acceptance project: a G+1 UAE-style villa (`examples/villa/`)
 
+The villa follows the brief in [VILLA-SPEC section 2](VILLA-SPEC.md#2-reference-villa-brief).
+
 | Level | Rooms |
 |---|---|
-| Ground (3.6 m) | Entrance hall, majlis (with guest WC), family living, dining, kitchen with pantry, maid's room with bathroom, laundry, guest bedroom with bathroom, stair, store |
-| First (3.4 m) | Master bedroom with bathroom and walk-in wardrobe, 3 bedrooms each with a bathroom, family lounge, stair |
-| Roof | Stair head room, water tank, AC outdoor units, parapet 1.1 m |
-| Site | Plot about 30 × 25 m, boundary wall, gate, parking for 2, garden |
+| Ground (FFL +0.90, 4.0 m) | Entrance foyer, formal living (women's majlis), family living, dining, kitchen, preparation pantry, laundry to the service yard, parents' suite (bedroom, lobby, step-free bathroom), maid's room and bathroom, powder room, store, lift shaft provision, hall and stair |
+| First (FFL +4.90, 3.8 m) | Master bedroom with bathroom and walk-in wardrobe, bedrooms 2 to 4 each with a bathroom, family lounge, linen store, hall and stair |
+| Roof (+8.70) | Stair head, screened plant zone (8 condensers, 2 × 2,500 L tanks, booster pump, 2 solar water heaters), shaded terrace, renewables reserve, parapet 1.80 m, fall 1:60 |
+| Majlis annex (+0.30) | Men's majlis, WC and wash, pantry; on the street fence |
+| Service block (+0.15) | Driver's room and bathroom, general store, pump room; on the east boundary |
+| Site (0.00) | Plot 30 × 25 m, 2.40 m boundary wall, 5.5 m vehicle and 1.2 m pedestrian gates, electrical intake room and waste store on the fence, 3-car carport, gas cage, service yard, rear garden |
 
 **The villa is done when:**
 1. `vastu build` and `vastu check` are green with the `generic` pack. The checks cover:
