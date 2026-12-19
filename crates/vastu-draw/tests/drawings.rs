@@ -5,7 +5,7 @@ mod house;
 
 use std::collections::BTreeMap;
 
-use vastu_bim::{Building, Compass, Door};
+use vastu_bim::{Building, Compass, Door, Level, Roof, RoofKind, Stair, StairKind};
 use vastu_draw::{
     Align, Orientation, Paper, ScheduleKind, Shape, Sheet, SheetInfo, View, dxf, elevation, pdf,
     plan, schedule, section, svg,
@@ -317,6 +317,115 @@ fn invalid_inputs_return_coded_errors() {
     // A plan at 1:1 cannot fit an A4 sheet.
     let err = Sheet::new(info(Paper::A4, 1), ground_plan_at(&b, 1)).unwrap_err();
     assert!(err.to_string().starts_with("E-DRAW-003"), "{err}");
+}
+
+fn with_roof(parapet_height: f64) -> Building {
+    let mut b = house::two_room();
+    b.levels.push(Level {
+        id: "roof".into(),
+        name: "Roof".into(),
+        elevation: 3.0,
+        height: 3.0,
+    });
+    b.roofs.push(Roof {
+        id: "roof".into(),
+        level: "roof".into(),
+        outline: vec![[0.0, 0.0], [7.0, 0.0], [7.0, 4.5], [0.0, 4.5]],
+        thickness: 0.1,
+        kind: RoofKind::Flat {
+            fall: 0.01,
+            parapet_height,
+        },
+        material: "Membrane".into(),
+    });
+    b
+}
+
+fn points(view: &View, layer: &str) -> Vec<[f64; 2]> {
+    view.entities
+        .iter()
+        .filter(|e| e.layer == layer)
+        .flat_map(|e| match &e.shape {
+            Shape::Polyline { points, .. } => points.clone(),
+            _ => Vec::new(),
+        })
+        .collect()
+}
+
+#[test]
+fn parapet_is_drawn_in_roof_plan_and_elevation() {
+    let b = with_roof(1.1);
+    let view = plan(&b, "roof", 1.2, 50, None).expect("roof plan");
+    let hatch = view
+        .entities
+        .iter()
+        .find_map(|e| match &e.shape {
+            Shape::Hatch { rings, .. } => Some(rings.clone()),
+            _ => None,
+        })
+        .expect("parapet hatch");
+    assert_eq!(hatch.len(), 2, "outline and inner edge");
+    let width = |r: &Vec<[f64; 2]>| {
+        r.iter().map(|p| p[0]).fold(f64::MIN, f64::max)
+            - r.iter().map(|p| p[0]).fold(f64::MAX, f64::min)
+    };
+    assert!((width(&hatch[0]) - 7.0).abs() < 1e-9);
+    assert!((width(&hatch[1]) - 6.6).abs() < 1e-9, "0.2 m thick parapet");
+    for facing in [Compass::South, Compass::East] {
+        let view = elevation(&b, facing, 50).expect("elevation");
+        let top = points(&view, "A-WALL")
+            .iter()
+            .map(|p| p[1])
+            .fold(f64::MIN, f64::max);
+        assert!((top - 4.1).abs() < 1e-6, "{facing:?}: parapet top {top}");
+    }
+    let cut = section(&b, [-1.0, 2.25], [8.0, 2.25], 50).expect("section");
+    let top = points(&cut, "A-SECT")
+        .iter()
+        .map(|p| p[1])
+        .fold(f64::MIN, f64::max);
+    assert!((top - 4.1).abs() < 1e-6, "section parapet top {top}");
+}
+
+#[test]
+fn nearer_wall_hides_farther_openings_in_elevation() {
+    let mut b = house::two_room();
+    let glazing = |b: &Building| {
+        let view = elevation(b, Compass::South, 50).expect("elevation");
+        view.entities.iter().filter(|e| e.layer == "A-GLAZ").count()
+    };
+    assert!(glazing(&b) > 0, "south window visible");
+    let mut screen = b.walls[0].clone();
+    screen.id = "screen".into();
+    screen.start = [0.5, -5.0];
+    screen.end = [6.5, -5.0];
+    b.walls.push(screen);
+    assert_eq!(glazing(&b), 0, "window is behind the nearer wall");
+}
+
+#[test]
+fn section_across_a_stair_well_succeeds() {
+    let mut b = with_roof(0.0);
+    b.stairs.push(Stair {
+        id: "stair".into(),
+        from_level: "ground".into(),
+        to_level: "roof".into(),
+        kind: StairKind::Straight,
+        origin: [1.0, 1.0],
+        direction_deg: 90.0,
+        width: 1.0,
+        risers: 16,
+        going: 0.25,
+        landing_depth: 0.0,
+        material: "Concrete".into(),
+    });
+    let cut = section(&b, [8.0, 2.0], [-1.0, 2.0], 50).expect("section through stair");
+    assert!(cut.entities.iter().any(|e| e.layer == "A-STAIR"));
+    for e in &cut.entities {
+        if let Shape::Hatch { rings, .. } = &e.shape {
+            assert!(rings.iter().all(|r| r.len() >= 3));
+        }
+    }
 }
 
 /// Minimal XML well-formedness check: balanced tags, quoted attributes, escaped text.

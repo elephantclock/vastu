@@ -2,7 +2,9 @@ use geo::{BooleanOps, MultiPolygon, Polygon};
 use vastu_bim::{Building, Compass, Level};
 
 use crate::ir::*;
-use crate::model::{Model, Opening, polygon, require, rings, slab_polygon, slice, sorted, union};
+use crate::model::{
+    Model, Opening, parapets, polygon, require, rings, slab_polygon, slice, sorted, union,
+};
 use crate::{DrawError, stairs};
 
 /// Generate a vertical cut between two XY endpoints. The horizontal drawing axis runs
@@ -44,6 +46,15 @@ pub fn section(building: &Building, from: Point, to: Point, scale: u32) -> Resul
             .map(|[a, b]| polygon(&rect([a, z + bottom], [b, z + top])))
             .collect();
         wall_cuts.extend(union(&wall).difference(&union(&openings)).0);
+    }
+    for parapet in parapets(&model)? {
+        let band = |ring: &[Point]| -> Vec<Polygon<f64>> {
+            cut(&polygon(ring))
+                .map(|[a, b]| polygon(&rect([a, parapet.base], [b, parapet.top])))
+                .collect()
+        };
+        let hollow = union(&band(&parapet.inner));
+        wall_cuts.extend(union(&band(&parapet.outer)).difference(&hollow).0);
     }
     let mut slab_cuts = Vec::new();
     for slab in sorted(&building.slabs, |s| &s.id) {
@@ -298,6 +309,14 @@ pub fn elevation(building: &Building, facing: Compass, scale: u32) -> Result<Vie
             }
         }
     }
+    for parapet in parapets(&model)? {
+        let ring = &parapet.outer;
+        for (&a, &b) in ring.iter().zip(ring.iter().cycle().skip(1)) {
+            if let Some(face) = projection.face(a, b, [parapet.base, parapet.top]) {
+                faces.push(face);
+            }
+        }
+    }
     require(
         !faces.is_empty(),
         "elevation",
@@ -358,5 +377,18 @@ fn outlines(view: &mut View, layer: &str, areas: &MultiPolygon<f64>) {
         for ring in rings(region) {
             view.push(layer, path(ring, true));
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn slivers_are_dropped_but_real_regions_kept() {
+        let real = polygon(&rect([0.0, 0.0], [1.0, 1.0]));
+        let sliver = polygon(&rect([2.0, 0.0], [2.000_000_015, 0.25]));
+        let kept = drop_slivers(MultiPolygon::new(vec![real.clone(), sliver]));
+        assert_eq!(kept.0, vec![real]);
     }
 }

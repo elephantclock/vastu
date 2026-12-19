@@ -5,7 +5,8 @@ use vastu_bim::{Building, DeviceKind, DoorOperation, FixtureKind, LayerFunction}
 
 use crate::ir::*;
 use crate::model::{
-    Host, Model, Opening, anchor, lookup, polygon, require, rings, slice, sorted, union, unique,
+    Host, Model, Opening, anchor, lookup, parapets, polygon, require, rings, slice, sorted, union,
+    unique,
 };
 use crate::{DrawError, stairs};
 
@@ -43,9 +44,14 @@ pub fn plan(
         .copied()
         .filter(|r| r.level == level)
         .collect();
+    let parapets: Vec<_> = parapets(&model)?
+        .into_iter()
+        .filter(|p| p.level == level)
+        .collect();
     let extents = hosts
         .iter()
         .flat_map(|h| h.footprint())
+        .chain(parapets.iter().flat_map(|p| p.outer.iter().copied()))
         .chain(rooms.iter().flat_map(|r| r.boundary.iter().copied()));
     let [lo, hi] = bounds(extents);
     require(
@@ -59,6 +65,20 @@ pub fn plan(
         draw_grid(&mut view, lo, hi, spacing, mm, level)?;
     }
     draw_walls(&mut view, &cut, cut_height, level)?;
+    for parapet in &parapets {
+        let mut rings = vec![parapet.outer.clone()];
+        rings.extend((!parapet.inner.is_empty()).then(|| parapet.inner.clone()));
+        view.push(
+            "A-WALL-HATCH",
+            Shape::Hatch {
+                rings: rings.clone(),
+                pattern: Hatch::Structure,
+            },
+        );
+        for ring in rings {
+            view.push("A-WALL", path(ring, true));
+        }
+    }
     let mut tags = Vec::new();
     for host in &cut {
         draw_openings(&mut view, &model, host, cut_height, &mut tags);
@@ -1105,4 +1125,40 @@ fn rect_points([lo, hi]: Rect) -> Vec<(f64, f64)> {
         (lo[0], hi[1]),
         (lo[0], lo[1]),
     ]
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn opening_tag_avoids_walls_and_dimensions() {
+        let mm = 0.05;
+        let mut view = View::default();
+        // A wall block directly on the tag's default side, and a dimension on the other.
+        view.push(
+            "A-WALL-HATCH",
+            Shape::Hatch {
+                rings: vec![rect([-1.0, 0.1], [1.0, 0.4]).to_vec()],
+                pattern: Hatch::Structure,
+            },
+        );
+        dimension(&mut view, [-1.0, -0.3], [1.0, -0.3], 0.0, mm);
+        let tag = PendingTag {
+            layer: "A-DOOR",
+            mid: [0.0, 0.0],
+            normal: [0.0, 1.0],
+            along: [1.0, 0.0],
+            half: 0.1,
+            value: "D-01".into(),
+        };
+        place_opening_tags(&mut view, vec![tag], mm);
+        let Some(Shape::Text(t)) = view.entities.last().map(|e| &e.shape) else {
+            panic!("tag text expected");
+        };
+        let rect = text_rect(t);
+        assert!(!hits_wall(&wall_solids(&view), rect, 0.0));
+        let dims = dimension_rects(&view);
+        assert!(dims.iter().all(|d| !overlaps(rect, *d, 0.0)), "{rect:?}");
+    }
 }
