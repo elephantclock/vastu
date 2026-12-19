@@ -308,7 +308,7 @@ pub fn parse_pack(file: &str, src: &str) -> Result<RulePack, Vec<RuleError>> {
                 &RULE_VALUE,
                 at,
                 format!(
-                    "rule value `{id}` has unknown unit `{}`; use m, cm, mm, m2, deg, %, ratio or count",
+                    "rule value `{id}` has unknown unit `{}`; use m, cm, mm, m2, deg, %, ratio, count, kN/m2, kPa or MPa",
                     rv.unit
                 ),
             );
