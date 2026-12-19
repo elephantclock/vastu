@@ -8,6 +8,7 @@ mod replay;
 mod rules;
 mod viewer;
 mod watch;
+mod worker;
 
 use clap::{CommandFactory, Parser, Subcommand};
 use serde_json::json;
@@ -150,6 +151,11 @@ enum Command {
         after_help = "Example: vastu drawings --world examples/villa/world.toml --format pdf,svg --sheet A-101"
     )]
     Drawings(drawings::Options),
+    /// Write site-worker documents: bar bending schedule, pour cards and setting-out.
+    #[command(
+        after_help = "Example: vastu worker --world examples/villa/world.toml --format pdf,csv,xlsx"
+    )]
+    Worker(worker::Options),
     /// Start the local viewer.
     #[command(alias = "serve", after_help = "Example: vastu view --open --port 8080")]
     View(ViewOptions),
@@ -280,6 +286,7 @@ fn run(command: Command) -> Report {
             with_scene("preview", &world, |scene| preview::render(scene, options))
         }
         Command::Drawings(options) => drawings::run(options),
+        Command::Worker(options) => worker::run(options),
         Command::Replay(options) => replay::run(options),
         Command::View(options) => viewer::live("view", options),
         Command::Watch(options) => viewer::live("watch", options),

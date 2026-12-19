@@ -297,7 +297,7 @@ impl Sheet {
         scales.dedup();
         let scales = scales
             .iter()
-            .map(|s| format!("1:{s}"))
+            .map(|s| if *s == 1 { "NTS".to_string() } else { format!("1:{s}") })
             .collect::<Vec<_>>()
             .join(", ");
         row(

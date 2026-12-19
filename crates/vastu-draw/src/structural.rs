@@ -665,14 +665,6 @@ impl<'a> Ctx<'a> {
         crate::plan::bounds(pts)
     }
 
-    fn plot(&self, view: &mut View) {
-        if let Some(site) = &self.b.site {
-            if site.plot.len() >= 3 {
-                view.push("S-SITE", path(site.plot.clone(), true));
-            }
-        }
-    }
-
     fn material_notes(&self) -> Vec<String> {
         let mut v = Vec::new();
         for c in &self.st.materials.concrete {
