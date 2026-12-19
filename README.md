@@ -79,7 +79,7 @@ Real rows from the villa bill of quantities:
 | Ref | Section | Item | Unit | Qty |
 |---|---|---|---|---:|
 | S01.003 | Summary | GFA level ground, sum of room gross areas | m2 | 269.890 |
-| S02.003 | Slabs | Slab 250 mm limestone at level ground, net of holes | m2 | 283.410 |
+| S02.002 | Slabs | Slab 250 mm concrete at level first, net of holes | m2 | 260.788 |
 | S03.013 | Walls | Wall external at level ground, 200 mm block (structure), net area | m2 | 227.880 |
 | S04.001 | Doors | Door 1000x2200 mm, single, aluminium frame and leaf | nr | 1.000 |
 | S06.001 | Floor finishes | Floor finish marble_floor, gross room area | m2 | 296.380 |
