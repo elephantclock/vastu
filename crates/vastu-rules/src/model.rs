@@ -5,7 +5,8 @@
 use crate::expr::Dim;
 use std::collections::BTreeMap;
 use vastu_bim::{
-    Building, FixtureKind, Id, P2, RoofKind, Room, RoomUse, StairKind, Wall, polygon_area,
+    BeamKind, Building, ElementClass, FixtureKind, Id, P2, RoofKind, Room, RoomUse, Section,
+    StairKind, Wall, polygon_area,
 };
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -17,6 +18,15 @@ pub enum Kind {
     Wall,
     Level,
     Roof,
+    /// The plot with the buildings on it (one element, `plot`); needs `Building.site`.
+    Plot,
+    Column,
+    Beam,
+    Footing,
+    /// One concrete specification per element class, from the structural materials.
+    Concrete,
+    /// One design live load per room use, from the structural loads.
+    Load,
 }
 
 /// A parsed `applies_to` selector.
@@ -62,13 +72,26 @@ const HABITABLE: &[&str] = &[
     "maid_room",
 ];
 const WET: &[&str] = &["bathroom", "wc", "laundry"];
+const CLASSES: &[&str] = &[
+    "foundation",
+    "ground_beam",
+    "column",
+    "beam",
+    "slab",
+    "wall",
+];
 
 impl Selector {
     /// Parse `kind[:filter,...]` (`/` is accepted in place of `:`).
-    /// Kinds: room, door, window, stair, wall, level, roof. Filters: rooms take uses (for
-    /// example `bedroom,master_bedroom`) or the groups `habitable` and `wet`; doors take
-    /// `main`, `internal`, `external` (main entrances are external); windows and walls take
-    /// `internal` or `external`; roofs take `flat` or `pitched`; `*` selects all.
+    /// Kinds: room, door, window, stair, wall, level, roof, plot, column, beam, footing,
+    /// concrete, load. Filters: rooms take uses (for example `bedroom,master_bedroom`) or
+    /// the groups `habitable` and `wet`; doors take `main`, `internal`, `external` (main
+    /// entrances are external) or a room use or group (the room it opens into, or every room it touches
+    /// if it has none, so `door:bedroom` is every bedroom door); windows and walls take `internal` or
+    /// `external`; roofs take `flat` or `pitched`; beams take `floor`, `roof` or `ground`;
+    /// concrete takes an element class (`foundation`, `ground_beam`, `column`, `beam`,
+    /// `slab`, `wall`); loads take room uses or groups, or `inaccessible_roof`; `*`
+    /// selects all.
     pub fn parse(text: &str) -> Result<Selector, String> {
         let text = text.trim();
         let (k, f) = match text.find([':', '/']) {
@@ -83,9 +106,15 @@ impl Selector {
             "wall" | "walls" => Kind::Wall,
             "level" | "levels" => Kind::Level,
             "roof" | "roofs" => Kind::Roof,
+            "plot" | "site" => Kind::Plot,
+            "column" | "columns" => Kind::Column,
+            "beam" | "beams" => Kind::Beam,
+            "footing" | "footings" => Kind::Footing,
+            "concrete" => Kind::Concrete,
+            "load" | "loads" => Kind::Load,
             other => {
                 return Err(format!(
-                    "unknown selector kind `{other}`; use room, door, window, stair, wall, level or roof"
+                    "unknown selector kind `{other}`; use room, door, window, stair, wall, level, roof, plot, column, beam, footing, concrete or load"
                 ));
             }
         };
@@ -97,16 +126,39 @@ impl Selector {
         for w in &words {
             let ok = match kind {
                 Kind::Room => w == "habitable" || w == "wet" || USES.contains(&w.as_str()),
-                Kind::Door => matches!(w.as_str(), "main" | "internal" | "external"),
+                Kind::Door => {
+                    matches!(w.as_str(), "main" | "internal" | "external")
+                        || w == "habitable"
+                        || w == "wet"
+                        || USES.contains(&w.as_str())
+                }
                 Kind::Window | Kind::Wall => matches!(w.as_str(), "internal" | "external"),
                 Kind::Roof => matches!(w.as_str(), "flat" | "pitched"),
-                Kind::Stair | Kind::Level => false,
+                Kind::Beam => matches!(w.as_str(), "floor" | "roof" | "ground"),
+                Kind::Concrete => CLASSES.contains(&w.as_str()),
+                Kind::Load => {
+                    w == "habitable"
+                        || w == "wet"
+                        || w == "inaccessible_roof"
+                        || USES.contains(&w.as_str())
+                }
+                Kind::Stair | Kind::Level | Kind::Plot | Kind::Column | Kind::Footing => false,
             };
             if !ok {
                 return Err(format!("unknown filter `{w}` for this selector kind"));
             }
         }
         Ok(Selector { kind, words })
+    }
+}
+
+fn room_matches(r: &Room, word: &str) -> bool {
+    let u = use_name(&r.room_use);
+    match word {
+        "habitable" => HABITABLE.contains(&u.as_str()),
+        "wet" => WET.contains(&u.as_str()),
+        "other" => matches!(r.room_use, RoomUse::Other(_)),
+        x => x == u,
     }
 }
 
@@ -132,6 +184,27 @@ pub fn prop_dim(kind: Kind, name: &str) -> Option<Dim> {
         (Kind::Stair, "risers") => n,
         (Kind::Wall, "length" | "thickness" | "height") => l,
         (Kind::Level, "elevation" | "height") => l,
+        (Kind::Level, "window_area" | "floor_area") => a,
+        (Kind::Level, "window_floor_ratio") => n,
+        (Kind::Stair, "flight_risers") => n,
+        (Kind::Plot, "area" | "footprint") => a,
+        (Kind::Plot, "coverage") => n,
+        (
+            Kind::Plot,
+            "height" | "setback_street" | "setback_other" | "setback_min" | "setback_south"
+            | "setback_north" | "setback_east" | "setback_west",
+        ) => l,
+        (Kind::Roof, "structure_area" | "area") => a,
+        (Kind::Roof, "structure_coverage") => n,
+        (Kind::Column, "width" | "height") => l,
+        (Kind::Column, "slenderness" | "kl_r") => n,
+        (Kind::Beam, "span" | "depth" | "width") => l,
+        (Kind::Beam, "span_depth") => n,
+        (Kind::Footing, "thickness") => l,
+        (Kind::Footing, "bearing_utilisation") => n,
+        (Kind::Concrete, "cover") => l,
+        (Kind::Concrete, "fck") => n,
+        (Kind::Load, "live") => n,
         (Kind::Roof, "thickness" | "parapet_height") => l,
         (Kind::Roof, "fall") => n,
         (Kind::Roof, "pitch") => g,
@@ -378,6 +451,23 @@ impl<'a> Context<'a> {
             .any(|r| entrance(r))
     }
 
+    /// Does the door lead to a room whose use or group is one of the selector words? The room
+    /// the leaf swings into is the destination; a door without one (sliding, exterior swing)
+    /// counts for every room it touches.
+    fn door_room_match(&self, d: &vastu_bim::Door, words: &[String]) -> bool {
+        let Some(w) = self.wall(&d.wall) else {
+            return false;
+        };
+        let rooms: Vec<&Room> = match &d.opens_into {
+            Some(id) => self.b.rooms.iter().filter(|r| &r.id == id).collect(),
+            None => self.rooms_at(w, w.point_at(d.offset)),
+        };
+        words
+            .iter()
+            .filter(|x| !matches!(x.as_str(), "main" | "internal" | "external"))
+            .any(|x| rooms.iter().any(|r| room_matches(r, x)))
+    }
+
     fn ceiling_height(&self, r: &Room) -> Option<f64> {
         if let Some(h) = r.ceiling_height {
             return Some(h);
@@ -560,6 +650,7 @@ impl<'a> Context<'a> {
                     any || (has("main") && self.is_main_door(d))
                         || (has("internal") && !ext)
                         || (has("external") && ext)
+                        || self.door_room_match(d, &sel.words)
                 })
                 .map(|d| {
                     let mut p = Props::new();
@@ -602,6 +693,12 @@ impl<'a> Context<'a> {
                     p.insert("width", s.width);
                     p.insert("going", s.going);
                     p.insert("risers", f64::from(s.risers));
+                    let first = if s.kind == StairKind::Straight {
+                        s.risers
+                    } else {
+                        s.risers / 2
+                    };
+                    p.insert("flight_risers", f64::from(first.max(s.risers - first)));
                     if s.kind != StairKind::Straight {
                         p.insert("landing_depth", s.landing_depth);
                     }
@@ -651,6 +748,23 @@ impl<'a> Context<'a> {
                     let mut p = Props::new();
                     p.insert("elevation", l.elevation);
                     p.insert("height", l.height);
+                    let floor: f64 = b
+                        .rooms
+                        .iter()
+                        .filter(|r| r.level == l.id)
+                        .map(Room::gross_area)
+                        .fold(0.0, |a, v| a + v);
+                    let glazing: f64 = b
+                        .windows
+                        .iter()
+                        .filter(|x| self.wall(&x.wall).is_some_and(|w| w.level == l.id))
+                        .map(|x| x.width * x.height)
+                        .fold(0.0, |a, v| a + v);
+                    p.insert("floor_area", floor);
+                    p.insert("window_area", glazing);
+                    if floor > 0.0 {
+                        p.insert("window_floor_ratio", glazing / floor);
+                    }
                     Element {
                         id: l.id.clone(),
                         props: p,
@@ -667,6 +781,26 @@ impl<'a> Context<'a> {
                 .map(|r| {
                     let mut p = Props::new();
                     p.insert("thickness", r.thickness);
+                    let area = polygon_area(&r.outline).abs();
+                    p.insert("area", area);
+                    // Enclosed rooms standing on the roof (stair head, store, plant room),
+                    // not open terraces.
+                    let structures: f64 = b
+                        .rooms
+                        .iter()
+                        .filter(|x| {
+                            x.level == r.level
+                                && !matches!(
+                                    x.room_use,
+                                    RoomUse::Roof | RoomUse::Terrace | RoomUse::Balcony
+                                )
+                        })
+                        .map(Room::gross_area)
+                        .sum();
+                    p.insert("structure_area", structures);
+                    if area > 0.0 {
+                        p.insert("structure_coverage", structures / area);
+                    }
                     match r.kind {
                         RoofKind::Flat {
                             fall,
@@ -685,7 +819,301 @@ impl<'a> Context<'a> {
                     }
                 })
                 .collect(),
+            Kind::Plot => self.plot_elements(),
+            Kind::Column => b
+                .structure
+                .iter()
+                .flat_map(|st| st.columns.iter())
+                .map(|c| {
+                    let mut p = Props::new();
+                    let (least, radius_factor) = match c.section {
+                        Section::Rect { b, h } => (b.min(h), 0.288_675),
+                        Section::Circle { d } => (d, 0.25),
+                    };
+                    let height = c.top - c.base;
+                    p.insert("width", least);
+                    p.insert("height", height);
+                    if least > 0.0 {
+                        p.insert("slenderness", height / least);
+                        p.insert("kl_r", height / (least * radius_factor));
+                    }
+                    Element {
+                        id: c.id.clone(),
+                        props: p,
+                    }
+                })
+                .collect(),
+            Kind::Beam => b
+                .structure
+                .iter()
+                .flat_map(|st| st.beams.iter())
+                .filter(|x| {
+                    any || sel.words.iter().any(|w| {
+                        matches!(
+                            (w.as_str(), x.kind),
+                            ("floor", BeamKind::Floor)
+                                | ("roof", BeamKind::Roof)
+                                | ("ground", BeamKind::Ground)
+                        )
+                    })
+                })
+                .map(|x| {
+                    let mut p = Props::new();
+                    p.insert("span", x.span());
+                    p.insert("depth", x.h);
+                    p.insert("width", x.b);
+                    if x.h > 0.0 {
+                        p.insert("span_depth", x.span() / x.h);
+                    }
+                    Element {
+                        id: x.id.clone(),
+                        props: p,
+                    }
+                })
+                .collect(),
+            Kind::Footing => b
+                .structure
+                .iter()
+                .flat_map(|st| st.footings.iter().map(move |f| (st, f)))
+                .map(|(st, f)| {
+                    let mut p = Props::new();
+                    p.insert("thickness", f.thickness);
+                    if let Some(c) = st
+                        .checks
+                        .iter()
+                        .find(|c| c.element == f.id && c.check == "bearing_pressure")
+                    {
+                        p.insert("bearing_utilisation", c.utilisation);
+                    }
+                    Element {
+                        id: f.id.clone(),
+                        props: p,
+                    }
+                })
+                .collect(),
+            Kind::Concrete => b
+                .structure
+                .iter()
+                .flat_map(|st| st.materials.concrete.iter())
+                .filter(|c| any || sel.words.iter().any(|w| *w == class_name(c.element)))
+                .map(|c| {
+                    let mut p = Props::new();
+                    p.insert("cover", c.cover_mm / 1000.0);
+                    p.insert("fck", c.fck_mpa);
+                    Element {
+                        id: class_name(c.element).to_string(),
+                        props: p,
+                    }
+                })
+                .collect(),
+            Kind::Load => {
+                let Some(st) = &b.structure else {
+                    return Vec::new();
+                };
+                let mut out: Vec<Element> = st
+                    .loads
+                    .live
+                    .iter()
+                    .filter(|l| {
+                        any || sel.words.iter().any(|w| {
+                            let u = use_name(&l.room_use);
+                            match w.as_str() {
+                                "habitable" => HABITABLE.contains(&u.as_str()),
+                                "wet" => WET.contains(&u.as_str()),
+                                x => x == u,
+                            }
+                        })
+                    })
+                    .map(|l| {
+                        let mut p = Props::new();
+                        p.insert("live", l.kn_m2);
+                        Element {
+                            id: use_name(&l.room_use),
+                            props: p,
+                        }
+                    })
+                    .collect();
+                if any || has("inaccessible_roof") {
+                    let mut p = Props::new();
+                    p.insert("live", st.loads.inaccessible_roof_live.value);
+                    out.push(Element {
+                        id: "inaccessible_roof".into(),
+                        props: p,
+                    });
+                }
+                out
+            }
         }
+    }
+
+    /// The plot and everything built on it: footprint, coverage, setbacks and height.
+    ///
+    /// The plot is assumed convex. The street is taken to be the edge facing south (outward
+    /// normal pointing to -y) because `Site` carries no street edge yet. The building
+    /// outline is every wall that bounds a room (fences do not), every roof outline and
+    /// every slab that is not thin ground paving (top below 0.1 m on a level below 0.5 m),
+    /// so annexes and service blocks count.
+    fn plot_elements(&self) -> Vec<Element> {
+        let b = self.b;
+        let Some(site) = b.site.as_ref().filter(|s| s.plot.len() >= 3) else {
+            return Vec::new();
+        };
+        let plot = ccw(&site.plot);
+        let plot_area = polygon_area(&plot).abs();
+        let mut p = Props::new();
+        p.insert("area", plot_area);
+
+        // Building outline: closed polygons for coverage, points with a clearance for setbacks.
+        let mut polys: Vec<Vec<P2>> = Vec::new();
+        let mut pts: Vec<(P2, f64)> = Vec::new();
+        for r in &b.roofs {
+            polys.push(r.outline.clone());
+        }
+        for s in &b.slabs {
+            let level_elev = self.level_of(&s.level).map_or(0.0, |l| l.elevation);
+            if s.top >= 0.1 || level_elev >= 0.5 {
+                polys.push(s.outline.clone());
+            }
+        }
+        for w in &b.walls {
+            // Only walls that bound a room belong to a building; fences and boundary walls
+            // have none.
+            if self.rooms_at(w, w.point_at(w.length() / 2.0)).is_empty() {
+                continue;
+            }
+            let half = self
+                .half_thickness
+                .get(w.wall_type.as_str())
+                .copied()
+                .unwrap_or(0.0);
+            pts.push((w.start, half));
+            pts.push((w.end, half));
+        }
+        for poly in &polys {
+            pts.extend(poly.iter().map(|q| (*q, 0.0)));
+        }
+        if pts.is_empty() {
+            return vec![Element {
+                id: "plot".into(),
+                props: p,
+            }];
+        }
+
+        // Footprint: union of the outlines on a 0.1 m grid (cell centres).
+        let step = 0.1;
+        let (mut x0, mut y0, mut x1, mut y1) = (f64::MAX, f64::MAX, f64::MIN, f64::MIN);
+        for q in &plot {
+            x0 = x0.min(q[0]);
+            y0 = y0.min(q[1]);
+            x1 = x1.max(q[0]);
+            y1 = y1.max(q[1]);
+        }
+        let (nx, ny) = (
+            ((x1 - x0) / step).ceil() as usize,
+            ((y1 - y0) / step).ceil() as usize,
+        );
+        let mut cells = 0usize;
+        for iy in 0..ny {
+            for ix in 0..nx {
+                let c = [x0 + (ix as f64 + 0.5) * step, y0 + (iy as f64 + 0.5) * step];
+                if polys.iter().any(|poly| inside(c, poly)) {
+                    cells += 1;
+                }
+            }
+        }
+        let footprint = cells as f64 * step * step;
+        p.insert("footprint", footprint);
+        if plot_area > 0.0 {
+            p.insert("coverage", footprint / plot_area);
+        }
+
+        // Setbacks: smallest distance from the building to each plot edge (convex plot).
+        let n = plot.len();
+        let mut min_all = f64::INFINITY;
+        let mut other = f64::INFINITY;
+        for i in 0..n {
+            let (a, c) = (plot[i], plot[(i + 1) % n]);
+            let (dx, dy) = (c[0] - a[0], c[1] - a[1]);
+            let l = (dx * dx + dy * dy).sqrt();
+            if l == 0.0 {
+                continue;
+            }
+            // Inward normal of a counter-clockwise polygon is the left normal.
+            let (nxn, nyn) = (-dy / l, dx / l);
+            let gap = pts
+                .iter()
+                .map(|(q, half)| (q[0] - a[0]) * nxn + (q[1] - a[1]) * nyn - half)
+                .fold(f64::INFINITY, f64::min);
+            let gap = (gap * 1e6).round() / 1e6 + 0.0;
+            // Outward normal is the negative of the inward one.
+            let name = if nyn > 0.7 {
+                "setback_south"
+            } else if nyn < -0.7 {
+                "setback_north"
+            } else if nxn > 0.7 {
+                "setback_west"
+            } else if nxn < -0.7 {
+                "setback_east"
+            } else {
+                "setback_other_edge"
+            };
+            if name == "setback_south" {
+                p.insert("setback_street", gap);
+            } else {
+                other = other.min(gap);
+            }
+            if name != "setback_other_edge" {
+                p.entry(name)
+                    .and_modify(|v| *v = f64::min(*v, gap))
+                    .or_insert(gap);
+            }
+            min_all = min_all.min(gap);
+        }
+        if other.is_finite() {
+            p.insert("setback_other", other);
+        }
+        p.insert("setback_min", min_all);
+
+        // Height of the highest point above the ground level of the site.
+        let mut top = f64::NEG_INFINITY;
+        for w in &b.walls {
+            if let Some(l) = self.level_of(&w.level) {
+                top = top.max(l.elevation + w.base_offset + w.height.unwrap_or(l.height));
+            }
+        }
+        for r in &b.roofs {
+            if let Some(l) = self.level_of(&r.level) {
+                top = top.max(match r.kind {
+                    RoofKind::Flat { parapet_height, .. } => {
+                        l.elevation + r.thickness + parapet_height
+                    }
+                    RoofKind::Pitched { .. } => l.elevation + l.height,
+                });
+            }
+        }
+        for s in &b.slabs {
+            if let Some(l) = self.level_of(&s.level) {
+                top = top.max(l.elevation + s.top);
+            }
+        }
+        if top.is_finite() {
+            p.insert("height", top - site.ground_level);
+        }
+        vec![Element {
+            id: "plot".into(),
+            props: p,
+        }]
+    }
+}
+
+fn class_name(c: ElementClass) -> &'static str {
+    match c {
+        ElementClass::Foundation => "foundation",
+        ElementClass::GroundBeam => "ground_beam",
+        ElementClass::Column => "column",
+        ElementClass::Beam => "beam",
+        ElementClass::Slab => "slab",
+        ElementClass::Wall => "wall",
     }
 }
 

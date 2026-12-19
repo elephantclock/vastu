@@ -937,20 +937,32 @@ pub struct TestRecord { pub id: Id, pub element: Id, pub test: String, pub value
 
 ### 6.3 Rule-engine extensions needed
 
-1. **Selectors:**
-   - `site`, `building` (aggregates), `column`, `beam`, `foundation`, `fixture`, `device`, `circuit`, `equipment`, `system`, `segment`, `fence`, `gate`, `parking`.
-   - Filters by destination room (`door:to=bedroom,kitchen`), by level (`window:level=first`) and by type id (`wall:type=partition`).
-2. **Units:** A, mA, V, W, kW, kVA, Ω, h, s, kN/m², kPa, L/min, L, W/m²K, SRI. Each needs its own dimension, so a check cannot compare amps with metres.
-3. **Aggregates:**
-   - `count(...)`, `sum(...)` and `max(...)` over related elements: sockets in a room, glazing area over conditioned floor area, roof structure area over roof area.
-   - Building properties: `coverage`, `gfa`, `height_top`, `storeys`.
-4. **New properties:**
-   - stairs: `max_flight_risers`;
-   - windows: `openable_area`, `level`;
-   - walls: `type`, `u_value`;
-   - rooms: `depth_to_width`, `openable_ratio`;
-   - circuits: `voltage_drop_pct`, `zs_ohm`, `rcd_ma`.
-5. **A `status` field per check** (today only values carry status). A check using several values should also be able to cite a clause of its own.
+**Built (w17-rules-site, `crates/vastu-rules`).** Selectors `plot` (alias `site`), `column`, `beam` (`floor`, `roof`, `ground`), `footing`, `concrete` (by element class) and `load` (by room use, or `inaccessible_roof`); door filters by room use or group (`door:bedroom,kitchen`, using the room the leaf opens into); units `kN/m2`, `kPa`, `MPa` (plain numbers).
+
+| Selector | New properties |
+|---|---|
+| `plot` | `area`, `footprint`, `coverage`, `setback_street`, `setback_other`, `setback_min`, `setback_south/north/east/west`, `height` |
+| `level` | `floor_area`, `window_area`, `window_floor_ratio` |
+| `roof` | `area`, `structure_area`, `structure_coverage` |
+| `stair` | `flight_risers` |
+| `column` | `width`, `height`, `slenderness`, `kl_r` |
+| `beam` | `span`, `depth`, `width`, `span_depth` |
+| `footing` | `thickness`, `bearing_utilisation` (from the structure's `bearing_pressure` member check) |
+| `concrete` | `cover`, `fck` |
+| `load` | `live` |
+
+**Checks added** (all `unverified` or `default`): generic `struct.column.slenderness`, `struct.column.size`, `struct.beam.width`, `struct.beam.span_depth`, `struct.footing.bearing`; `uae_ad.plot.coverage`, `.setback_street`, `.setback_other`, `.height`, `uae_ad.roof.structure_floor_below` (70 %), `.structure_all` (50 %), `uae_ad.door.bedroom_width`, `uae_ad.stair.flight_risers`, `uae_ad.struct.cover_*` (five classes, GS-068 to GS-072), `uae_ad.struct.live_*` (corridor, accessible roof, inaccessible roof, residential; GS-081 to GS-083).
+
+**Villa result.** 1,153 pass, 2 fail, 0 not applicable. The two failures are `uae_ad.plot.setback_street` and `uae_ad.plot.setback_other` (0.0 m measured against 2.0 m and 1.5 m). The main villa clears them (south 5.95, west 2.95, east 6.95, north 4.95 m). The cause is the majlis annex (0 m on the south and west lines), the service block (0 m on the east line) and the utility block (0 m south and east). AD allows an accessory annex at 0 m for up to 50 % of the frontage [AD-PL-036 to AD-PL-038], so this is a limit of the check, not necessarily a design fault: either the check needs to know which buildings are principal, or the reviewer accepts the accessory exception. Coverage is 51.9 % (limit 70 %; the model has no carport roof, which VILLA-SPEC 2.2 counts, giving 57 %), height is 11.9 m (limit 18 m), roof structures are 6.2 % of the roof, all covers meet the table, all footings are under 1.0 bearing utilisation, and all design live loads meet the table. The villa needs no change except a decision on the accessory setbacks.
+
+**Still missing:**
+1. Selectors `building` (principal versus accessory flag), `fixture`, `device`, `circuit`, `equipment`, `system`, `segment`, `fence`, `gate`, `parking`; filters by level and wall type.
+2. A street edge on `Site` (the plot check takes the south edge as the street) and a principal/accessory flag per building or level group, so setbacks can apply to the villa and the accessory rules to the annex.
+3. Units A, mA, V, W, kW, kVA, Ω, h, s, L/min, L, W/m²K, SRI with their own dimensions; kN/m2, kPa and MPa are dimensionless numbers today, so a check can compare them with other plain numbers.
+4. Aggregates `count`, `sum`, `max` over related elements, and building properties `gfa`, `storeys`; coverage uses a 0.1 m grid, counts slabs and roofs (not eaves up to 1.0 m, not the carport, which the model lacks) and assumes a convex plot.
+5. Properties: windows `openable_area`, `level`; walls `type`, `u_value`; rooms `depth_to_width`, `openable_ratio`; circuits `voltage_drop_pct`, `zs_ohm`, `rcd_ma`.
+6. A `status` field per check (today only values carry status).
+7. Roof-edge setback of roof structures (AD-PL-025) and screen distance from the parapet; the 25 % stair-tower share (AD-PL-059) needs structure kinds on rooms.
 
 ### 6.4 New rule-pack checks (to add once 6.2 and 6.3 exist)
 

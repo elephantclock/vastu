@@ -245,3 +245,72 @@ id = "roof.fall"
 applies_to = "roof:flat"
 expr = "fall >= $roof.flat_fall_min"
 message = "Flat roof fall is too shallow to drain."
+
+# ---------------------------------------------------------------------------------------
+# Structure sanity (Building.structure). Defaults, not code clauses.
+# ---------------------------------------------------------------------------------------
+
+[values."struct.column_kl_r_max"]
+value = 100
+unit = "ratio"
+description = "Upper bound of column slenderness kl/r (k = 1, unbraced length = storey height) before a second-order check is unavoidable"
+source = "engineering default, cf. ACI 318 6.2.5 slenderness limit for the moment magnifier method; not a code citation"
+status = "default"
+
+[values."struct.column_size_min"]
+value = 0.20
+unit = "m"
+description = "Smallest practical column dimension"
+source = "generic good practice (engineering default), not a code citation"
+status = "default"
+
+[values."struct.beam_width_min"]
+value = 0.20
+unit = "m"
+description = "Smallest practical beam width"
+source = "generic good practice (engineering default), not a code citation"
+status = "default"
+
+[values."struct.beam_span_depth_max"]
+value = 20
+unit = "ratio"
+description = "Largest span-to-overall-depth ratio for a continuous beam without a deflection calculation (about L/18.5 to L/21 in ACI 318 Table 9.3.1.1, rounded)"
+source = "engineering default, cf. ACI 318 Table 9.3.1.1; not a code citation"
+status = "default"
+
+[values."struct.bearing_utilisation_max"]
+value = 1.0
+unit = "ratio"
+description = "Footing bearing pressure divided by the allowable bearing capacity of the site soil"
+source = "geotechnical report allowable bearing (ALD GS-078); the limit 1.0 is an engineering default"
+status = "default"
+
+[[checks]]
+id = "struct.column.slenderness"
+applies_to = "column:*"
+expr = "kl_r <= $struct.column_kl_r_max"
+message = "Column is too slender for a first-order design."
+
+[[checks]]
+id = "struct.column.size"
+applies_to = "column:*"
+expr = "width >= $struct.column_size_min"
+message = "Column is smaller than the smallest practical size."
+
+[[checks]]
+id = "struct.beam.width"
+applies_to = "beam:*"
+expr = "width >= $struct.beam_width_min"
+message = "Beam is narrower than the smallest practical width."
+
+[[checks]]
+id = "struct.beam.span_depth"
+applies_to = "beam:*"
+expr = "span_depth <= $struct.beam_span_depth_max"
+message = "Beam span-to-depth ratio is too large; deepen the beam or add a support."
+
+[[checks]]
+id = "struct.footing.bearing"
+applies_to = "footing:*"
+expr = "bearing_utilisation <= $struct.bearing_utilisation_max"
+message = "Footing bearing pressure exceeds the allowable bearing of the soil."

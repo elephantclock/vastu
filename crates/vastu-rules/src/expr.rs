@@ -62,6 +62,8 @@ pub fn unit_factor(unit: &str) -> Option<(f64, Dim)> {
         "cm2" | "cm²" => (1e-4, Dim::AREA),
         "mm2" | "mm²" => (1e-6, Dim::AREA),
         "deg" => (1.0, Dim::ANGLE),
+        // Structural intensities and stresses are plain numbers in these units.
+        "kN/m2" | "kN/m²" | "kPa" | "MPa" => (1.0, Dim::NONE),
         _ => return None,
     })
 }
