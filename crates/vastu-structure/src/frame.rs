@@ -41,6 +41,18 @@ pub struct Seg {
     pub kn_m: f64,
 }
 
+/// A door or window in a wall: plan interval along the wall from its start, and the
+/// height band above the storey floor.
+#[derive(Clone, Debug)]
+pub struct Opening {
+    pub id: String,
+    pub wall: String,
+    pub lo: f64,
+    pub hi: f64,
+    pub z0: f64,
+    pub z1: f64,
+}
+
 #[derive(Clone, Debug)]
 pub struct Storey {
     pub level: String,
@@ -49,6 +61,8 @@ pub struct Storey {
     pub walls: Vec<Seg>,
     /// Walls under the ceiling slab: the ones that frame (columns, beams, ground beams).
     pub framed: Vec<Seg>,
+    /// Door and window openings in this storey's walls.
+    pub openings: Vec<Opening>,
     pub rooms: Vec<usize>,
     pub floor: Option<usize>,
     pub ceiling: Option<usize>,
@@ -127,12 +141,35 @@ pub fn storeys(b: &Building, masonry_kn_m3: f64) -> Vec<Storey> {
             })
             .collect::<Vec<Seg>>();
         let framed = ceiling.map_or(vec![], |c| under(&walls, &b.slabs[c]));
+        let on = |wall: &str| walls.iter().any(|w| w.id == wall);
+        let openings = b
+            .doors
+            .iter()
+            .filter(|d| on(&d.wall))
+            .map(|d| Opening {
+                id: d.id.clone(),
+                wall: d.wall.clone(),
+                lo: d.offset - d.width / 2.0,
+                hi: d.offset + d.width / 2.0,
+                z0: 0.0,
+                z1: d.height,
+            })
+            .chain(b.windows.iter().filter(|w| on(&w.wall)).map(|w| Opening {
+                id: w.id.clone(),
+                wall: w.wall.clone(),
+                lo: w.offset - w.width / 2.0,
+                hi: w.offset + w.width / 2.0,
+                z0: w.sill,
+                z1: w.sill + w.height,
+            }))
+            .collect();
         out.push(Storey {
             level: l.id.clone(),
             elevation: l.elevation,
             height: l.height,
             walls,
             framed,
+            openings,
             rooms,
             floor,
             ceiling,
@@ -386,10 +423,45 @@ fn candidates(segs: &[Seg]) -> Vec<(u8, P2)> {
 /// Column points for one base storey: junctions, merged, then span subdivision.
 /// `upper` are junctions of the storeys above; those lying on a base wall are candidates
 /// too, so columns can run inside walls on every floor.
-pub fn column_points(segs: &[Seg], upper: &[P2], span_limit: f64) -> Vec<P2> {
-    let mut cands = candidates(segs);
+/// Opening clearance a column point needs on the base walls: half a 0.40 m column
+/// plus a margin, metres.
+pub const OPENING_CLEAR: f64 = 0.3;
+
+/// True when no door or window on a wall through `p` comes within `r` of it.
+pub fn clear_of_openings(segs: &[Seg], openings: &[Opening], p: P2, r: f64) -> bool {
+    openings.iter().all(|o| {
+        let Some(w) = segs.iter().find(|w| w.id == o.wall) else {
+            return true;
+        };
+        if geom::seg_dist(p, w.a, w.b) > ON_WALL {
+            return true;
+        }
+        let t = geom::dot(geom::sub(p, w.a), unit(w));
+        let d = if t < o.lo {
+            o.lo - t
+        } else if t > o.hi {
+            t - o.hi
+        } else {
+            0.0
+        };
+        d >= r
+    })
+}
+
+/// Column points for one base storey: junctions, merged, then span subdivision.
+/// `upper` are junctions of the storeys above; those lying on a base wall away from its
+/// doors and windows are candidates too, so columns can run inside walls on every floor.
+/// Subdivision points slide along their wall (up to 1 m) to clear openings.
+pub fn column_points(segs: &[Seg], openings: &[Opening], upper: &[P2], span_limit: f64) -> Vec<P2> {
+    // A junction inside a door or window cannot take a column.
+    let mut cands: Vec<(u8, P2)> = candidates(segs)
+        .into_iter()
+        .filter(|(_, p)| clear_of_openings(segs, openings, *p, 0.05))
+        .collect();
     for p in upper {
-        if segs.iter().any(|w| geom::seg_dist(*p, w.a, w.b) <= ON_WALL) {
+        if segs.iter().any(|w| geom::seg_dist(*p, w.a, w.b) <= ON_WALL)
+            && clear_of_openings(segs, openings, *p, OPENING_CLEAR)
+        {
             cands.push((2, *p));
         }
     }
@@ -416,8 +488,17 @@ pub fn column_points(segs: &[Seg], upper: &[P2], span_limit: f64) -> Vec<P2> {
             if gap > span_limit + 1e-9 {
                 let n = (gap / span_limit - 1e-9).ceil() as usize;
                 for k in 1..n {
-                    let p = l.at(w[0] + gap * k as f64 / n as f64);
-                    kept.push([geom::mm(p[0]), geom::mm(p[1])]);
+                    // Slide up to a bay length less MERGE either way to clear openings;
+                    // no column goes in where every position is blocked.
+                    let t = w[0] + gap * k as f64 / n as f64;
+                    let steps = ((gap / n as f64 - MERGE) / 0.05).floor().max(0.0) as i64;
+                    if let Some(p) = (0..=2 * steps)
+                        .map(|q| if q % 2 == 0 { q / 2 } else { -(q + 1) / 2 })
+                        .map(|q| l.at(t + q as f64 * 0.05))
+                        .find(|p| clear_of_openings(segs, openings, *p, OPENING_CLEAR))
+                    {
+                        kept.push([geom::mm(p[0]), geom::mm(p[1])]);
+                    }
                 }
             }
         }
@@ -426,13 +507,16 @@ pub fn column_points(segs: &[Seg], upper: &[P2], span_limit: f64) -> Vec<P2> {
     kept
 }
 
-/// Direction of the dominant wall through `p` (thickest, then longest), degrees in [0, 180).
+/// Direction of the dominant wall through `p`, degrees in [0, 180): a wall passing
+/// through `p` beats one ending there, then the thickest, then the longest.
 pub fn orientation(segs: &[Seg], p: P2) -> f64 {
+    let through = |s: &Seg| geom::dist(p, s.a) > TOL && geom::dist(p, s.b) > TOL;
     segs.iter()
         .filter(|s| geom::seg_dist(p, s.a, s.b) <= TOL)
         .max_by(|s, t| {
-            s.thickness
-                .total_cmp(&t.thickness)
+            through(s)
+                .cmp(&through(t))
+                .then(s.thickness.total_cmp(&t.thickness))
                 .then(geom::dist(s.a, s.b).total_cmp(&geom::dist(t.a, t.b)))
         })
         .map_or(0.0, |s| {
@@ -446,8 +530,152 @@ pub fn orientation(segs: &[Seg], p: P2) -> f64 {
         })
 }
 
+fn unit(w: &Seg) -> P2 {
+    let l = geom::dist(w.a, w.b);
+    geom::scale(geom::sub(w.b, w.a), 1.0 / l)
+}
+
+/// How far a column centred at `p` may extend along `dir` and stay inside wall material:
+/// along collinear walls up to their far end, or to the face of the wall it butts into,
+/// stopping short of any door or window on those walls; less the clearance [`GAP`].
+pub fn reach(walls: &[Seg], openings: &[Opening], p: P2, dir: P2) -> f64 {
+    let collinear = |w: &Seg| geom::cross(dir, unit(w)).abs() < 1e-6;
+    let mut far: f64 = 0.0;
+    loop {
+        let q = geom::add(p, geom::scale(dir, far));
+        let next = walls
+            .iter()
+            .filter(|w| collinear(w) && geom::seg_dist(q, w.a, w.b) <= TOL)
+            .map(|w| geom::dot(geom::sub(w.a, p), dir).max(geom::dot(geom::sub(w.b, p), dir)))
+            .fold(far, f64::max);
+        if next <= far + 1e-9 {
+            break;
+        }
+        far = next;
+    }
+    let mut avail = if far > TOL {
+        far
+    } else {
+        walls
+            .iter()
+            .filter(|w| !collinear(w) && geom::seg_dist(p, w.a, w.b) <= TOL)
+            .map(|w| w.thickness / 2.0)
+            .fold(0.0, f64::max)
+    };
+    avail = avail.min(opening_gap(walls, openings, p, dir));
+    (avail - GAP).max(0.0)
+}
+
+/// Distance from `p` along `dir` to the nearest door or window edge in a wall on the
+/// same line (infinite when there is none; zero when `p` is inside an opening).
+pub fn opening_gap(walls: &[Seg], openings: &[Opening], p: P2, dir: P2) -> f64 {
+    let mut gap = f64::INFINITY;
+    for o in openings {
+        let Some(w) = walls.iter().find(|w| w.id == o.wall) else {
+            continue;
+        };
+        let u = unit(w);
+        if geom::cross(dir, u).abs() > 1e-6 || geom::cross(u, geom::sub(p, w.a)).abs() > TOL {
+            continue;
+        }
+        let ta = geom::dot(geom::sub(geom::add(w.a, geom::scale(u, o.lo)), p), dir);
+        let tb = geom::dot(geom::sub(geom::add(w.a, geom::scale(u, o.hi)), p), dir);
+        let (lo, hi) = (ta.min(tb), ta.max(tb));
+        if hi > 0.0 {
+            gap = gap.min(lo.max(0.0));
+        }
+    }
+    gap
+}
+
+/// Directions (degrees in [0, 180)) of the walls through `p`, the preferred one first.
+pub fn directions(segs: &[Seg], p: P2) -> Vec<f64> {
+    let mut out = vec![orientation(segs, p)];
+    for s in segs.iter().filter(|s| geom::seg_dist(p, s.a, s.b) <= TOL) {
+        let d = geom::sub(s.b, s.a);
+        let a = geom::mm(d[1].atan2(d[0]).to_degrees().rem_euclid(180.0)) % 180.0;
+        if !out.iter().any(|o| (o - a).abs() < 1e-6) {
+            out.push(a);
+        }
+    }
+    out
+}
+
+/// Plan corners of a rectangle `along` × `across` centred at `at`, long side at `deg`.
+pub fn corners(at: P2, along: f64, across: f64, deg: f64) -> [P2; 4] {
+    let (s, c) = deg.to_radians().sin_cos();
+    let (d, n) = ([c, s], [-s, c]);
+    let pt = |i: f64, j: f64| {
+        geom::add(
+            at,
+            geom::add(
+                geom::scale(d, i * along / 2.0),
+                geom::scale(n, j * across / 2.0),
+            ),
+        )
+    };
+    [pt(-1.0, -1.0), pt(1.0, -1.0), pt(1.0, 1.0), pt(-1.0, 1.0)]
+}
+
+/// Plan quad of an opening in its wall (full wall thickness).
+pub fn opening_quad(w: &Seg, o: &Opening) -> [P2; 4] {
+    let u = unit(w);
+    let n = [-u[1] * w.thickness / 2.0, u[0] * w.thickness / 2.0];
+    let a = geom::add(w.a, geom::scale(u, o.lo));
+    let b = geom::add(w.a, geom::scale(u, o.hi));
+    [
+        geom::sub(a, n),
+        geom::sub(b, n),
+        geom::add(b, n),
+        geom::add(a, n),
+    ]
+}
+
+/// Separating-axis overlap test for two convex quads (touching does not count).
+pub fn overlap(a: &[P2; 4], b: &[P2; 4]) -> bool {
+    for poly in [a, b] {
+        for i in 0..4 {
+            let e = geom::sub(poly[(i + 1) % 4], poly[i]);
+            let axis = [-e[1], e[0]];
+            let span = |q: &[P2; 4]| {
+                q.iter()
+                    .map(|p| geom::dot(*p, axis))
+                    .fold((f64::INFINITY, f64::NEG_INFINITY), |(lo, hi), v| {
+                        (lo.min(v), hi.max(v))
+                    })
+            };
+            let ((a0, a1), (b0, b1)) = (span(a), span(b));
+            let tol = 1e-6 * geom::dot(axis, axis).sqrt();
+            if a1 <= b0 + tol || b1 <= a0 + tol {
+                return false;
+            }
+        }
+    }
+    true
+}
+
 /// Column lines for every base storey, continued upward through walls.
 pub fn column_lines(storeys: &[Storey], span_limit: f64) -> Vec<ColumnLine> {
+    // Storeys a column at `p` passes through, from base storey `i` upward.
+    let chain = |i: usize, p: P2| {
+        let mut chain = vec![i];
+        let mut k = i;
+        while let Some(up) = above(storeys, k) {
+            let u = &storeys[up];
+            if u.ceiling.is_none()
+                || !u
+                    .framed
+                    .iter()
+                    .any(|w| geom::seg_dist(p, w.a, w.b) <= ON_WALL)
+                || !clear_of_openings(&u.framed, &u.openings, p, 0.1)
+            {
+                break;
+            }
+            chain.push(up);
+            k = up;
+        }
+        chain
+    };
     let mut out = vec![];
     for (i, s) in storeys.iter().enumerate() {
         if s.below.is_some() || s.ceiling.is_none() {
@@ -459,28 +687,67 @@ pub fn column_lines(storeys: &[Storey], span_limit: f64) -> Vec<ColumnLine> {
             upper.extend(candidates(&storeys[up].framed).into_iter().map(|(_, p)| p));
             k = up;
         }
-        for p in column_points(&s.framed, &upper, span_limit) {
-            let mut chain = vec![i];
-            let mut k = i;
-            while let Some(up) = above(storeys, k) {
-                let u = &storeys[up];
-                if u.ceiling.is_none()
-                    || !u
-                        .framed
-                        .iter()
-                        .any(|w| geom::seg_dist(p, w.a, w.b) <= ON_WALL)
-                {
-                    break;
-                }
-                chain.push(up);
-                k = up;
-            }
-            out.push(ColumnLine {
+        let mut mine: Vec<ColumnLine> = column_points(&s.framed, &s.openings, &upper, span_limit)
+            .into_iter()
+            .map(|p| ColumnLine {
                 at: p,
                 angle_deg: orientation(&s.framed, p),
-                storeys: chain,
-            });
+                storeys: chain(i, p),
+            })
+            .collect();
+        // Where columns stopped under an upper opening, upper wall lines can span too far:
+        // add full-height column lines in those gaps at points that lie on a wall and
+        // clear of openings in every storey from the base up.
+        let mut k = i;
+        while let Some(up) = above(storeys, k) {
+            let u = &storeys[up];
+            // Repeat until no gap can be split further.
+            for _ in 0..8 {
+                let mut added = false;
+                for l in lines(&u.framed) {
+                    let mut ts: Vec<f64> = mine
+                        .iter()
+                        .filter(|c| c.storeys.contains(&up) && l.dist(c.at) <= TOL)
+                        .map(|c| l.param(c.at))
+                        .collect();
+                    ts.sort_by(f64::total_cmp);
+                    for w in ts.windows(2) {
+                        let gap = w[1] - w[0];
+                        if gap <= span_limit + 1e-9 {
+                            continue;
+                        }
+                        // Search the whole gap (keeping MERGE from its ends), nearest to
+                        // the middle first.
+                        let mid = (w[0] + w[1]) / 2.0;
+                        let steps = ((gap / 2.0 - MERGE) / 0.05).floor().max(0.0) as i64;
+                        let found = (0..=2 * steps)
+                            .map(|q| if q % 2 == 0 { q / 2 } else { -(q + 1) / 2 })
+                            .map(|q| l.at(mid + q as f64 * 0.05))
+                            .map(|p| [geom::mm(p[0]), geom::mm(p[1])])
+                            .find(|p| {
+                                s.framed
+                                    .iter()
+                                    .any(|w| geom::seg_dist(*p, w.a, w.b) <= ON_WALL)
+                                    && clear_of_openings(&s.framed, &s.openings, *p, OPENING_CLEAR)
+                                    && chain(i, *p).contains(&up)
+                            });
+                        if let Some(p) = found {
+                            mine.push(ColumnLine {
+                                at: p,
+                                angle_deg: orientation(&s.framed, p),
+                                storeys: chain(i, p),
+                            });
+                            added = true;
+                        }
+                    }
+                }
+                if !added {
+                    break;
+                }
+            }
+            k = up;
         }
+        out.extend(mine);
     }
     out
 }
@@ -580,7 +847,7 @@ mod tests {
             seg([13.0, 4.0], [0.0, 4.0]),
             seg([0.0, 4.0], [0.0, 0.0]),
         ];
-        let pts = column_points(&walls, &[], 6.0);
+        let pts = column_points(&walls, &[], &[], 6.0);
         assert_eq!(pts.len(), 8);
         // A partition from the south wall to the north wall between columns is a
         // secondary beam carried by the two perimeter beams.

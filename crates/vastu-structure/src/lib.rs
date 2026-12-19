@@ -101,12 +101,14 @@ pub fn design(b: &Building, input: &Structure) -> Result<(Structure, Vec<Finding
             "Members are authored in world.toml; the designer checks them without resizing.".into(),
         );
     }
+    // Column-line nodes (wall junctions); sized columns may sit slightly off them.
+    let nodes: BTreeMap<String, P2> = st.columns.iter().map(|c| (c.line.clone(), c.at)).collect();
     for _ in 0..3 {
         set_column_bases(&mut st);
         let dem = loads::take_down(b, &storeys, &st.loads, &st);
         if st.auto {
-            size_columns(b, &storeys, site, &mut st, &dem);
-            size_beams(&mut st, &dem);
+            size_columns(b, &storeys, site, &mut st, &dem, &nodes);
+            size_beams(b, &storeys, &mut st, &dem);
             size_footings(&mut st, &dem, site);
         }
     }
@@ -156,13 +158,18 @@ fn assumptions(st: &Structure, site: &bim::Site) -> Vec<String> {
             st.span_limit
         ),
         format!(
-            "Columns at least {} m across the wall, widened in 25 mm steps for slenderness (k = {}, braced by slabs and infill) but kept 20 mm inside external walls; across 0.23 m partitions they project as nibs.",
+            "Columns at least {} m across the wall, widened in 25 mm steps for slenderness (k = {}, braced by slabs and infill) but kept 20 mm inside external walls and at most 25 mm proud of partition faces (nibs); columns turn and shorten to stay inside walls and clear of doors and windows.",
             COLUMN_ACROSS,
             members::K_EFFECTIVE
         ),
         "Beam moments wL²/10 between columns, wL²/8 where an end sits on another beam; no moment redistribution.".into(),
         "Slab panels: the beam-bounded bay holding most of each room under the slab; top reinforcement over beams and trimmer beams at stair openings are for detailing.".into(),
-        "Combined pads are centred on their column group and widened across it; load eccentricity and longitudinal bending between columns are for the engineer to check.".into(),
+        "Pads are centred on the load resultant; bearing uses linear pressure p = N/A·(1 + 6e/L). Pads at the plot line are shifted inside it and act as strap footings: the ground beam to the next column carries M = N·e (strap beam design by the engineer) and their bearing is taken as uniform; combined pads are widened across their column group and their longitudinal bending between columns is for the engineer.".into(),
+        format!(
+            "GS-077 (unverified): the checklist asks for a detail or note where column f'c is below 1.4 × slab f'c; with column {} and slab {} this applies, so the drawings need that note. Under the ACI 318 principle the 1.4 ratio concerns columns stronger than the floor; to be verified against [ALD p3 2.5].",
+            st.materials.concrete.iter().find(|c| c.element == ElementClass::Column).map_or("?", |c| c.grade.as_str()),
+            st.materials.concrete.iter().find(|c| c.element == ElementClass::Slab).map_or("?", |c| c.grade.as_str()),
+        ),
     ]
 }
 
@@ -404,24 +411,31 @@ fn clear_height(
         .beams
         .iter()
         .filter(|m| {
-            (m.top - c.top).abs() < 0.05
-                && (geom::dist(m.start, c.at) <= 0.05 || geom::dist(m.end, c.at) <= 0.05)
+            (m.top - c.top).abs() < 0.05 && {
+                let (cb, ch) = section_dims(c);
+                let reach = cb.max(ch) / 2.0 + 0.01;
+                geom::dist(m.start, c.at) <= reach || geom::dist(m.end, c.at) <= reach
+            }
         })
         .map(|m| m.h)
         .fold(0.0, f64::max);
     (c.top - lower - beam_depth).max(0.0)
 }
 
-/// Column sizes per line. Across the wall: the smallest 25 mm step from 0.25 m that keeps
-/// k·lu/r within the braced limit, but at least 20 mm thinner than an external wall the
-/// column sits in (so no column face meets a wall face). Along the wall: from 0.40 m in
-/// 50 mm steps until the axial capacity at 1 % steel covers the factored load.
+/// Column sizes. Across the wall (per line): the smallest 25 mm step from 0.25 m that
+/// keeps k·lu/r within the braced limit, but at most 25 mm proud of each face of the
+/// walls it sits in and 20 mm thinner than an external wall. Along the wall (per line): from 0.40 m in 50 mm steps until the axial
+/// capacity at 1 % steel covers the factored load. Each storey segment is then fitted to
+/// its own walls: turned along the wall passing through its node, shortened so it stays
+/// inside wall material and clear of doors and windows, and shifted off the node where
+/// one side has more room (at most half its length, so the node stays inside it).
 fn size_columns(
     b: &Building,
     storeys: &[Storey],
     site: &bim::Site,
     st: &mut Structure,
     dem: &Demand,
+    nodes: &BTreeMap<String, P2>,
 ) {
     let (fc, fy) = {
         let m = mat(st);
@@ -429,6 +443,7 @@ fn size_columns(
     };
     let lines: BTreeSet<String> = st.columns.iter().map(|c| c.line.clone()).collect();
     for line in lines {
+        let node = nodes[&line];
         let segs: Vec<&bim::Column> = st.columns.iter().filter(|c| c.line == line).collect();
         let nu = segs
             .iter()
@@ -444,14 +459,19 @@ fn size_columns(
             .iter()
             .map(|c| clear_height(b, storeys, site, st, c))
             .fold(0.0, f64::max);
+        let walls_of = |level: &str| -> (&[frame::Seg], &[frame::Opening]) {
+            storeys
+                .iter()
+                .find(|s| s.level == level)
+                .map_or((&[][..], &[][..]), |s| (&s.framed[..], &s.openings[..]))
+        };
         let wall = segs
             .iter()
             .flat_map(|c| {
-                storeys
+                walls_of(&c.level)
+                    .0
                     .iter()
-                    .filter(|s| s.level == c.level)
-                    .flat_map(|s| s.framed.iter())
-                    .filter(|w| w.external && geom::seg_dist(c.at, w.a, w.b) <= geom::TOL)
+                    .filter(|w| w.external && geom::seg_dist(node, w.a, w.b) <= geom::TOL)
                     .map(|w| w.thickness)
             })
             .fold(f64::INFINITY, f64::min);
@@ -459,15 +479,78 @@ fn size_columns(
             members::K_EFFECTIVE * lu / (0.3 * members::SLENDER_LIMIT),
             0.025,
         );
+        // Thickest wall through the node, in the storey where it is thinnest.
+        let host = segs
+            .iter()
+            .map(|c| {
+                walls_of(&c.level)
+                    .0
+                    .iter()
+                    .filter(|w| geom::seg_dist(node, w.a, w.b) <= geom::TOL)
+                    .map(|w| w.thickness)
+                    .fold(0.0, f64::max)
+            })
+            .fold(f64::INFINITY, f64::min);
         let mut across = need.max(COLUMN_ACROSS);
+        if host.is_finite() && host > 0.0 && across > host + 0.05 {
+            across = (host + 0.05).max(COLUMN_ACROSS);
+        }
         if wall.is_finite() && across > wall - 0.02 {
             across = (wall - 0.02).max(COLUMN_ACROSS);
         }
-        let mut along = COLUMN_ALONG_MIN.max(across);
-        while along < 1.0 - 1e-9 && members::column_capacity(along * across, 0.01, fc, fy) < nu {
-            along += 0.05;
+        let mut along_req = COLUMN_ALONG_MIN.max(across);
+        while along_req < 1.0 - 1e-9
+            && members::column_capacity(along_req * across, 0.01, fc, fy) < nu
+        {
+            along_req += 0.05;
         }
         for c in st.columns.iter_mut().filter(|c| c.line == line) {
+            let (walls, openings) = walls_of(&c.level);
+            // Try each wall direction through the node: prefer one whose across sides
+            // are clear of openings, then one with room for the full length.
+            let fit =
+                |angle: f64| {
+                    let (sn, cs) = angle.to_radians().sin_cos();
+                    let (d, n) = ([cs, sn], [-sn, cs]);
+                    let minus = frame::reach(walls, openings, node, geom::scale(d, -1.0));
+                    let plus = frame::reach(walls, openings, node, d);
+                    let side = frame::opening_gap(walls, openings, node, n).min(
+                        frame::opening_gap(walls, openings, node, geom::scale(n, -1.0)),
+                    );
+                    (
+                        side >= across / 2.0 + GAP,
+                        minus + plus >= along_req - 1e-9,
+                        minus + plus,
+                        angle,
+                        d,
+                        minus,
+                        plus,
+                    )
+                };
+            let options: Vec<_> = frame::directions(walls, node)
+                .into_iter()
+                .map(fit)
+                .collect();
+            let best = options
+                .iter()
+                .enumerate()
+                .max_by(|(i, a), (j, b)| {
+                    (a.0, a.1)
+                        .cmp(&(b.0, b.1))
+                        .then(a.2.min(along_req).total_cmp(&b.2.min(along_req)))
+                        .then(j.cmp(i))
+                })
+                .map(|(_, o)| *o)
+                .expect("a direction");
+            let (_, _, total, angle, d, minus, plus) = best;
+            let along = along_req.min(total).max(0.2);
+            let offset = if along <= total {
+                0.0f64.clamp(along / 2.0 - minus, plus - along / 2.0)
+            } else {
+                (plus - minus) / 2.0
+            };
+            c.at = [mm(node[0] + d[0] * offset), mm(node[1] + d[1] * offset)];
+            c.rotation_deg = angle;
             c.section = bim::Section::Rect {
                 b: mm(along),
                 h: mm(across),
@@ -491,7 +574,77 @@ fn class_of(m: &bim::Beam) -> ElementClass {
     }
 }
 
-fn size_beams(st: &mut Structure, dem: &Demand) {
+/// What a beam soffit has to clear: the highest ceiling plate it crosses and the highest
+/// door or window head in the walls it runs along, plus the slab it carries.
+struct Below {
+    plate: Option<f64>,
+    head: Option<f64>,
+    slab_thickness: f64,
+}
+
+fn below(b: &Building, storeys: &[Storey], beam: &bim::Beam) -> Option<Below> {
+    if beam.kind == bim::BeamKind::Ground {
+        return None;
+    }
+    let (s, ci) = storeys.iter().find_map(|s| {
+        let ci = s.ceiling?;
+        let slab = &b.slabs[ci];
+        ((frame::slab_top(b, slab) - GAP - beam.top).abs() < 0.05 && slab.level == beam.level)
+            .then_some((s, ci))
+    })?;
+    let span = beam.span();
+    let u = geom::scale(geom::sub(beam.end, beam.start), 1.0 / span);
+    let n = [-u[1], u[0]];
+    let samples = (span / 0.25).ceil() as usize;
+    let mut plate: f64 = f64::NEG_INFINITY;
+    for &r in &s.rooms {
+        let room = &b.rooms[r];
+        let Some(h) = room.ceiling_height else {
+            continue;
+        };
+        let touched = (0..=samples).any(|k| {
+            let c = geom::add(beam.start, geom::scale(u, span * k as f64 / samples as f64));
+            [-1.0, 1.0].iter().any(|side| {
+                geom::inside(
+                    geom::add(c, geom::scale(n, side * (beam.b / 2.0 - 0.001))),
+                    &room.boundary,
+                )
+            })
+        });
+        if touched {
+            plate = plate.max(s.elevation + h + 0.015);
+        }
+    }
+    let mut head: f64 = f64::NEG_INFINITY;
+    for o in &s.openings {
+        let Some(w) = s.walls.iter().find(|w| w.id == o.wall) else {
+            continue;
+        };
+        let wu = geom::scale(geom::sub(w.b, w.a), 1.0 / geom::dist(w.a, w.b));
+        if geom::cross(u, wu).abs() > 1e-6
+            || geom::cross(u, geom::sub(w.a, beam.start)).abs() > geom::TOL
+        {
+            continue;
+        }
+        let t = |x: f64| geom::dot(geom::sub(geom::add(w.a, geom::scale(wu, x)), beam.start), u);
+        let (lo, hi) = (t(o.lo).min(t(o.hi)), t(o.lo).max(t(o.hi)));
+        if hi > 0.0 && lo < span {
+            head = head.max(s.elevation + o.z1);
+        }
+    }
+    Some(Below {
+        plate: plate.is_finite().then_some(plate),
+        head: head.is_finite().then_some(head),
+        slab_thickness: b.slabs[ci].thickness,
+    })
+}
+
+/// Beam sizes. Depth from L/16 (at least 0.40 m, ground beams 0.50 m), deepened in 50 mm
+/// steps for flexure and shear. Where a ceiling or an opening head below leaves less
+/// room, the downstand is reduced; with less than 50 mm of downstand room the beam is
+/// concealed in the slab (20 mm shallower than it, so no face meets the soffit). Reduced
+/// and concealed beams widen in 50 mm steps (to 0.60 m) instead of deepening.
+fn size_beams(b: &Building, storeys: &[Storey], st: &mut Structure, dem: &Demand) {
     let mut sizes = vec![];
     {
         let m = mat(st);
@@ -504,25 +657,51 @@ fn size_beams(st: &mut Structure, dem: &Demand) {
                 continuous(st, beam),
                 &st.loads,
             );
-            let min = if class == ElementClass::GroundBeam {
-                GROUND_BEAM_DEPTH_MIN
+            let (min, width) = if class == ElementClass::GroundBeam {
+                (GROUND_BEAM_DEPTH_MIN, GROUND_BEAM_WIDTH)
             } else {
-                BEAM_DEPTH_MIN
+                (BEAM_DEPTH_MIN, BEAM_WIDTH)
             };
             let mut h = min.max(ceil_to(beam.span() / members::SPAN_DEPTH_BEAM, 0.05));
-            while h < 1.0 - 1e-9 {
+            let mut w = width;
+            let mut capped = false;
+            if let Some(under) = below(b, storeys, beam)
+                && let Some(clear) = under.plate.into_iter().chain(under.head).reduce(f64::max)
+            {
+                let room = geom::floor_to(beam.top - clear - 0.005, 0.01);
+                if h > room {
+                    capped = true;
+                    h = if room >= under.slab_thickness + 0.05 {
+                        room
+                    } else {
+                        under.slab_thickness - 0.02
+                    };
+                }
+            }
+            loop {
                 let dd = members::beam_d(h, cover);
-                let (k, _) = members::flexure(d.mu, beam.b, dd, fc);
-                let (v, _) = members::beam_shear(d.vu, beam.b, dd, fc, m.fyt());
+                let (k, _) = members::flexure(d.mu, w, dd, fc);
+                let (v, _) = members::beam_shear(d.vu, w, dd, fc, m.fyt());
                 if k <= members::K_LIMIT && v <= 1.0 {
                     break;
                 }
-                h += 0.05;
+                if capped {
+                    if w >= 0.6 - 1e-9 {
+                        break;
+                    }
+                    w += 0.05;
+                } else {
+                    if h >= 1.0 - 1e-9 {
+                        break;
+                    }
+                    h += 0.05;
+                }
             }
-            sizes.push(mm(h));
+            sizes.push((mm(w), mm(h)));
         }
     }
-    for (beam, h) in st.beams.iter_mut().zip(sizes) {
+    for (beam, (w, h)) in st.beams.iter_mut().zip(sizes) {
+        beam.b = w;
         beam.h = h;
     }
 }
@@ -554,7 +733,58 @@ fn footing_inputs(st: &Structure, dem: &Demand, f: &bim::Footing) -> Vec<PadInpu
         .collect()
 }
 
+/// Gross bearing pressure under a rectangular pad (kPa): linear pressure under the
+/// load resultant, p = N/A·(1 + 6·ex/l + 6·ey/w), plus the pad and backfill weight.
+#[allow(clippy::too_many_arguments)]
+fn bearing(
+    cols: &[PadInput],
+    at: P2,
+    l: f64,
+    w: f64,
+    t: f64,
+    site: &bim::Site,
+    gc: f64,
+    strap: bool,
+) -> (f64, f64, f64) {
+    // A strap (ground) beam balances the moment of a pad shifted off its column.
+    let k = if strap { 0.0 } else { 1.0 };
+    let ns: f64 = cols.iter().map(|c| c.ns).sum::<f64>().max(1e-9);
+    let ex = (cols.iter().map(|c| c.ns * c.at[0]).sum::<f64>() / ns - at[0]).abs();
+    let ey = (cols.iter().map(|c| c.ns * c.at[1]).sum::<f64>() / ns - at[1]).abs();
+    let df = site.soil.founding_depth;
+    let p = ns / (l * w) * (1.0 + k * (6.0 * ex / l + 6.0 * ey / w))
+        + gc * t
+        + site.soil.unit_weight_kn_m3 * (df - t).max(0.0);
+    (p, ex, ey)
+}
+
+/// Clear distance kept between a pad and the plot boundary, metres.
+const PLOT_GAP: f64 = 0.05;
+
+/// Move a pad centre so the pad stays inside the plot's bounding box.
+fn inside_plot(at: P2, l: f64, w: f64, site: &bim::Site) -> P2 {
+    if site.plot.len() < 3 {
+        return at;
+    }
+    let (lo, hi) = geom::bounds(&site.plot);
+    let fit = |c: f64, half: f64, lo: f64, hi: f64| {
+        if c - half < lo + PLOT_GAP {
+            lo + PLOT_GAP + half
+        } else if c + half > hi - PLOT_GAP {
+            hi - PLOT_GAP - half
+        } else {
+            c
+        }
+    };
+    [
+        mm(fit(at[0], l / 2.0, lo[0], hi[0])),
+        mm(fit(at[1], w / 2.0, lo[1], hi[1])),
+    ]
+}
+
 /// Size one pad for its columns; returns (shape, centre, thickness).
+/// The pad is centred on the load resultant, kept inside the plot (shifting boundary
+/// pads inward), then grown until the eccentric bearing pressure is within the allowable.
 fn size_pad(
     cols: &[PadInput],
     site: &bim::Site,
@@ -567,44 +797,54 @@ fn size_pad(
     let df = site.soil.founding_depth;
     let ns: f64 = cols.iter().map(|c| c.ns).sum();
     let nu: f64 = cols.iter().map(|c| c.nu).sum();
-    let (lo, hi) = cols.iter().fold(
-        ([f64::INFINITY; 2], [f64::NEG_INFINITY; 2]),
-        |(lo, hi), c| {
-            (
-                [
-                    lo[0].min(c.at[0] - c.dx / 2.0),
-                    lo[1].min(c.at[1] - c.dy / 2.0),
-                ],
-                [
-                    hi[0].max(c.at[0] + c.dx / 2.0),
-                    hi[1].max(c.at[1] + c.dy / 2.0),
-                ],
-            )
-        },
-    );
-    let centre = [mm((lo[0] + hi[0]) / 2.0), mm((lo[1] + hi[1]) / 2.0)];
-    let (l0, w0) = if cols.len() == 1 {
+    let weight = ns.max(1e-9);
+    let centroid = [
+        mm(cols.iter().map(|c| c.ns * c.at[0]).sum::<f64>() / weight),
+        mm(cols.iter().map(|c| c.ns * c.at[1]).sum::<f64>() / weight),
+    ];
+    let single = cols.len() == 1;
+    let centre = if single { cols[0].at } else { centroid };
+    // Smallest pad covering every column with a 0.5 m edge.
+    let span = |axis: usize, size: fn(&PadInput) -> f64| {
+        2.0 * cols
+            .iter()
+            .map(|c| (c.at[axis] - centre[axis]).abs() + size(c) / 2.0)
+            .fold(0.0, f64::max)
+            + 1.0
+    };
+    let (l0, w0) = if single {
         (1.0f64, 1.0f64)
     } else {
-        (hi[0] - lo[0] + 1.0, hi[1] - lo[1] + 1.0)
+        (span(0, |c| c.dx), span(1, |c| c.dy))
     };
     let mut t = 0.4;
-    let (mut l, mut w) = (l0, w0);
+    let (mut l, mut w, mut at) = (l0, w0, centre);
     for _ in 0..20 {
         let qnet = (q - gc * t - gs * (df - t).max(0.0)).max(q * 0.1);
         let area = ns / qnet;
-        if cols.len() == 1 {
+        if single {
             let side = ceil_to(area.sqrt(), 0.05).max(1.0);
             (l, w) = (side, side);
-        } else {
+        } else if l0 >= w0 {
             // Keep the length along the column group and widen across it.
-            if l0 >= w0 {
-                (l, w) = (ceil_to(l0, 0.05), ceil_to(w0.max(area / l0), 0.05));
-            } else {
-                (l, w) = (ceil_to(l0.max(area / w0), 0.05), ceil_to(w0, 0.05));
-            }
+            (l, w) = (ceil_to(l0, 0.05), ceil_to(w0.max(area / l0), 0.05));
+        } else {
+            (l, w) = (ceil_to(l0.max(area / w0), 0.05), ceil_to(w0, 0.05));
         }
-        let proj = overhang(cols, centre, l, w);
+        at = inside_plot(centre, l, w, site);
+        for _ in 0..200 {
+            if bearing(cols, at, l, w, t, site, gc, at != centre).0 <= q {
+                break;
+            }
+            if single || l0 < w0 {
+                l += 0.05;
+            }
+            if single || l0 >= w0 {
+                w += 0.05;
+            }
+            at = inside_plot(centre, l, w, site);
+        }
+        let proj = overhang(cols, at, l, w);
         let mut need = (0.4f64).max(ceil_to(proj / 2.0, 0.05));
         let d = need - cover - 0.016;
         let punch = cols
@@ -619,12 +859,11 @@ fn size_pad(
         }
         t = need;
     }
-    let shape = if cols.len() == 1 {
+    let shape = if single {
         bim::FootingShape::Isolated { l: mm(l), w: mm(w) }
     } else {
         bim::FootingShape::Combined { l: mm(l), w: mm(w) }
     };
-    let at = if cols.len() == 1 { cols[0].at } else { centre };
     (shape, at, mm(t))
 }
 
@@ -784,15 +1023,6 @@ impl Checker<'_> {
                 &format!("minimum cover {min} mm [ALD p2 2.1] {gs} (unverified)"),
             ));
         }
-        let ratio = m.fck(ElementClass::Column) / m.fck(ElementClass::Slab);
-        self.push(check(
-            "materials/column",
-            "column_slab_strength_ratio",
-            ratio,
-            1.4,
-            "ratio",
-            "f'c column / f'c slab; above 1.4 the load transfer through the floor needs a detail (ACI 318 principle; checklist GS-077 wording to be verified)",
-        ));
         let gw = self.site.soil.groundwater_depth;
         self.push(check(
             "site",
@@ -855,13 +1085,39 @@ impl Checker<'_> {
             } else {
                 true
             };
-            self.push(check(
+            self.push(flag(
                 &c.id,
                 "support",
-                if supported { 0.0 } else { 1.0 },
-                if supported { 1.0 } else { 0.0 },
-                "",
+                usize::from(!supported),
                 "lowest segment of each column line stands on a footing",
+            ));
+            // Doors and windows the column cuts into (plan overlap; it spans the storey).
+            let quad = frame::corners(c.at, b, h, c.rotation_deg);
+            let clashes: Vec<&str> = self
+                .storeys
+                .iter()
+                .filter(|s| s.level == c.level)
+                .flat_map(|s| s.openings.iter().map(move |o| (s, o)))
+                .filter(|(s, o)| {
+                    s.walls
+                        .iter()
+                        .find(|w| w.id == o.wall)
+                        .is_some_and(|w| frame::overlap(&quad, &frame::opening_quad(w, o)))
+                })
+                .map(|(_, o)| o.id.as_str())
+                .collect();
+            self.push(flag(
+                &c.id,
+                "opening_clearance",
+                clashes.len(),
+                &format!(
+                    "column clear of doors and windows{}",
+                    if clashes.is_empty() {
+                        String::new()
+                    } else {
+                        format!(": {}", clashes.join(", "))
+                    }
+                ),
             ));
             // Bars: T16 (T20 above 12 bars), at least 4 and even.
             let as_req = rho * ag * 1e6;
@@ -941,14 +1197,13 @@ impl Checker<'_> {
             let dd = members::beam_d(beam.h, cover);
             let supported =
                 beam.supports.len() == 2 && beam.supports.iter().all(|s| ids.contains(s.as_str()));
-            self.push(check(
+            self.push(flag(
                 &beam.id,
                 "support",
-                if supported { 0.0 } else { 1.0 },
-                if supported { 1.0 } else { 0.0 },
-                "",
+                usize::from(!supported),
                 "both ends on a column or another beam",
             ));
+            self.clearances(beam);
             self.push(check(
                 &beam.id,
                 "span",
@@ -1042,6 +1297,35 @@ impl Checker<'_> {
         }
     }
 
+    /// Beam soffit above the ceiling plates of the rooms it crosses and above the heads
+    /// of doors and windows in the walls it runs along.
+    fn clearances(&mut self, beam: &bim::Beam) {
+        let Some(under) = below(self.b, self.storeys, beam) else {
+            return;
+        };
+        let bottom = beam.top - beam.h;
+        if let Some(plate) = under.plate {
+            self.push(check(
+                &beam.id,
+                "ceiling_clearance",
+                plate,
+                bottom,
+                "m",
+                "ceiling plate top under the beam soffit",
+            ));
+        }
+        if let Some(head) = under.head {
+            self.push(check(
+                &beam.id,
+                "opening_clearance",
+                head,
+                bottom,
+                "m",
+                "door and window heads in the wall below under the beam soffit",
+            ));
+        }
+    }
+
     fn footings(&mut self, st: &Structure, m: &Mat) {
         let (fc, fy, cover) = (
             m.fck(ElementClass::Foundation),
@@ -1071,15 +1355,105 @@ impl Checker<'_> {
                 ),
             };
             let area = l * w;
-            let p = ns / area + gc * t + gs * (df - t);
+            let pad = matches!(
+                f.shape,
+                bim::FootingShape::Isolated { .. } | bim::FootingShape::Combined { .. }
+            );
+            let (ex, ey) = if pad && ns > 0.0 {
+                (
+                    (cols.iter().map(|c| c.ns * c.at[0]).sum::<f64>() / ns - f.at[0]).abs(),
+                    (cols.iter().map(|c| c.ns * c.at[1]).sum::<f64>() / ns - f.at[1]).abs(),
+                )
+            } else {
+                (0.0, 0.0)
+            };
+            let clearance = match (rect(f), self.site.plot.len() >= 3) {
+                (Some((lo, hi)), true) => {
+                    let n = self.site.plot.len();
+                    [lo, [hi[0], lo[1]], hi, [lo[0], hi[1]]]
+                        .iter()
+                        .map(|p| {
+                            let d = (0..n)
+                                .map(|i| {
+                                    geom::seg_dist(
+                                        *p,
+                                        self.site.plot[i],
+                                        self.site.plot[(i + 1) % n],
+                                    )
+                                })
+                                .fold(f64::INFINITY, f64::min);
+                            if geom::inside(*p, &self.site.plot) {
+                                d
+                            } else {
+                                -d
+                            }
+                        })
+                        .fold(f64::INFINITY, f64::min)
+                }
+                _ => f64::INFINITY,
+            };
+            // A pad pushed off its column by the plot line is a strap footing: the ground
+            // beam to the next column carries the moment N·e, so bearing is uniform.
+            let strap = pad && (ex > 0.005 || ey > 0.005) && clearance <= PLOT_GAP + 0.005;
+            let k = if strap { 0.0 } else { 1.0 };
+            let p = ns / area * (1.0 + k * (6.0 * ex / l + 6.0 * ey / w)) + gc * t + gs * (df - t);
             self.push(check(
                 &f.id,
                 "bearing_pressure",
                 p,
                 q,
                 "kPa",
-                &format!("N/A + γc·t + γs·(Df − t) with N = {ns:.1} kN, A = {area:.2} m² ≤ allowable (GS-078)"),
+                &format!(
+                    "N/A·(1 + 6ex/l + 6ey/w) + γc·t + γs·(Df − t), N = {ns:.1} kN, A = {area:.2} m², e = ({ex:.2}, {ey:.2}) m{} ≤ allowable (GS-078)",
+                    if strap { " balanced by the strap beam" } else { "" }
+                ),
             ));
+            if strap {
+                let tied = f.supports.iter().all(|id| {
+                    st.columns.iter().find(|c| c.id == *id).is_some_and(|c| {
+                        let (cb, ch) = section_dims(c);
+                        st.beams.iter().any(|m| {
+                            m.kind == bim::BeamKind::Ground
+                                && (geom::dist(m.start, c.at) <= cb.max(ch) / 2.0 + 0.01
+                                    || geom::dist(m.end, c.at) <= cb.max(ch) / 2.0 + 0.01)
+                        })
+                    })
+                });
+                self.push(flag(
+                    &f.id,
+                    "strap_beam",
+                    usize::from(!tied),
+                    &format!(
+                        "pad shifted inside the plot by e = ({ex:.2}, {ey:.2}) m; a ground beam to the next column must act as a strap beam for M = N·e = {:.1} kNm (engineer to design)",
+                        ns * ex.max(ey)
+                    ),
+                ));
+            } else if pad {
+                self.push(check(
+                    &f.id,
+                    "eccentricity",
+                    (6.0 * ex / l).max(6.0 * ey / w),
+                    1.0,
+                    "6e/L",
+                    "load resultant within the middle third of the pad (no uplift at an edge)",
+                ));
+            }
+            if clearance.is_finite() {
+                self.push(bim::MemberCheck {
+                    element: f.id.clone(),
+                    check: "inside_plot".into(),
+                    value: mm(clearance),
+                    limit: 0.0,
+                    unit: "m".into(),
+                    utilisation: if clearance >= 0.0 {
+                        0.0
+                    } else {
+                        mm(1.0 - clearance)
+                    },
+                    pass: clearance >= 0.0,
+                    basis: "every pad corner inside the plot boundary".into(),
+                });
+            }
             let d = t - cover - 0.016;
             let punch = cols
                 .iter()
@@ -1318,6 +1692,20 @@ fn class_name(c: ElementClass) -> &'static str {
         ElementClass::Beam => "beam",
         ElementClass::Slab => "slab",
         ElementClass::Wall => "wall",
+    }
+}
+
+/// Pass/fail check with no numeric limit: `bad` counts the problems found.
+fn flag(element: &str, check: &str, bad: usize, basis: &str) -> bim::MemberCheck {
+    bim::MemberCheck {
+        element: element.into(),
+        check: check.into(),
+        value: bad as f64,
+        limit: 0.0,
+        unit: "count".into(),
+        utilisation: if bad == 0 { 0.0 } else { 1.0 + bad as f64 },
+        pass: bad == 0,
+        basis: basis.into(),
     }
 }
 

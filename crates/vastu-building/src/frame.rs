@@ -1,10 +1,14 @@
-//! Structural members as concrete solids: `column/<id>`, `beam/<id>`, `footing/<id>`.
+//! Structural members as solids: `column/<id>`, `beam/<id>`, `footing/<id>`.
 //! Positions come from the preliminary design (`vastu-structure`); members stop short of
 //! slab tops and sit inside walls where the layout allows, so no faces coincide.
+//! Columns and floor or roof beams are shown as built, plastered like the walls they sit
+//! in (column nibs and beam downstands read as finished surfaces); footings and ground
+//! beams below grade are bare concrete.
 use super::{Output, Result, prism};
 use vastu_bim::{self as bim, P2};
 
 const CONCRETE: &str = "concrete";
+const FINISHED: &str = "plaster";
 
 fn rotate(p: P2, deg: f64) -> P2 {
     let (s, c) = deg.to_radians().sin_cos();
@@ -40,7 +44,7 @@ pub(super) fn column(out: &mut Output, c: &bim::Column, id: &str) -> Result<()> 
         &outline(c.at, &c.section, c.rotation_deg),
         c.base,
         c.top,
-        CONCRETE,
+        FINISHED,
     )?;
     out.add(id, mesh, vastu_mesh::Transform::IDENTITY)
 }
@@ -59,7 +63,12 @@ fn band(a: P2, b: P2, w: f64) -> Vec<P2> {
 }
 
 pub(super) fn beam(out: &mut Output, m: &bim::Beam, id: &str) -> Result<()> {
-    let mesh = prism(&band(m.start, m.end, m.b), m.top - m.h, m.top, CONCRETE)?;
+    let material = if m.kind == bim::BeamKind::Ground {
+        CONCRETE
+    } else {
+        FINISHED
+    };
+    let mesh = prism(&band(m.start, m.end, m.b), m.top - m.h, m.top, material)?;
     out.add(id, mesh, vastu_mesh::Transform::IDENTITY)
 }
 

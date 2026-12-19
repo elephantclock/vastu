@@ -126,7 +126,73 @@ fn villa_structure_is_complete_and_within_limits() {
             assert!(m.top < site.ground_level);
         }
     }
+    // Columns sit inside the walls of their storey: both ends of the long axis lie in a
+    // wall footprint (walls extended by half their thickness at the ends, which the wall
+    // junctions fill), and across the wall they exceed it by at most a 25 mm nib.
+    for c in &s.columns {
+        let vastu_bim::Section::Rect {
+            b: along,
+            h: across,
+        } = c.section
+        else {
+            panic!("rect columns")
+        };
+        let walls: Vec<_> = b.walls.iter().filter(|w| w.level == c.level).collect();
+        let thickness = |w: &vastu_bim::Wall| {
+            b.wall_types
+                .iter()
+                .find(|t| t.id == w.wall_type)
+                .unwrap()
+                .thickness()
+        };
+        let inside = |p: [f64; 2]| {
+            walls.iter().any(|w| {
+                let (d, t) = (w.direction(), thickness(w));
+                let q = [p[0] - w.start[0], p[1] - w.start[1]];
+                let s = q[0] * d[0] + q[1] * d[1];
+                let n = (q[1] * d[0] - q[0] * d[1]).abs();
+                s >= -t / 2.0 - 1e-6 && s <= w.length() + t / 2.0 + 1e-6 && n <= t / 2.0 + 1e-6
+            })
+        };
+        let (sn, cs) = c.rotation_deg.to_radians().sin_cos();
+        for k in [-0.5, 0.0, 0.5] {
+            let p = [c.at[0] + cs * along * k, c.at[1] + sn * along * k];
+            assert!(inside(p), "{} end {p:?} outside its walls", c.id);
+        }
+        let host = walls
+            .iter()
+            .filter(|w| {
+                let (d, q) = (w.direction(), [c.at[0] - w.start[0], c.at[1] - w.start[1]]);
+                (q[1] * d[0] - q[0] * d[1]).abs() < 0.06
+            })
+            .map(|w| thickness(w))
+            .fold(0.0, f64::max);
+        assert!(
+            across <= host + 0.05 + 1e-9,
+            "{} across {across} in {host} wall",
+            c.id
+        );
+    }
     let checks = |kind: &'static str| s.checks.iter().filter(move |c| c.check == kind);
+    // Doors and windows: no column cuts one; a beam may only meet an opening whose head is
+    // above the slab soffit (an architectural conflict no beam can clear).
+    for c in checks("opening_clearance").filter(|c| !c.pass) {
+        let m = s
+            .beams
+            .iter()
+            .find(|m| m.id == c.element)
+            .unwrap_or_else(|| panic!("{} cuts an opening", c.element));
+        assert!(c.value > m.top + 0.01 - 0.25, "{}: {c:?}", m.id);
+    }
+    for kind in [
+        "ceiling_clearance",
+        "inside_plot",
+        "strap_beam",
+        "eccentricity",
+    ] {
+        assert!(checks(kind).all(|c| c.pass), "{kind}");
+    }
+    assert!(checks("inside_plot").count() == s.footings.len());
     assert!(checks("bearing_pressure").count() == s.footings.len());
     assert!(checks("bearing_pressure").all(|c| c.pass && c.value <= 150.));
     for kind in [
