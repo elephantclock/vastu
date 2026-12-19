@@ -2,9 +2,9 @@
 # Fails if any dependency compiles/links C/C++ (pure-Rust policy, DESIGN §19.1).
 set -euo pipefail
 meta=$(cargo metadata --format-version 1 --locked 2>/dev/null || cargo metadata --format-version 1)
-python3 - "$meta" <<'PY'
+printf '%s' "$meta" | python3 -c "$(cat <<'PY'
 import json, sys, os, re
-meta = json.loads(sys.argv[1])
+meta = json.load(sys.stdin)
 bad = []
 banned_build_deps = {"cc", "cmake", "bindgen", "pkg-config", "vcpkg", "autotools"}
 # OS-API binding crates: pure-Rust declarations of operating-system APIs (no C/C++ compiled). Allowed by DESIGN §19.1.
@@ -24,3 +24,4 @@ if bad:
     print("Pure-Rust gate FAILED:"); [print("  -", b) for b in sorted(set(bad))]; sys.exit(1)
 print(f"Pure-Rust gate passed ({len(meta['packages'])} packages).")
 PY
+)"
