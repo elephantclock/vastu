@@ -92,10 +92,20 @@ position = [-4.5, -0.55, -0.015]
 material = "concrete"
 array = { count = 2, spacing = 3, direction = [1, 0, 0] }
 
+[[wall_type]]
+id = "boundary"
+name = "Site boundary block wall, rendered both faces"
+external = true
+layers = [
+  { material = "render", thickness = 0.02, function = "finish" },
+  { material = "block", thickness = 0.20, function = "structure" },
+  { material = "render", thickness = 0.02, function = "finish" },
+]
+
 [[wall]]
 id = "perimeter"
 level = "ground"
-type = "external"
+type = "boundary"
 path = [[-5.85, -6.3], [-5.85, 18.35], [23.85, 18.35], [23.85, -6.3], [11.1, -6.3]]
 height = 1.95
 base_offset = -0.25
@@ -103,7 +113,7 @@ base_offset = -0.25
 [[wall]]
 id = "street"
 level = "ground"
-type = "external"
+type = "boundary"
 from = [-0.35, -6.3]
 to = [6.9, -6.3]
 height = 1.95
