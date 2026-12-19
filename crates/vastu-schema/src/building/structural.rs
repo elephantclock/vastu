@@ -238,7 +238,7 @@ impl SceneModel {
             for g in &s.building {
                 if buildings.iter().any(|o| o.id == g.id) {
                     return Err(invalid(
-                        "site.building",
+                        "site",
                         &g.id,
                         "id",
                         format!("duplicate building id `{}`", g.id),
@@ -251,7 +251,7 @@ impl SceneModel {
                     return Err(BuildingError {
                         code: &code::GEOMETRY,
                         ..invalid(
-                            "site.building",
+                            "site",
                             &g.id,
                             "outline",
                             "invalid building outline",

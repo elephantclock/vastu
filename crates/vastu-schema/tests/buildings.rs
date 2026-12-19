@@ -387,3 +387,55 @@ fn structural_errors_are_registered_located_and_actionable() {
         "live load must be zero or more",
     );
 }
+
+#[test]
+fn site_street_edges_buildings_and_slabs_on_grade() {
+    let world = format!(
+        "{PLAN}{SITE}street_edges = [0]\n\n[[site.building]]\nid = \"main\"\nrole = \"principal\"\noutline = [[0, 0], [6, 0], [6, 5], [0, 5]]\n\n[[site.building]]\nid = \"majlis\"\nname = \"Majlis\"\nrole = \"accessory\"\nuse = \"majlis\"\noutline = [[7, 0], [9, 0], [9, 3], [7, 3]]\n\n[[slab]]\nid = 'sog'\nlevel = 'g'\noutline = [[0, 0], [6, 0], [6, 5], [0, 5]]\nthickness = 0.15\non_grade = true\n"
+    );
+    let scene = validate("house.toml", &world).unwrap();
+    let b = scene.building().unwrap().unwrap();
+    let site = b.site.as_ref().unwrap();
+    assert_eq!(site.street_edges, [0]);
+    let roles: Vec<_> = site
+        .buildings
+        .iter()
+        .map(|g| (g.id.as_str(), g.role, g.building_use))
+        .collect();
+    use vastu_bim::{BuildingRole::*, BuildingUse::*};
+    assert_eq!(
+        roles,
+        [("main", Principal, Dwelling), ("majlis", Accessory, Majlis)]
+    );
+    assert!(b.slabs.iter().find(|s| s.id == "sog").unwrap().on_grade);
+    // Serialized worlds keep the new keys.
+    let again = validate("w.toml", &toml::to_string(&scene).unwrap()).unwrap();
+    assert_eq!(again.building().unwrap().unwrap(), b);
+    // A clockwise plot is reversed; its street edge keeps naming the same two corners.
+    let cw = world.replace(
+        "plot = [[-2, -2], [10, -2], [10, 9], [-2, 9]]",
+        "plot = [[-2, -2], [-2, 9], [10, 9], [10, -2]]",
+    );
+    let b = validate("house.toml", &cw)
+        .unwrap()
+        .building()
+        .unwrap()
+        .unwrap();
+    let site = b.site.as_ref().unwrap();
+    let (n, e) = (site.plot.len(), site.street_edges[0]);
+    let edge = [site.plot[e], site.plot[(e + 1) % n]];
+    assert!(edge.contains(&[-2., -2.]) && edge.contains(&[-2., 9.]), "{edge:?}");
+    for (before, after, message) in [
+        ("street_edges = [0]", "street_edges = [4]", "not an edge"),
+        ("id = \"majlis\"", "id = \"main\"", "duplicate ID"),
+        (
+            "outline = [[7, 0], [9, 0], [9, 3], [7, 3]]",
+            "outline = [[7, 0], [9, 3], [9, 0], [7, 3]]",
+            "invalid building outline",
+        ),
+        ("role = \"accessory\"", "role = \"annex\"", "unknown variant"),
+    ] {
+        assert!(world.contains(before), "{before}");
+        rejected(&world.replacen(before, after, 1), message);
+    }
+}

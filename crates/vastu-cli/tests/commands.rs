@@ -282,25 +282,16 @@ mod drawings {
     fn villa_check_passes_both_packs_and_strict_holds() {
         let world = villa().join("world.toml");
         let w = world.to_str().unwrap();
-        // Strict mode fails on exactly the two plot setback checks: the annex, service block
-        // and utility block stand on the plot lines (docs/VILLA-SPEC.md 6.3).
-        let (strict, _) = vastu(&["check", "--json", "--strict-rules", "--world", w]);
-        assert_ne!(strict, 0);
+        // Every rule passes, so strict mode holds too: the annex, service block and
+        // utility block are accessory buildings ([[site.building]]) under the AD accessory
+        // rows, and the plot setbacks apply to the principal villa (docs/VILLA-SPEC.md 6.3).
+        let (strict, doc) = vastu(&["check", "--json", "--strict-rules", "--world", w]);
+        assert_eq!(strict, 0, "{doc}");
         let (status, doc) = vastu(&["check", "--json", "--world", w]);
         assert_eq!(status, 0, "{doc}");
         let r = &doc["rules"];
         assert_eq!(r["packs"], serde_json::json!(["generic", "uae-ad-villa"]));
-        assert_eq!(r["fail"], 2, "{r}");
-        let rules: Vec<&str> = r["failures"]
-            .as_array()
-            .unwrap()
-            .iter()
-            .map(|f| f["rule"].as_str().unwrap())
-            .collect();
-        assert_eq!(
-            rules,
-            ["uae_ad.plot.setback_street", "uae_ad.plot.setback_other"]
-        );
+        assert_eq!(r["fail"], 0, "{r}");
         assert!(r["pass"].as_u64().unwrap() > 300, "{r}");
         assert!(r["label"].as_str().unwrap().contains("no code compliance"));
     }

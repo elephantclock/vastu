@@ -100,6 +100,7 @@ pub fn design(b: &Building, input: &Structure) -> Result<(Structure, Vec<Finding
         });
     }
     let mut notes = assumptions(&st, site);
+    notes.extend(base_floor_notes(b, &storeys));
     if st.auto {
         layout(b, &storeys, &mut st, site, &mut notes);
     } else {
@@ -162,26 +163,80 @@ fn assumptions(st: &Structure, site: &bim::Site) -> Vec<String> {
         format!("Load factors: {}.", defaults::FACTORS),
         "Gravity loads only. Wind (GS-085), earth and water pressure (GS-086) and the full ULS/SLS combinations (GS-088, GS-089) are for the engineer's analysis.".into(),
         "Loads go to the nearest column and the nearest beam from 0.25 m samples of each suspended slab (tributary areas by proximity).".into(),
-        "The ground-floor slab is a slab on grade bearing on compacted fill; ground-floor walls are carried by the ground beams to the footings.".into(),
+        format!(
+            "Slabs marked on_grade bear on compacted fill: a single mesh each way near the top at the shrinkage and temperature ratio max(0.0014, 0.0018·420/fy) (ACI 318 principle applied as practice), spacing ≤ {} mm, edge cover {} mm, at least {} m thick (practice); they are the lower lateral restraint of the columns through them. Base-storey walls are carried by the ground beams to the footings.",
+            SOG_MAX_SPACING, SOG_EDGE_COVER * 1000.0, SOG_MIN_THICKNESS
+        ),
         format!(
             "Columns at wall corners and junctions (candidates within {} m merged), extra columns so wall lines span at most {} m; a column continues upward only inside a wall.",
             frame::MERGE,
             st.span_limit
         ),
         format!(
-            "Columns at least {} m across the wall, widened in 25 mm steps for slenderness (k = {}, braced by slabs and infill) but kept 20 mm inside external walls and at most 25 mm proud of partition faces (nibs); columns turn and shorten to stay inside walls and clear of doors and windows.",
+            "Columns at least {} m across the wall, widened in 25 mm steps towards k·lu/r ≤ 40 (k = {}, braced frame) but kept 20 mm inside external walls and at most 25 mm proud of partition faces (nibs); columns turn and shorten to stay inside walls and clear of doors and windows.",
             COLUMN_ACROSS,
             members::K_EFFECTIVE
         ),
-        "Beam moments wL²/10 between columns, wL²/8 where an end sits on another beam; no moment redistribution.".into(),
-        "Slab panels: the beam-bounded bay holding most of each room under the slab; top reinforcement over beams and trimmer beams at stair openings are for detailing.".into(),
-        "Pads are centred on the load resultant; bearing uses linear pressure p = N/A·(1 + 6e/L). Pads at the plot line are shifted inside it and act as strap footings: the ground beam to the next column carries M = N·e (strap beam design by the engineer) and their bearing is taken as uniform; combined pads are widened across their column group and their longitudinal bending between columns is for the engineer.".into(),
+        "Beam moments wL²/10 between columns, wL²/8 where an end sits on another beam; no moment redistribution. Continuity top bars run 25d past each support centre so neighbouring spans lap 50d over the support.".into(),
+        "Links (practice: intermediate-frame detailing, ACI 318 §18.4 principle; confirm the seismic design category with the engineer): floor and roof beams at ≤ min(d/4, 8 db, 24 dt, 300 mm) over 2h from each support and at the shear spacing (≤ d/2) elsewhere; columns at ≤ min(8 db, 24 dt, least/2, 300 mm) over l0 = max(largest dimension, lu/6, 450 mm) at each end and through the beam depth at the top, ≤ min(16 db, 48 dt, least dimension) elsewhere. Ground beams: shear spacing only. First link 50 mm from each face.".into(),
+        format!(
+            "Bars longer than a {} m stock length are lapped {}d (practice); column verticals lap 50d above each floor and the lowest bend into the footing.",
+            members::STOCK_MM / 1000.0,
+            members::LAP_D
+        ),
+        format!(
+            "Columns: lu per axis to the members restraining that direction (ceiling slab soffit, or a deeper beam framing in along that axis); lower restraint the floor below, or for the lowest segment the ground beams or an on_grade floor slab soffit. k·lu/r ≤ 40 is a short column; 40 to {} is a slender braced column designed for δ·Pu·(15 mm + 0.03h) with δ = 1/(1 − Pu/0.75Pc), EI = 0.4EcIg/(1 + βdns), δ ≤ 1.4 and a linear P–M interaction, raising ρ to at most 4 % (ACI 318 moment magnifier principle).",
+            members::SLENDER_MAX
+        ),
+        format!(
+            "Footing thickness: the least in 50 mm steps from {} m (practice) that passes punching (d/2), one-way shear (d from the face) and cantilever flexure (ACI 318 principles); plan size from the net allowable bearing, side rounded up to 50 mm, at least 1 m.",
+            FOOTING_MIN_THICKNESS
+        ),
+        format!(
+            "Ground beams: at least {} m deep or L/16, as wide as the thickest wall they carry rounded up to 50 mm and at least {} m; where a pad is shifted inside the plot the ground beam to that column along the shift carries top steel for Mu = Nu·e beyond its continuity bars (strap).",
+            GROUND_BEAM_DEPTH_MIN, GROUND_BEAM_WIDTH_MIN
+        ),
+        "Slab panels: the unique bays bounded by beams, slab edges and hole edges, found from 0.25 m samples of each suspended slab and counted once each (strips over the edge beams excluded); stair-opening trimmer beams are for detailing.".into(),
+        "Slab steel per bay (ACI 318 and BS EN 1992 principles): bottom bars both ways for m = share·w·l²/10 (l²/8 between two discontinuous edges), share by Rankine–Grashof, at least max(0.0014, 0.0018·420/fy)·b·h, spacing ≤ min(2h, 300 mm); top bars at continuous edges for share·w·l²/10 over 0.3 l from the support, at discontinuous edges on a beam 25 % of the span steel over 0.2 l with an L-bend into the beam; top distribution bars of 20 % at ≤ 300 mm; top corner bars both ways over l/5 where two discontinuous edges meet (two-way panels). Roof slabs get a continuous top mesh at the minimum ratio both ways (practice against thermal cracking in the Gulf climate), and edge and corner bars only add what it lacks.".into(),
+        "Pads are centred on the load resultant; bearing uses linear pressure p = N/A·(1 + 6e/L). Pads at the plot line are shifted inside it and act as strap footings: the ground beam to the next column carries M = N·e (its top steel is sized for it; strap shear and detailing by the engineer) and their bearing is taken as uniform; combined pads are widened across their column group and their longitudinal bending between columns is for the engineer.".into(),
         format!(
             "GS-077 (unverified): the checklist asks for a detail or note where column f'c is below 1.4 × slab f'c; with column {} and slab {} this applies, so the drawings need that note. Under the ACI 318 principle the 1.4 ratio concerns columns stronger than the floor; to be verified against [ALD p3 2.5].",
             st.materials.concrete.iter().find(|c| c.element == ElementClass::Column).map_or("?", |c| c.grade.as_str()),
             st.materials.concrete.iter().find(|c| c.element == ElementClass::Slab).map_or("?", |c| c.grade.as_str()),
         ),
     ]
+}
+
+/// Notes on base-storey floors: which are slabs on grade and which are not structural.
+fn base_floor_notes(b: &Building, storeys: &[Storey]) -> Vec<String> {
+    let mut grade = BTreeSet::new();
+    let mut other = BTreeSet::new();
+    let mut none = BTreeSet::new();
+    for s in storeys.iter().filter(|s| s.below.is_none() && s.ceiling.is_some()) {
+        match s.floor.map(|f| &b.slabs[f]) {
+            Some(f) if f.on_grade => grade.insert(f.id.as_str()),
+            Some(f) => other.insert(f.id.as_str()),
+            None => none.insert(s.level.as_str()),
+        };
+    }
+    let list = |v: &BTreeSet<&str>| v.iter().copied().collect::<Vec<_>>().join(", ");
+    let mut out = vec![];
+    if !grade.is_empty() {
+        out.push(format!("Slabs on grade (marked on_grade): {}.", list(&grade)));
+    }
+    if !other.is_empty() {
+        out.push(format!(
+            "Base floor slab(s) not marked on_grade: {}. They are taken as non-structural floors (screed or paving on fill): no design and no restraint to the columns, which are braced at the ground beams. Mark them on_grade if they are structural ground slabs.",
+            list(&other)
+        ));
+    }
+    if !none.is_empty() {
+        out.push(format!(
+            "Base storey(s) with no floor slab: {}; their columns are braced at the ground beams.",
+            list(&none)
+        ));
+    }
+    out
 }
 
 // ---------------------------------------------------------------------------------------

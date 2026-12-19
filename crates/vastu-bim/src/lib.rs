@@ -1251,6 +1251,50 @@ mod tests {
         assert_eq!(round, roof);
     }
     #[test]
+    fn slab_on_grade_and_site_buildings_default_and_round_trip() {
+        // Old JSON without the new fields loads with defaults and writes back unchanged.
+        let old = r#"{"id":"s","level":"g","outline":[[0.0,0.0],[1.0,0.0],[1.0,1.0]],"holes":[],"thickness":0.15,"top":0.0,"material":"concrete"}"#;
+        let slab: Slab = serde_json::from_str(old).unwrap();
+        assert!(!slab.on_grade);
+        assert_eq!(serde_json::to_string(&slab).unwrap(), old);
+        let grade = Slab {
+            on_grade: true,
+            ..slab
+        };
+        let json = serde_json::to_string(&grade).unwrap();
+        assert!(json.ends_with(r#","on_grade":true}"#));
+        assert_eq!(serde_json::from_str::<Slab>(&json).unwrap(), grade);
+        let site: Site = serde_json::from_str(
+            r#"{"soil":{"allowable_bearing_kpa":150,"groundwater_depth":3,"unit_weight_kn_m3":18,
+            "founding_depth":1.5,"source":"practice","status":"practice"}}"#,
+        )
+        .unwrap();
+        assert!(site.street_edges.is_empty() && site.buildings.is_empty());
+        let json = serde_json::to_string(&site).unwrap();
+        assert!(!json.contains("street_edges") && !json.contains("buildings"));
+        let annex: SiteBuilding =
+            serde_json::from_str(r#"{"id":"annex","role":"accessory","use":"majlis","outline":[[0,0],[9,0],[9,4.5]]}"#)
+                .unwrap();
+        assert_eq!(
+            (annex.role, annex.building_use, annex.name.as_str()),
+            (BuildingRole::Accessory, BuildingUse::Majlis, "")
+        );
+        let plain: SiteBuilding = serde_json::from_str(r#"{"id":"v","outline":[]}"#).unwrap();
+        assert_eq!(
+            (plain.role, plain.building_use),
+            (BuildingRole::Principal, BuildingUse::Dwelling)
+        );
+        let full = Site {
+            street_edges: vec![0],
+            buildings: vec![annex],
+            ..site
+        };
+        let json = serde_json::to_string(&full).unwrap();
+        assert!(json.contains(r#""street_edges":[0]"#) && json.contains(r#""use":"majlis""#));
+        assert_eq!(serde_json::from_str::<Site>(&json).unwrap(), full);
+    }
+
+    #[test]
     fn site_and_structure_round_trip_with_defaults() {
         // Worlds written before the structure contract still load, and keep their JSON.
         let old = Building {

@@ -324,3 +324,120 @@ fn explicit_members_are_checked_not_resized() {
     );
     assert!(findings.iter().any(|f| f.node == "footing/f1"));
 }
+
+/// Rebar sets of a host whose layer starts with `layer`.
+fn sets<'a>(s: &'a Structure, host: &str, layer: &str) -> Vec<&'a RebarSet> {
+    s.rebar
+        .iter()
+        .filter(|r| r.host == host && r.layer.starts_with(layer))
+        .collect()
+}
+
+#[test]
+fn hand_checked_roof_slab_steel() {
+    // 5 x 4 m bay, 0.2 m inaccessible roof slab on perimeter beams (all edges
+    // discontinuous). w = 1.2·(0.2·25 + 3.0) + 1.6·1.0 = 11.2 kN/m².
+    let s = designed(&bay(5.0, 4.0));
+    let panel = s.slabs.iter().find(|d| d.slab == "roof").unwrap();
+    let id = panel.id.as_str();
+    let w = 1.2 * (0.2 * 25.0 + 3.0) + 1.6 * 1.0;
+    // Short span (4 m, along y) share and sagging moment wL²/8 (both y edges discontinuous).
+    let alpha = 5f64.powi(4) / (4f64.powi(4) + 5f64.powi(4));
+    let m = alpha * w * 16.0 / 8.0;
+    let d = 0.2 - 0.025 - 0.006;
+    let k = m / 1000.0 / (d * d * 35.0);
+    let z = (d * (0.5 + (0.25 - k / 1.134).sqrt())).min(0.95 * d);
+    let as_flex = m / 1000.0 / (0.87 * 460.0 * z) * 1e6;
+    // Minimum steel governs: max(0.0014, 0.0018·420/460)·b·h = 328.7 mm²/m → T10 at
+    // floor25(1000·78.54/328.7 = 238.9) = 225 mm.
+    let as_min = 0.0018 * 420.0 / 460.0 * 0.2 * 1e6;
+    assert!(as_flex < as_min && (as_min - 328.7).abs() < 0.1);
+    let x = sets(&s, id, "bottom, spanning x");
+    let y = sets(&s, id, "bottom, spanning y");
+    assert_eq!((x.len(), y.len()), (1, 1));
+    // Bay area 20 m² (beam centrelines): bars along x (5 m + 2·10d) in 20/4 m at 225 mm,
+    // bars along y (4 m + 2·10d) in 20/5 m.
+    assert_eq!(
+        (x[0].diameter_mm, x[0].spacing_mm, x[0].count, x[0].cut_length_mm),
+        (10, Some(225), 23, 5200)
+    );
+    assert_eq!(
+        (y[0].diameter_mm, y[0].spacing_mm, y[0].count, y[0].cut_length_mm),
+        (10, Some(225), 18, 4200)
+    );
+    // Roof: top mesh both ways (+50d lap allowance); the edge bars (25 % of the span steel)
+    // and the corner bars (the span steel) are within the mesh, so none are added.
+    let top: Vec<_> = sets(&s, id, "top mesh");
+    assert_eq!(top.len(), 2);
+    assert_eq!((top[0].count, top[0].cut_length_mm), (23, 5500));
+    assert_eq!((top[1].count, top[1].cut_length_mm), (18, 4500));
+    assert!(sets(&s, id, "top, ").is_empty());
+    let kg: f64 = s
+        .rebar
+        .iter()
+        .filter(|r| r.host == id)
+        .map(|r| r.count as f64 * r.cut_length_mm as f64 / 1000.0 * 0.617)
+        .sum();
+    // (23·5.2 + 18·4.2 + 23·5.5 + 18·4.5)·0.617 kg/m (T10) ≈ 247 kg over 20 m².
+    assert!((kg - 0.617 * (23.0 * 5.2 + 18.0 * 4.2 + 23.0 * 5.5 + 18.0 * 4.5)).abs() < 1e-6);
+}
+
+#[test]
+fn hand_checked_slab_on_grade_mesh() {
+    let mut b = bay(5.0, 4.0);
+    b.slabs[0].on_grade = true;
+    let s = designed(&b);
+    let d = s.slabs.iter().find(|d| d.slab == "floor").unwrap();
+    assert_eq!((d.id.as_str(), d.thickness), ("s_floor", 0.15));
+    // As = 0.0018·420/460·150·1000 = 246.5 mm²/m → T10 at min(318, 200) = 200 mm.
+    // Slab 5.5 x 4.5 = 24.75 m²: x bars (5.5 − 2·0.05 m) in 4.5 m, y bars in 5.5 m.
+    let x = sets(&s, "s_floor", "mesh x");
+    let y = sets(&s, "s_floor", "mesh y");
+    assert_eq!(
+        (x[0].diameter_mm, x[0].spacing_mm, x[0].count, x[0].cut_length_mm),
+        (10, Some(200), 23, 5400)
+    );
+    assert_eq!(
+        (y[0].diameter_mm, y[0].spacing_mm, y[0].count, y[0].cut_length_mm),
+        (10, Some(200), 28, 4400)
+    );
+    let thick = s
+        .checks
+        .iter()
+        .find(|c| c.element == "s_floor" && c.check == "thickness")
+        .unwrap();
+    assert!(thick.pass && thick.limit == SOG_MIN_THICKNESS);
+    // The design report names the slab on grade; without the flag the same slab is noted
+    // as a non-structural floor and gets no design.
+    assert!(s.assumptions.iter().any(|a| a.contains("Slabs on grade (marked on_grade): floor")));
+    let plain = designed(&bay(5.0, 4.0));
+    assert!(plain.slabs.iter().all(|d| d.slab != "floor"));
+    assert!(
+        plain
+            .assumptions
+            .iter()
+            .any(|a| a.contains("not marked on_grade: floor"))
+    );
+}
+
+#[test]
+fn laps_links_and_slender_columns() {
+    // A 13 m run of T10: two 12 m stock pieces lapped 50d = 500 mm.
+    assert_eq!(members::lapped(13_000.0, 10), (2, 6_750.0));
+    assert_eq!(members::lapped(9_000.0, 16), (1, 9_000.0));
+    // 3 m column, 1.2 m of end zones at 100 mm, 250 mm elsewhere.
+    let z = members::links(3000.0, 1200.0, 100.0, 250.0);
+    assert_eq!((z.n_end, z.n_mid), (12, 8));
+    let z = members::links(3000.0, 0.0, 250.0, 250.0);
+    assert_eq!((z.n_end, z.n_mid), (0, 13));
+    // Moment magnifier by hand: 0.28 x 0.4 m, lu 4.19 m, Pu 300 kN, βdns 0.8, C35.
+    let sl = members::slender(300.0, 0.28, 0.4, 4.19, 0.01, 0.8, 35.0, 460.0, 30.0);
+    let ei = 0.4 * 4700.0 * 35f64.sqrt() * (0.4 * 0.28f64.powi(3) / 12.0) / 1.8;
+    let pc = std::f64::consts::PI.powi(2) * ei / (0.85 * 4.19f64).powi(2) * 1000.0;
+    assert!((sl.pc - pc).abs() < 1e-6);
+    assert!((sl.delta - 1.0 / (1.0 - 300.0 / (0.75 * pc))).abs() < 1e-9);
+    assert!((sl.mc - sl.delta * 300.0 * (0.015 + 0.03 * 0.28)).abs() < 1e-9);
+    // Footing one-way shear: qu (a − d) / (0.75·0.17√f'c·d).
+    let v = members::oneway_shear(200.0, 0.8, 0.3, 40.0);
+    assert!((v - 200.0 * 0.5 / (0.75 * 0.17 * 40f64.sqrt() * 0.3 * 1000.0)).abs() < 1e-12);
+}
