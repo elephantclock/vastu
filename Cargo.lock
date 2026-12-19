@@ -1794,6 +1794,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "vastu-rules"
+version = "0.0.1"
+dependencies = [
+ "serde",
+ "serde_json",
+ "toml",
+ "vastu-bim",
+ "vastu-build",
+ "vastu-core",
+ "vastu-schema",
+]
+
+[[package]]
 name = "vastu-schema"
 version = "0.0.1"
 dependencies = [

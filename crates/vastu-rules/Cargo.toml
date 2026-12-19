@@ -1,0 +1,19 @@
+[package]
+name = "vastu-rules"
+description = "Rule-pack engine for Vastu: TOML rule packs, a safe expression evaluator and building checks"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+serde = { workspace = true }
+toml = { version = "1.2", default-features = false, features = ["std", "parse", "serde"] }
+vastu-bim = { path = "../vastu-bim" }
+vastu-core = { path = "../vastu-core" }
+
+[dev-dependencies]
+serde_json = { workspace = true }
+vastu-build = { path = "../vastu-build" }
+vastu-schema = { path = "../vastu-schema" }

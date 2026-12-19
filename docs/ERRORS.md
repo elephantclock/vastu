@@ -388,6 +388,56 @@
 - Fix: Rebuild to regenerate events.jsonl.
 - Example: `events.jsonl has invalid JSON`
 
+## E-RULE
+
+### E-RULE-001 — Invalid rule pack
+
+- Cause: The rule pack is not valid TOML, has an unknown field, or misses a required field.
+- Fix: Use the fields id, name, version, [values.<id>] and [[checks]] with status default, unverified or verified.
+- Example: `status = 'checked'`
+
+### E-RULE-002 — Invalid rule value
+
+- Cause: A rule value is not finite, has an unknown unit or lacks a source.
+- Fix: Use a finite number, a unit from m, cm, mm, m2, deg, %, ratio or count, and cite a source.
+- Example: `unit = 'furlong'`
+
+### E-RULE-003 — Invalid rule expression
+
+- Cause: A check expression could not be parsed.
+- Fix: Write comparisons such as width >= $door.main_width_min and combine them with and, or, not.
+- Example: `expr = 'width >='`
+
+### E-RULE-004 — Unknown rule reference
+
+- Cause: A check names a rule value, property or function that does not exist for its selector.
+- Fix: Define the value in the pack or use a property listed for the selector kind.
+- Example: `expr = 'width >= $door.missing'`
+
+### E-RULE-005 — Invalid rule selector
+
+- Cause: A check's applies_to selector is not recognised.
+- Fix: Use room, door, window, stair, wall, level or roof, optionally followed by a filter such as room:bedroom.
+- Example: `applies_to = 'ceiling:*'`
+
+### E-RULE-006 — Duplicate rule id
+
+- Cause: Two checks in one pack share an id.
+- Fix: Give each check a unique id.
+- Example: `Two [[checks]] with id = 'stair.riser'`
+
+### E-RULE-007 — Rule unit mismatch
+
+- Cause: A check mixes values with different units or is not a true/false expression.
+- Fix: Compare lengths with lengths and areas with areas; end the check with a comparison.
+- Example: `width >= 2.4m2`
+
+### E-RULE-008 — Invalid rule id
+
+- Cause: Pack, value and check ids use lowercase letters, digits and underscores, with dots between segments.
+- Fix: Use ids such as stair.riser_max.
+- Example: `id = 'Stair Riser'`
+
 ## E-SCHEMA
 
 ### E-SCHEMA-001 — Invalid TOML
