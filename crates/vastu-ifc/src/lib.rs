@@ -22,6 +22,7 @@
 //! Not for construction: requires review and stamp by a licensed engineer.
 
 mod step;
+mod structural;
 
 use std::collections::BTreeMap;
 use step::{Ref, Step, list, opt_string, string};
@@ -128,6 +129,12 @@ struct Writer<'a> {
     materials: BTreeMap<String, Ref>,
     /// Elements with a single named material.
     material_users: BTreeMap<String, Vec<Ref>>,
+    /// IfcBuilding and its placement, set by `header_entities`.
+    building: Option<(Ref, Ref)>,
+    /// Elements contained directly in the building (footings, grid).
+    in_building: Vec<Ref>,
+    /// IfcSlab per architectural slab id.
+    slab_refs: BTreeMap<&'a str, Ref>,
 }
 
 /// Positive and not NaN.
@@ -170,6 +177,9 @@ impl<'a> Writer<'a> {
             wall_refs: BTreeMap::new(),
             materials: BTreeMap::new(),
             material_users: BTreeMap::new(),
+            building: None,
+            in_building: vec![],
+            slab_refs: BTreeMap::new(),
         })
     }
 
@@ -371,6 +381,7 @@ impl<'a> Writer<'a> {
         self.wall_types_and_walls()?;
         self.openings()?;
         self.slabs()?;
+        self.structure()?;
         self.roofs()?;
         self.stairs()?;
         self.spaces_quantities()?;
@@ -429,9 +440,12 @@ impl<'a> Writer<'a> {
         );
         let site_place = self.placement(None, [0.0; 3], None);
         let g = self.guid("site")?;
+        let (site_rep, ref_elev, title) = self.site_extras()?;
         let site = self.s.add(
             "IFCSITE",
-            &format!("{g},$,'Site',$,$,{site_place},$,$,.ELEMENT.,$,$,$,$,$"),
+            &format!(
+                "{g},$,'Site',$,$,{site_place},{site_rep},$,.ELEMENT.,$,$,{ref_elev},{title},$"
+            ),
         );
         let building_place = self.placement(Some(site_place), [0.0; 3], None);
         let g = self.guid("building")?;
@@ -443,6 +457,7 @@ impl<'a> Writer<'a> {
                 string(&b.name)
             ),
         );
+        self.building = Some((building, building_place));
         self.rel(
             "IFCRELAGGREGATES",
             "agg:project",
@@ -762,10 +777,11 @@ impl<'a> Writer<'a> {
                 None,
                 place,
                 Some(shape),
-                ",.FLOOR.",
+                self.slab_type(&s.level),
             )?;
             self.finite(&s.id)?;
             self.contained.entry(&s.level).or_default().push(slab);
+            self.slab_properties(&s.id, slab)?;
             self.uses_material(&s.material, slab);
         }
         Ok(())
@@ -1174,6 +1190,15 @@ impl<'a> Writer<'a> {
                     &format!("{},{storey}", list(&elements)),
                 )?;
             }
+        }
+        if !self.in_building.is_empty() {
+            let (building, _) = self.building.expect("building is written first");
+            let elements = self.in_building.clone();
+            self.rel(
+                "IFCRELCONTAINEDINSPATIALSTRUCTURE",
+                "contain:building",
+                &format!("{},{building}", list(&elements)),
+            )?;
         }
         for r in &b.rooms {
             if let Some(elements) = self.in_space.get(r.id.as_str()).cloned() {
