@@ -20,13 +20,15 @@ This file is the plan; the board is the truth for status.
 ## Track: buildings with engineering plans (in progress)
 Realistic homes and buildings with coordinated engineering deliverables: architectural drawings, plumbing and drainage, electrical, HVAC, schedules, quantities, PDF / DXF / IFC export, checked against rule packs (generic first, then UAE). First acceptance project: a G+1 villa. Design: [BUILDINGS.md](BUILDINGS.md). Permit and construction drawings still need review and stamping by a licensed engineer.
 
-| Phase | Scope |
-|---|---|
-| A | Building model, layered walls, rooms, slabs, roofs, doors and windows with glass, stairs |
-| B | Drawings (plans, sections, elevations, schedules) as PDF, SVG and DXF; IFC; bill of quantities |
-| C | Plumbing and drainage: routing, sizing, falls, checks |
-| D | Electrical: circuits, loads, cable sizing, layouts, single-line diagrams |
-| E | HVAC, clash detection, UAE rule pack, full villa acceptance |
+| Phase | Scope | Status |
+|---|---|---|
+| A | Building model, layered walls, rooms, slabs, roofs, doors and windows with glass, stairs | Built |
+| B | Drawings (plans, sections, elevations, schedules) as PDF, SVG and DXF; IFC; bill of quantities | Built |
+| C | Plumbing and drainage: routing, sizing, falls, checks | Next |
+| D | Electrical: circuits, loads, cable sizing, layouts, single-line diagrams | Planned |
+| E | HVAC, clash detection, full villa acceptance | Planned |
+
+The UAE rule pack comes later. Its values stay unverified until someone checks each one against its source.
 
 ## After the MLP
 1. **Architecture+:** pure-Rust exact CAD (B-rep), fillets, STEP, facade grammars, dimensioned drawings.

@@ -6,6 +6,27 @@
 
 The shared contract is the [`vastu-bim`](../crates/vastu-bim/src/lib.rs) crate. Every component reads and writes those types. Changes to it need lead approval.
 
+## Status
+
+Phases A and B are built. Phases C to E are not started.
+
+- **Building compiler and villa:** `examples/villa/` is a G+1 house, 18 × 14 m, with 34 rooms.
+- **Drawings:** 12 sheets (site plan, floor plans, roof plan, section, elevations, room, door and window schedules). Output is one PDF, plus an SVG and a DXF per sheet. The DXF opens in FreeCAD.
+- **IFC4:** the villa export passes IfcOpenShell schema and rule validation with 0 issues.
+- **Bill of quantities:** GFA summary, slabs, walls by type and level (net of openings), doors, windows, finishes, fixtures and devices. Output is CSV and XLSX. These are estimates. Do not use them for tender without a quantity surveyor's review.
+- **Rule packs:** `vastu check` runs `rules/generic.toml`, which has 20 generic good-practice checks. Results are advisory, not verified. `--strict-rules` makes a failed rule fail the check. No code compliance is claimed.
+
+Commands, run from a world folder such as `examples/villa/`:
+
+```bash
+vastu drawings [--world] [--out .vastu/drawings] [--format pdf,svg,dxf] [--sheet ID] [--date]
+vastu export --format ifc [--out villa.ifc]
+vastu boq [--format csv,xlsx]
+vastu check [--strict-rules]
+```
+
+Next: C (plumbing and drainage), then D (electrical) and E (HVAC, clashes, full villa acceptance). The UAE rule pack comes later, and its values stay unverified until checked against their sources.
+
 ## 1. Pipeline
 
 ```
@@ -20,7 +41,7 @@ world.toml ──► vastu-schema (parse, validate, spans)
                  └─► BOQ (CSV, then XLSX)
 ```
 
-Commands: `vastu build` and `vastu check` as today, plus `vastu drawings [--format pdf|svg|dxf] [--sheet id]`, `vastu export --format ifc`, and `vastu boq`.
+Commands: `vastu build` and `vastu check` as today, plus `vastu drawings [--format pdf,svg,dxf] [--sheet id]`, `vastu export --format ifc`, and `vastu boq [--format csv,xlsx]`.
 
 ## 2. `world.toml` syntax (buildings)
 
@@ -191,8 +212,8 @@ status = "default"
 
 [[checks]]
 id = "stair.riser"
-applies_to = "stair/*"
-expr = "riser_height(*) <= $stair.riser_max"
+applies_to = "stair:*"
+expr = "riser <= $stair.riser_max"
 message = "Riser too high for a private stair."
 ```
 
