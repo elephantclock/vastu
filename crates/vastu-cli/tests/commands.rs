@@ -265,4 +265,75 @@ mod drawings {
         assert_eq!(doc["diagnostics"][0]["code"], "E-DRAW-004");
         fs::remove_dir_all(dir).unwrap();
     }
+
+    fn vastu(args: &[&str]) -> (i32, Value) {
+        let o = Command::new(env!("CARGO_BIN_EXE_vastu"))
+            .args(args)
+            .output()
+            .unwrap();
+        (
+            o.status.code().unwrap(),
+            serde_json::from_slice(&o.stdout).unwrap(),
+        )
+    }
+
+    #[test]
+    fn villa_check_reports_advisory_rules_and_strict_fails() {
+        let world = villa().join("world.toml");
+        let w = world.to_str().unwrap();
+        let (status, doc) = vastu(&["check", "--json", "--world", w]);
+        assert_eq!(status, 0, "{doc}");
+        assert_eq!(doc["ok"], true);
+        let r = &doc["rules"];
+        assert!(r["fail"].as_u64().unwrap() > 0, "{r}");
+        assert!(r["pass"].as_u64().unwrap() > 0);
+        assert!(r["label"].as_str().unwrap().contains("no code compliance"));
+        let f = &r["failures"][0];
+        for k in ["rule", "element", "measured", "limit", "message"] {
+            assert!(f.get(k).is_some(), "missing {k}");
+        }
+        let (status, doc) = vastu(&["check", "--json", "--strict-rules", "--world", w]);
+        assert_ne!(status, 0, "{doc}");
+        assert_eq!(doc["ok"], false);
+    }
+
+    #[test]
+    fn boq_writes_deterministic_files_and_errors_without_building() {
+        let base = std::env::temp_dir().join(format!("vastu-cli-boq-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&base);
+        let world = villa().join("world.toml");
+        let mut hashes = Vec::new();
+        for run in ["a", "b"] {
+            let out = base.join(run);
+            let (status, doc) = vastu(&[
+                "boq",
+                "--json",
+                "--world",
+                world.to_str().unwrap(),
+                "--out",
+                out.to_str().unwrap(),
+            ]);
+            assert_eq!(status, 0, "{doc}");
+            assert_eq!(doc["files"].as_array().unwrap().len(), 2);
+            let mut bytes = Vec::new();
+            for f in doc["files"].as_array().unwrap() {
+                bytes.push(fs::read(f["path"].as_str().unwrap()).unwrap());
+            }
+            assert!(bytes.iter().all(|b| !b.is_empty()));
+            hashes.push(bytes);
+        }
+        assert_eq!(hashes[0], hashes[1]);
+        let dir = base.join("garden");
+        fs::create_dir_all(&dir).unwrap();
+        let w = dir.join("world.toml");
+        fs::write(
+            &w,
+            "world.name='garden'\n[[structure]]\nid='base'\nkind='box'\nsize=[3,4,5]",
+        )
+        .unwrap();
+        let (status, doc) = vastu(&["boq", "--json", "--world", w.to_str().unwrap()]);
+        assert_eq!(status, 2, "{doc}");
+        assert_eq!(doc["diagnostics"][0]["code"], "E-BOQ-001");
+        fs::remove_dir_all(base).unwrap();
+    }
 }

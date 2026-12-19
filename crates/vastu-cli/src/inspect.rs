@@ -332,7 +332,7 @@ fn cli_coverage(row: &mut Value) {
     coverage["excluded"] = json!(excluded);
 }
 
-pub(super) fn check(input: Compiled<'_>, args: Vec<String>) -> Report {
+pub(super) fn check(input: Compiled<'_>, args: Vec<String>, strict_rules: bool) -> Report {
     let start = Instant::now();
     let entries = match expressions(&input, args) {
         Ok(v) => v,
@@ -457,12 +457,25 @@ pub(super) fn check(input: Compiled<'_>, args: Vec<String>) -> Report {
             rows.push(value);
         }
     }
-    let failed = rows.iter().filter(|v| v["pass"] == false).count();
-    let mut report = Report::new(
-        "check",
-        json!({"world":input.scene.name,"summary":{"passed":rows.len()-failed,"failed":failed,"skipped":0},"checks":rows,"timing_ms":{"check":start.elapsed().as_secs_f64()*1000.}}),
-        vec![],
-    );
+    let mut failed = rows.iter().filter(|v| v["pass"] == false).count();
+    let mut rules_section = None;
+    if let Some(building) = &input.building {
+        match crate::rules::run(input.root, building) {
+            Ok(section) => {
+                if strict_rules {
+                    failed += section.failed;
+                }
+                rules_section = Some(section.json);
+            }
+            Err(ds) => return Report::new("check", json!({}), ds),
+        }
+    }
+    let mut payload = json!({"world":input.scene.name,"summary":{"passed":rows.len()-rows.iter().filter(|v| v["pass"] == false).count(),"failed":failed,"skipped":0},"checks":rows,"timing_ms":{"check":start.elapsed().as_secs_f64()*1000.}});
+    if let Some(section) = rules_section {
+        payload["rules"] = section;
+        payload["rules"]["strict"] = json!(strict_rules);
+    }
+    let mut report = Report::new("check", payload, vec![]);
     report.ok = failed == 0;
     report
 }
