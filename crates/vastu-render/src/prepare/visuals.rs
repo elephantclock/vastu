@@ -79,6 +79,12 @@ impl Frame {
         self.terrain = horizon.terrain;
     }
 
+    /// Detect a camera inside a closed room by casting rays through the scene, and record the
+    /// room's floor and ceiling heights. Deterministic; open air leaves the frame unchanged.
+    pub fn set_interior(&mut self, scene: &vastu_mesh::Scene, camera: &Camera) {
+        self.interior = interior_probe(scene, DVec3::from(camera.position));
+    }
+
     /// Keep the analytic skirt attached to the rising heightfield and blend its dawn airlight.
     pub fn set_replay_horizon(&mut self, mut horizon: Horizon, presentation: &Presentation) {
         if let Some(Reveal::Vertical(scale)) = presentation.reveals.get("terrain") {
@@ -156,4 +162,78 @@ mod tests {
             assert_eq!(material_uniform(key, &material)[1][3], flags);
         }
     }
+}
+
+const PROBE_RANGE: f64 = 14.0;
+
+/// Nearest hit distance along a unit ray over every placed triangle (Moller-Trumbore, two-sided).
+fn nearest_hit(scene: &vastu_mesh::Scene, origin: DVec3, dir: DVec3, limit: f64) -> Option<f64> {
+    let mut best = limit;
+    let mut found = false;
+    for node in &scene.nodes {
+        let Some(mesh) = scene.meshes.get(&node.mesh) else {
+            continue;
+        };
+        for transform in &node.instances {
+            let m = glam::DMat4::from_cols_array_2d(&transform.cols);
+            let world: Vec<DVec3> = mesh
+                .positions
+                .iter()
+                .map(|p| m.transform_point3(DVec3::from(*p)))
+                .collect();
+            for tri in mesh.indices.chunks_exact(3) {
+                let [Some(&a), Some(&b), Some(&c)] = [0, 1, 2].map(|k| world.get(tri[k] as usize))
+                else {
+                    continue;
+                };
+                let (e1, e2) = (b - a, c - a);
+                let p = dir.cross(e2);
+                let det = e1.dot(p);
+                if det.abs() < 1e-12 {
+                    continue;
+                }
+                let t_vec = origin - a;
+                let u = t_vec.dot(p) / det;
+                if !(0.0..=1.0).contains(&u) {
+                    continue;
+                }
+                let q = t_vec.cross(e1);
+                let v = dir.dot(q) / det;
+                if v < 0.0 || u + v > 1.0 {
+                    continue;
+                }
+                let t = e2.dot(q) / det;
+                if t > 0.02 && t < best {
+                    best = t;
+                    found = true;
+                }
+            }
+        }
+    }
+    found.then_some(best)
+}
+
+fn interior_probe(scene: &vastu_mesh::Scene, eye: DVec3) -> [f32; 4] {
+    let Some(up) = nearest_hit(scene, eye, DVec3::Z, 8.0) else {
+        return [0.0; 4];
+    };
+    let down = nearest_hit(scene, eye, -DVec3::Z, 8.0).unwrap_or(1.6);
+    let walls = (0..12)
+        .filter(|k| {
+            let angle = f64::from(*k) * std::f64::consts::TAU / 12.0;
+            let dir = DVec3::new(angle.cos(), angle.sin(), 0.0);
+            nearest_hit(scene, eye, dir, PROBE_RANGE).is_some()
+        })
+        .count() as f32
+        / 12.0;
+    let amount = visuals_smoothstep(0.45, 0.8, walls);
+    if amount <= 0.0 {
+        return [0.0; 4];
+    }
+    [amount, (eye.z + up) as f32, (eye.z - down) as f32, 0.0]
+}
+
+fn visuals_smoothstep(lo: f32, hi: f32, x: f32) -> f32 {
+    let t = ((x - lo) / (hi - lo)).clamp(0.0, 1.0);
+    t * t * (3.0 - 2.0 * t)
 }
