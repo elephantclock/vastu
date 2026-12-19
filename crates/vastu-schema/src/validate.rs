@@ -233,7 +233,9 @@ fn valid_id(b: u8) -> bool {
 
 fn valid_face(s: &str) -> bool {
     let angle = s.strip_prefix("angle(").and_then(|a| a.strip_suffix(')'));
+    let segment = s.strip_prefix("segment(").and_then(|a| a.strip_suffix(')'));
     matches!(s, "all" | "cardinal" | "north" | "south" | "east" | "west")
+        || segment.is_some_and(|a| !a.is_empty() && a.bytes().all(|b| b.is_ascii_digit()))
         || angle.is_some_and(|a| a.parse::<f64>().is_ok_and(f64::is_finite))
 }
 

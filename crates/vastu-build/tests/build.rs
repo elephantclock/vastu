@@ -856,3 +856,36 @@ prefab = [{id="sample", params=["w"], structures=[
         success(&w.build(&format!("{prefix}\nlook={look}")));
     }
 }
+
+#[test]
+fn path_walls_accept_openings() {
+    let w = World::new("wall-openings");
+    let input = r#"
+world.name = "Garden wall"
+structure = [{id="fence", kind="wall", points=[[0,0],[12,0],[12,8]], height=3, thickness=0.4,
+    position=[1,2,0.5], rotation=30,
+    openings=[
+        {id="door", kind="rect", face="segment(0)", width=1.2, z0=0, spring=2.2, depth=[0,0.4], offsets=[3]},
+        {id="arch", kind="round_arch", face="segment(1)", width=1.6, z0=0.5, spring=2, depth=[0,0.4], offsets=[4]},
+    ]}]
+"#;
+    let cold = w.build(input);
+    success(&cold);
+    assert!(
+        cold.report.diagnostics.is_empty(),
+        "{:?}",
+        cold.report.diagnostics
+    );
+    assert_eq!(cold.openings.len(), 2, "{:?}", cold.openings);
+    assert_eq!(cold.openings[0].id, "fence/openings/door/segment1");
+    assert!((cold.openings[0].clear_width - 1.2).abs() < 1e-9);
+    let mesh = &cold.scene.meshes["fence"];
+    assert!(vastu_geom::is_watertight(mesh));
+    // The wall is 3 m high, so cutting two holes must remove volume.
+    let solid = 12. * 0.4 * 3. + 8. * 0.4 * 3.;
+    assert!(vastu_geom::signed_volume(mesh) < solid - 1.2 * 0.4 * 2.2);
+    let warm = w.build(input);
+    assert_eq!(cold.scene, warm.scene);
+    let bad = w.build(&input.replace("segment(0)", "segment(9)"));
+    assert!(!bad.report.ok);
+}

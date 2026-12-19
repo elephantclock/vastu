@@ -190,3 +190,77 @@ fn slab_well_and_two_flights_land_at_the_specified_elevation() {
     assert_eq!(landing.max[2], 1.5);
     assert!((landing.size()[0] - 2.).abs() < 1e-9);
 }
+
+#[test]
+fn door_leaves_and_joinery_never_intersect_the_host_wall() {
+    let lib = vastu_material::library();
+    for rotation in [0., 37.] {
+        for op in [
+            DoorOperation::SingleLeft,
+            DoorOperation::SingleRight,
+            DoorOperation::Double,
+            DoorOperation::Sliding,
+            DoorOperation::Pocket,
+        ] {
+            for opens_into in [None, Some("r")] {
+                let mut b = model(&[([0., 0.], [8., 0.]), ([4., 0.], [4., 5.])]);
+                b.rooms.push(Room {
+                    id: "r".into(),
+                    name: "R".into(),
+                    level: "g".into(),
+                    boundary: vec![[0., 0.], [4., 0.], [4., 5.], [0., 5.]],
+                    room_use: RoomUse::Living,
+                    ceiling_height: None,
+                    floor_finish: None,
+                });
+                b.doors.push(Door {
+                    id: "d".into(),
+                    wall: "0".into(),
+                    offset: 2.,
+                    width: 1.0,
+                    height: 2.1,
+                    operation: op,
+                    opens_into: opens_into.map(Into::into),
+                    frame_material: "wood".into(),
+                    leaf_material: "wood_door".into(),
+                    fire_rating_min: None,
+                });
+                let turn = |p: &mut P2| {
+                    *p = V::from(*p)
+                        .rotate(V::from_angle(f64::to_radians(rotation)))
+                        .into();
+                };
+                for w in &mut b.walls {
+                    turn(&mut w.start);
+                    turn(&mut w.end);
+                }
+                b.rooms[0].boundary.iter_mut().for_each(turn);
+                b.windows.push(Window {
+                    id: "w".into(),
+                    wall: "0".into(),
+                    offset: 6.,
+                    width: 1.4,
+                    height: 1.2,
+                    sill: 0.9,
+                    operation: WindowOperation::Sliding,
+                    panes: 2,
+                    frame_material: "aluminium".into(),
+                    glazing: "glass".into(),
+                });
+                let scene = compile(&b, &lib).unwrap();
+                let wall = &scene.meshes["wall/0"];
+                for (name, mesh) in &scene.meshes {
+                    if name.starts_with("door/d") || name.starts_with("window/w") {
+                        assert!(
+                            matches!(
+                                vastu_csg::intersect(wall, mesh),
+                                Err(vastu_csg::CsgError::Volume(_))
+                            ),
+                            "{name} intersects its wall for {op:?}"
+                        );
+                    }
+                }
+            }
+        }
+    }
+}
