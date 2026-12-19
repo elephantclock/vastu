@@ -440,3 +440,75 @@ pub(crate) fn slice(poly: &Polygon<f64>, base: Point, dir: Point) -> Vec<[f64; 2
         })
         .collect()
 }
+
+/// Nominal parapet thickness (a 200 mm block upstand); the model stores height only.
+pub(crate) const PARAPET_THICKNESS: f64 = 0.2;
+
+/// A flat roof's perimeter upstand: outline, inner edge, and global base and top elevations.
+pub(crate) struct Parapet {
+    pub level: String,
+    pub outer: Vec<Point>,
+    pub inner: Vec<Point>,
+    pub base: f64,
+    pub top: f64,
+}
+
+/// Parapets of all flat roofs, sorted by roof id. Pitched roofs have none.
+pub(crate) fn parapets(model: &Model<'_>) -> Result<Vec<Parapet>, DrawError> {
+    let mut out = Vec::new();
+    for roof in sorted(&model.building.roofs, |r| &r.id) {
+        let vastu_bim::RoofKind::Flat { parapet_height, .. } = roof.kind else {
+            continue;
+        };
+        if parapet_height <= EPS {
+            continue;
+        }
+        let level = lookup(&model.levels, &roof.level, &roof.id, "level")?;
+        checked_polygon(&roof.id, &roof.outline, &[])?;
+        require(
+            parapet_height.is_finite(),
+            &roof.id,
+            "invalid parapet height",
+            "specify a finite parapet height",
+        )?;
+        let mut outer = roof.outline.clone();
+        if vastu_bim::polygon_area(&outer) < 0.0 {
+            outer.reverse();
+        }
+        let inner = inset(&outer, PARAPET_THICKNESS).unwrap_or_default();
+        out.push(Parapet {
+            level: roof.level.clone(),
+            outer,
+            inner,
+            base: level.elevation,
+            top: level.elevation + parapet_height,
+        });
+    }
+    Ok(out)
+}
+
+/// Offset a counter-clockwise simple polygon inwards by `d`, joining offset edges at their
+/// intersections. Returns `None` if an edge is degenerate or the result is not smaller.
+fn inset(ring: &[Point], d: f64) -> Option<Vec<Point>> {
+    let n = ring.len();
+    let lines: Vec<(Point, Point)> = (0..n)
+        .map(|i| {
+            let (a, b) = (ring[i], ring[(i + 1) % n]);
+            let len = distance(a, b);
+            (len > EPS).then(|| {
+                let dir = mul(sub(b, a), 1.0 / len);
+                (add(a, mul(left(dir), d)), dir)
+            })
+        })
+        .collect::<Option<_>>()?;
+    let out: Vec<Point> = (0..n)
+        .map(|i| {
+            let (p, u) = lines[(i + n - 1) % n];
+            let (q, v) = lines[i];
+            let denom = cross(u, v);
+            (denom.abs() > EPS).then(|| add(q, mul(v, cross(sub(q, p), u) / denom)))
+        })
+        .collect::<Option<_>>()?;
+    let (outer, inner) = (vastu_bim::polygon_area(ring), vastu_bim::polygon_area(&out));
+    (inner > EPS && inner < outer && out.iter().copied().all(finite)).then_some(out)
+}
