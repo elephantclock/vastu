@@ -1713,6 +1713,14 @@ position = [19, 0.5, 9.5]
 target = [13, 13, 0.62]
 fov = 55
 
+# Aerial view of the bare frame: `vastu preview --camera structure_frame
+# --only column/,beam/,footing/,slab/` (terrain hidden, footings visible below grade).
+[[camera]]
+id = "structure_frame"
+position = [40, -14, 22]
+target = [13, 12.5, 2.5]
+fov = 45
+
 [[camera]]
 id = "majlis_interior"
 position = [5.9, 3.85, 1.95]

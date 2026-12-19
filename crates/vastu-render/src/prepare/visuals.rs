@@ -82,7 +82,12 @@ impl Frame {
     /// Detect a camera inside a closed room by casting rays through the scene, and record the
     /// room's floor and ceiling heights. Deterministic; open air leaves the frame unchanged.
     pub fn set_interior(&mut self, scene: &vastu_mesh::Scene, camera: &Camera) {
-        self.interior = interior_probe(scene, DVec3::from(camera.position));
+        self.interior = InteriorProbe::new(scene).probe(camera.position);
+    }
+
+    /// Apply an interior uniform from a cached [`InteriorProbe`].
+    pub fn set_interior_value(&mut self, interior: [f32; 4]) {
+        self.interior = interior;
     }
 
     /// Keep the analytic skirt attached to the rising heightfield and blend its dawn airlight.
@@ -150,63 +155,100 @@ pub fn material_uniform(key: &str, material: &Material) -> [[f32; 4]; 2] {
 
 const PROBE_RANGE: f64 = 14.0;
 
-/// Nearest hit distance along a unit ray over every placed triangle (Moller-Trumbore, two-sided).
-fn nearest_hit(scene: &vastu_mesh::Scene, origin: DVec3, dir: DVec3, limit: f64) -> Option<f64> {
-    let mut best = limit;
-    let mut found = false;
-    for node in &scene.nodes {
-        let Some(mesh) = scene.meshes.get(&node.mesh) else {
-            continue;
-        };
-        for transform in &node.instances {
-            let m = glam::DMat4::from_cols_array_2d(&transform.cols);
-            let world: Vec<DVec3> = mesh
-                .positions
-                .iter()
-                .map(|p| m.transform_point3(DVec3::from(*p)))
-                .collect();
-            for tri in mesh.indices.as_chunks::<3>().0.iter() {
-                let [Some(&a), Some(&b), Some(&c)] = [0, 1, 2].map(|k| world.get(tri[k] as usize))
-                else {
-                    continue;
-                };
-                let (e1, e2) = (b - a, c - a);
-                let p = dir.cross(e2);
-                let det = e1.dot(p);
-                if det.abs() < 1e-12 {
-                    continue;
-                }
-                let t_vec = origin - a;
-                let u = t_vec.dot(p) / det;
-                if !(0.0..=1.0).contains(&u) {
-                    continue;
-                }
-                let q = t_vec.cross(e1);
-                let v = dir.dot(q) / det;
-                if v < 0.0 || u + v > 1.0 {
-                    continue;
-                }
-                let t = e2.dot(q) / det;
-                if t > 0.02 && t < best {
-                    best = t;
-                    found = true;
+type Triangle = [DVec3; 3];
+
+/// Every placed triangle in world space, built once so the probe can run per camera move
+/// (the browser viewer) without re-transforming the scene.
+#[derive(Clone, Default)]
+pub struct InteriorProbe {
+    triangles: Vec<Triangle>,
+}
+
+impl InteriorProbe {
+    /// Place every instance of every node.
+    pub fn new(scene: &Scene) -> Self {
+        let mut triangles = Vec::new();
+        for node in &scene.nodes {
+            let Some(mesh) = scene.meshes.get(&node.mesh) else {
+                continue;
+            };
+            for transform in &node.instances {
+                let m = glam::DMat4::from_cols_array_2d(&transform.cols);
+                let world: Vec<DVec3> = mesh
+                    .positions
+                    .iter()
+                    .map(|p| m.transform_point3(DVec3::from(*p)))
+                    .collect();
+                for tri in mesh.indices.as_chunks::<3>().0.iter() {
+                    if let [Some(&a), Some(&b), Some(&c)] =
+                        [0, 1, 2].map(|k| world.get(tri[k] as usize))
+                    {
+                        triangles.push([a, b, c]);
+                    }
                 }
             }
+        }
+        Self { triangles }
+    }
+
+    /// The interior uniform (amount, ceiling z, floor z) for an eye position; zeros in open air.
+    pub fn probe(&self, eye: [f64; 3]) -> [f32; 4] {
+        let eye = DVec3::from(eye);
+        // Only triangles whose bounds reach within the probe range can be hit.
+        let reach = DVec3::splat(PROBE_RANGE.max(8.0));
+        let near: Vec<&Triangle> = self
+            .triangles
+            .iter()
+            .filter(|t| {
+                let lo = t[0].min(t[1]).min(t[2]);
+                let hi = t[0].max(t[1]).max(t[2]);
+                lo.cmple(eye + reach).all() && hi.cmpge(eye - reach).all()
+            })
+            .collect();
+        interior_probe(&near, eye)
+    }
+}
+
+/// Nearest hit distance along a unit ray over triangles (Moller-Trumbore, two-sided).
+fn nearest_hit(tris: &[&Triangle], origin: DVec3, dir: DVec3, limit: f64) -> Option<f64> {
+    let mut best = limit;
+    let mut found = false;
+    for &&[a, b, c] in tris {
+        let (e1, e2) = (b - a, c - a);
+        let p = dir.cross(e2);
+        let det = e1.dot(p);
+        if det.abs() < 1e-12 {
+            continue;
+        }
+        let t_vec = origin - a;
+        let u = t_vec.dot(p) / det;
+        if !(0.0..=1.0).contains(&u) {
+            continue;
+        }
+        let q = t_vec.cross(e1);
+        let v = dir.dot(q) / det;
+        if v < 0.0 || u + v > 1.0 {
+            continue;
+        }
+        let t = e2.dot(q) / det;
+        if t > 0.02 && t < best {
+            best = t;
+            found = true;
         }
     }
     found.then_some(best)
 }
 
-fn interior_probe(scene: &vastu_mesh::Scene, eye: DVec3) -> [f32; 4] {
-    let Some(up) = nearest_hit(scene, eye, DVec3::Z, 8.0) else {
+fn interior_probe(tris: &[&Triangle], eye: DVec3) -> [f32; 4] {
+    let Some(up) = nearest_hit(tris, eye, DVec3::Z, 8.0) else {
         return [0.0; 4];
     };
-    let down = nearest_hit(scene, eye, -DVec3::Z, 8.0).unwrap_or(1.6);
+    let down = nearest_hit(tris, eye, -DVec3::Z, 8.0).unwrap_or(1.6);
     let walls = (0..12)
         .filter(|k| {
             let angle = f64::from(*k) * std::f64::consts::TAU / 12.0;
             let dir = DVec3::new(angle.cos(), angle.sin(), 0.0);
-            nearest_hit(scene, eye, dir, PROBE_RANGE).is_some()
+            nearest_hit(tris, eye, dir, PROBE_RANGE).is_some()
         })
         .count() as f32
         / 12.0;

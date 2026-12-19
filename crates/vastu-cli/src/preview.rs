@@ -29,6 +29,21 @@ pub(super) struct Options {
     /// Write reference candidates and a manifest to refs/proposed for review.
     #[arg(long, conflicts_with = "out")]
     propose_refs: bool,
+    /// Keep only nodes whose id starts with one of these prefixes, e.g. `column/,beam/,footing/`.
+    #[arg(long, value_delimiter = ',')]
+    only: Vec<String>,
+    /// Drop nodes whose id starts with one of these prefixes, e.g. `terrain,wall/`.
+    #[arg(long, value_delimiter = ',')]
+    hide: Vec<String>,
+}
+
+/// Keep nodes matching `only` (all when empty) and not matching `hide`; returns the count kept.
+fn filter_nodes(scene: &mut Scene, only: &[String], hide: &[String]) -> usize {
+    let starts = |id: &str, set: &[String]| set.iter().any(|p| id.starts_with(p.as_str()));
+    scene
+        .nodes
+        .retain(|n| (only.is_empty() || starts(&n.id, only)) && !starts(&n.id, hide));
+    scene.nodes.len()
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, clap::ValueEnum)]
@@ -144,6 +159,14 @@ pub(super) fn render(mut input: Compiled<'_>, options: Options) -> Report {
             "specify positive pixel dimensions, e.g. --size 1600x900".into(),
         );
     };
+    if (!options.only.is_empty() || !options.hide.is_empty())
+        && filter_nodes(&mut input.scene, &options.only, &options.hide) == 0
+    {
+        return usage(
+            "preview",
+            "--only/--hide removed every node; check the id prefixes".into(),
+        );
+    }
     let cameras: Vec<_> = if options.all || (options.propose_refs && options.camera.is_none()) {
         input.scene.cameras.clone()
     } else {
@@ -416,6 +439,44 @@ mod tests {
         fn drop(&mut self) {
             fs::remove_dir_all(&self.0).unwrap();
         }
+    }
+
+    #[test]
+    fn node_filter_applies_only_then_hide() {
+        let node = |id: &str| vastu_mesh::Node {
+            id: id.into(),
+            mesh: String::new(),
+            instances: vec![],
+        };
+        let mut scene = Scene {
+            nodes: ["column/a", "beam/b", "wall/w", "terrain"].map(node).into(),
+            ..Scene::default()
+        };
+        let v = |s: &[&str]| s.iter().map(|x| x.to_string()).collect::<Vec<_>>();
+        assert_eq!(filter_nodes(&mut scene.clone(), &[], &[]), 4);
+        assert_eq!(
+            filter_nodes(&mut scene.clone(), &v(&["column/", "beam/"]), &[]),
+            2
+        );
+        assert_eq!(
+            filter_nodes(&mut scene.clone(), &[], &v(&["wall/", "terrain"])),
+            2
+        );
+        let n = filter_nodes(&mut scene, &v(&["column/", "beam/"]), &v(&["beam/"]));
+        assert_eq!((n, scene.nodes[0].id.as_str()), (1, "column/a"));
+    }
+
+    #[test]
+    fn only_and_hide_parse_comma_lists() {
+        use clap::Parser;
+        #[derive(clap::Parser)]
+        struct W {
+            #[command(flatten)]
+            o: Options,
+        }
+        let w = W::parse_from(["x", "--only", "column/,beam/", "--hide", "wall/"]);
+        assert_eq!(w.o.only, ["column/", "beam/"]);
+        assert_eq!(w.o.hide, ["wall/"]);
     }
 
     #[test]

@@ -9,7 +9,7 @@ use std::{
 use glam::Vec3;
 use vastu_mesh::{Aabb, Camera, Look, Material};
 use vastu_render::{
-    prepare::{self, Horizon, SHADOW_SIZE},
+    prepare::{self, Horizon, InteriorProbe, SHADOW_SIZE},
     reveal::{Placement, Presentation},
 };
 use vastu_viewer::{Changes, Frustum, ViewerScene, placed_bounds};
@@ -72,6 +72,8 @@ pub(crate) struct Gpu {
     webgpu: bool,
     device_lost: Arc<AtomicBool>,
     last_view: Option<Matrix>,
+    probe: InteriorProbe,
+    probe_cache: Option<([f64; 3], [f32; 4])>,
 }
 
 struct GpuMaterial {
@@ -252,6 +254,8 @@ impl Gpu {
             webgpu,
             device_lost,
             last_view: None,
+            probe: InteriorProbe::default(),
+            probe_cache: None,
         };
         gpu.resize(true);
         if let Some(error) = scope.pop().await {
@@ -347,6 +351,8 @@ impl Gpu {
             }
             self.bounds = world.scene.bounds();
             self.horizon = Horizon::from_scene(&world.scene).map_err(|e| e.to_string())?;
+            self.probe = InteriorProbe::new(&world.scene);
+            self.probe_cache = None;
             self.last_view = None;
         }
         if self.bounds.is_empty() {
@@ -519,6 +525,21 @@ impl Gpu {
         } else {
             frame.set_horizon(self.horizon);
         }
+        // Interior lighting as in `vastu preview`; re-probed only after the eye moves 0.25 m.
+        let eye = camera.position;
+        let interior = match self.probe_cache {
+            Some((at, value))
+                if (glam::DVec3::from(at) - glam::DVec3::from(eye)).length() < 0.25 =>
+            {
+                value
+            }
+            _ => {
+                let value = self.probe.probe(eye);
+                self.probe_cache = Some((eye, value));
+                value
+            }
+        };
+        frame.set_interior_value(interior);
         if self.last_view != Some(frame.view_projection) {
             let frustum = Frustum::from_view_projection(frame.view_projection);
             for mesh in self.meshes.values_mut() {
