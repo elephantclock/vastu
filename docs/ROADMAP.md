@@ -17,6 +17,17 @@ This file is the plan; the board is the truth for status.
 | **M5 Lovable polish** | Look presets, 3 templates, `replay` (rav1e), `explain`, **Mestri** guide + subagent | Mestri builds each template from a one-line request to green |
 | **M6 Hardening** | Known-bad fixtures, cross-OS determinism, perf budgets, Unreal adapter, launch demo | MLP acceptance (DESIGN §15) passes |
 
+## Track: buildings with engineering plans (in progress)
+Realistic homes and buildings with coordinated engineering deliverables: architectural drawings, plumbing and drainage, electrical, HVAC, schedules, quantities, PDF / DXF / IFC export, checked against rule packs (generic first, then UAE). First acceptance project: a G+1 villa. Design: [BUILDINGS.md](BUILDINGS.md). Permit and construction drawings still need review and stamping by a licensed engineer.
+
+| Phase | Scope |
+|---|---|
+| A | Building model, layered walls, rooms, slabs, roofs, doors and windows with glass, stairs |
+| B | Drawings (plans, sections, elevations, schedules) as PDF, SVG and DXF; IFC; bill of quantities |
+| C | Plumbing and drainage: routing, sizing, falls, checks |
+| D | Electrical: circuits, loads, cable sizing, layouts, single-line diagrams |
+| E | HVAC, clash detection, UAE rule pack, full villa acceptance |
+
 ## After the MLP
 1. **Architecture+:** pure-Rust exact CAD (B-rep), fillets, STEP, facade grammars, dimensioned drawings.
 2. **Cities and worlds:** roads, parcels, building generators, streaming, navigation.
