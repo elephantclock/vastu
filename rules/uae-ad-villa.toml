@@ -495,3 +495,221 @@ id = "uae_ad.roof.fall"
 applies_to = "roof:flat"
 expr = "fall >= 1 / $uae_ad.roof.fall_flattest_run and fall <= 1 / $uae_ad.roof.fall_steepest_run"
 message = "Flat roof fall is outside the 1:50 to 1:70 range."
+
+# ---------------------------------------------------------------------------------------
+# Site, plot and structure (added with the plot and structure selectors)
+# ---------------------------------------------------------------------------------------
+
+[values."uae_ad.plan.coverage_max"]
+value = 70
+unit = "%"
+description = "Maximum plot coverage in the VR base district: footprint of all roofed principal and accessory structures divided by plot area"
+source = "dmt-capital-development-code-2022 p17, VR development regulations (AD-PL-010); p178 603.06 for what counts (AD-PL-011)"
+status = "unverified"
+
+[values."uae_ad.plan.setback_street_min"]
+value = 2.0
+unit = "m"
+description = "Minimum villa setback on the street side, measured horizontally from the exterior wall face to the plot line. The model has no street edge; the south edge is taken as the street"
+source = "dmt-capital-development-code-2022 p17, VR development regulations (AD-PL-021); p177-178 603.04 for measurement (AD-PL-023)"
+status = "unverified"
+
+[values."uae_ad.plan.setback_other_min"]
+value = 1.5
+unit = "m"
+description = "Minimum villa setback on the other sides. The check measures every building on the plot, so detached accessory blocks that the code lets stand closer will show as failures to be judged by a person"
+source = "dmt-capital-development-code-2022 p17, VR development regulations (AD-PL-022)"
+status = "unverified"
+
+[values."uae_ad.plan.roof_structure_max"]
+value = 70
+unit = "%"
+description = "Roof-top coverage (enclosed structures on the roof) as a share of the floor below. The roof outline stands in for the floor below"
+source = "dmt-capital-development-code-2022 p17, VR development regulations (AD-PL-024)"
+status = "unverified"
+
+[values."uae_ad.plan.roof_structure_all_max"]
+value = 50
+unit = "%"
+description = "Combined roof-top structures (stair tower, lift, mechanical, decorative) as a share of roof area"
+source = "dmt-capital-development-code-2022 p175 Table 603-A (AD-PL-067)"
+status = "unverified"
+
+[values."uae_ad.door.bedroom_width_min"]
+value = 1.00
+unit = "m"
+description = "Minimum width of bedroom, office and kitchen doors"
+source = "rak-architectural-regulation-2026 p112, art. 29.2 Table 49 (RAK-111) (UAE proxy; AD Private Villas Provisions not public)"
+status = "unverified"
+
+[values."uae_ad.stair.flight_risers_max"]
+value = 14
+unit = "count"
+description = "Maximum consecutive risers in one flight"
+source = "rak-architectural-regulation-2026 p154, art. 41.2(2), (5) (RAK-155) (UAE proxy; AD Private Villas Provisions not public)"
+status = "unverified"
+
+[values."uae_ad.struct.cover_slab"]
+value = 25
+unit = "mm"
+description = "Minimum concrete cover to main reinforcement, slabs"
+source = "Abu Dhabi structural submission checklist ALD p2 2.1 (GS-068)"
+status = "unverified"
+
+[values."uae_ad.struct.cover_wall"]
+value = 30
+unit = "mm"
+description = "Minimum concrete cover to main reinforcement, walls"
+source = "Abu Dhabi structural submission checklist ALD p2 2.1 (GS-069)"
+status = "unverified"
+
+[values."uae_ad.struct.cover_beam"]
+value = 30
+unit = "mm"
+description = "Minimum concrete cover to the outer edge of main reinforcement, beams (also used for ground beams)"
+source = "Abu Dhabi structural submission checklist ALD p2 2.1 (GS-070)"
+status = "unverified"
+
+[values."uae_ad.struct.cover_column"]
+value = 30
+unit = "mm"
+description = "Minimum concrete cover to the outer edge of stirrups, columns"
+source = "Abu Dhabi structural submission checklist ALD p2 2.1 (GS-071)"
+status = "unverified"
+
+[values."uae_ad.struct.cover_foundation"]
+value = 75
+unit = "mm"
+description = "Minimum concrete cover to main reinforcement, foundations"
+source = "Abu Dhabi structural submission checklist ALD p2 2.1 (GS-072)"
+status = "unverified"
+
+[values."uae_ad.struct.live_corridor_min"]
+value = 4.8
+unit = "kN/m2"
+description = "Minimum live load, corridors"
+source = "Abu Dhabi structural submission checklist ALD p3 Loads B (GS-082)"
+status = "unverified"
+
+[values."uae_ad.struct.live_roof_accessible_min"]
+value = 2.0
+unit = "kN/m2"
+description = "Minimum live load, accessible RC roof (the checklist gives 2.00 (1.92); the rounded value is used)"
+source = "Abu Dhabi structural submission checklist ALD p3 Loads B (GS-081)"
+status = "unverified"
+
+[values."uae_ad.struct.live_roof_inaccessible_min"]
+value = 1.0
+unit = "kN/m2"
+description = "Minimum live load, inaccessible RC roof (add equipment weight and footings separately)"
+source = "Abu Dhabi structural submission checklist ALD p3 Loads B (GS-083)"
+status = "unverified"
+
+[values."uae_ad.struct.live_residential_min"]
+value = 2.0
+unit = "kN/m2"
+description = "Minimum live load, residential rooms (ASCE 7 residential value; not in the Abu Dhabi checklist)"
+source = "practice: ASCE 7 residential value, VILLA-SPEC 5.3; not in the sources"
+status = "unverified"
+
+[[checks]]
+id = "uae_ad.plot.coverage"
+applies_to = "plot:*"
+expr = "coverage <= $uae_ad.plan.coverage_max"
+message = "Built footprint exceeds the maximum plot coverage."
+
+[[checks]]
+id = "uae_ad.plot.setback_street"
+applies_to = "plot:*"
+expr = "setback_street >= $uae_ad.plan.setback_street_min"
+message = "A building is closer to the street plot line than the minimum setback."
+
+[[checks]]
+id = "uae_ad.plot.setback_other"
+applies_to = "plot:*"
+expr = "setback_other >= $uae_ad.plan.setback_other_min"
+message = "A building is closer to a side or rear plot line than the minimum setback."
+
+[[checks]]
+id = "uae_ad.plot.height"
+applies_to = "plot:*"
+expr = "height <= $uae_ad.plan.height_max"
+message = "Highest point is above the maximum building height."
+
+[[checks]]
+id = "uae_ad.roof.structure_floor_below"
+applies_to = "roof:flat"
+expr = "structure_coverage <= $uae_ad.plan.roof_structure_max"
+message = "Roof structures cover more than the permitted share of the floor below."
+
+[[checks]]
+id = "uae_ad.roof.structure_all"
+applies_to = "roof:flat"
+expr = "structure_coverage <= $uae_ad.plan.roof_structure_all_max"
+message = "Combined roof structures cover more than half of the roof."
+
+[[checks]]
+id = "uae_ad.door.bedroom_width"
+applies_to = "door:bedroom,master_bedroom,kitchen"
+expr = "width >= $uae_ad.door.bedroom_width_min"
+message = "Bedroom or kitchen door is narrower than the minimum."
+
+[[checks]]
+id = "uae_ad.stair.flight_risers"
+applies_to = "stair:*"
+expr = "flight_risers <= $uae_ad.stair.flight_risers_max"
+message = "A stair flight has more than the maximum consecutive risers."
+
+[[checks]]
+id = "uae_ad.struct.cover_slab"
+applies_to = "concrete:slab"
+expr = "cover >= $uae_ad.struct.cover_slab"
+message = "Slab concrete cover is below the Abu Dhabi minimum."
+
+[[checks]]
+id = "uae_ad.struct.cover_wall"
+applies_to = "concrete:wall"
+expr = "cover >= $uae_ad.struct.cover_wall"
+message = "Wall concrete cover is below the Abu Dhabi minimum."
+
+[[checks]]
+id = "uae_ad.struct.cover_beam"
+applies_to = "concrete:beam,ground_beam"
+expr = "cover >= $uae_ad.struct.cover_beam"
+message = "Beam concrete cover is below the Abu Dhabi minimum."
+
+[[checks]]
+id = "uae_ad.struct.cover_column"
+applies_to = "concrete:column"
+expr = "cover >= $uae_ad.struct.cover_column"
+message = "Column concrete cover is below the Abu Dhabi minimum."
+
+[[checks]]
+id = "uae_ad.struct.cover_foundation"
+applies_to = "concrete:foundation"
+expr = "cover >= $uae_ad.struct.cover_foundation"
+message = "Foundation concrete cover is below the Abu Dhabi minimum."
+
+[[checks]]
+id = "uae_ad.struct.live_corridor"
+applies_to = "load:corridor"
+expr = "live >= $uae_ad.struct.live_corridor_min"
+message = "Design live load for corridors is below the Abu Dhabi checklist value."
+
+[[checks]]
+id = "uae_ad.struct.live_roof_accessible"
+applies_to = "load:roof,terrace"
+expr = "live >= $uae_ad.struct.live_roof_accessible_min"
+message = "Design live load for an accessible roof is below the Abu Dhabi checklist value."
+
+[[checks]]
+id = "uae_ad.struct.live_roof_inaccessible"
+applies_to = "load:inaccessible_roof"
+expr = "live >= $uae_ad.struct.live_roof_inaccessible_min"
+message = "Design live load for an inaccessible roof is below the Abu Dhabi checklist value."
+
+[[checks]]
+id = "uae_ad.struct.live_residential"
+applies_to = "load:habitable"
+expr = "live >= $uae_ad.struct.live_residential_min"
+message = "Design live load for a residential room is below the usual 2.0 kN/m2."

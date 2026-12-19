@@ -72,15 +72,22 @@ const HABITABLE: &[&str] = &[
     "maid_room",
 ];
 const WET: &[&str] = &["bathroom", "wc", "laundry"];
-const CLASSES: &[&str] = &["foundation", "ground_beam", "column", "beam", "slab", "wall"];
+const CLASSES: &[&str] = &[
+    "foundation",
+    "ground_beam",
+    "column",
+    "beam",
+    "slab",
+    "wall",
+];
 
 impl Selector {
     /// Parse `kind[:filter,...]` (`/` is accepted in place of `:`).
     /// Kinds: room, door, window, stair, wall, level, roof, plot, column, beam, footing,
     /// concrete, load. Filters: rooms take uses (for example `bedroom,master_bedroom`) or
     /// the groups `habitable` and `wet`; doors take `main`, `internal`, `external` (main
-    /// entrances are external) or a room use or group (the door touches such a room, so
-    /// `door:bedroom` is every bedroom door); windows and walls take `internal` or
+    /// entrances are external) or a room use or group (the room it opens into, or every room it touches
+    /// if it has none, so `door:bedroom` is every bedroom door); windows and walls take `internal` or
     /// `external`; roofs take `flat` or `pitched`; beams take `floor`, `roof` or `ground`;
     /// concrete takes an element class (`foundation`, `ground_beam`, `column`, `beam`,
     /// `slab`, `wall`); loads take room uses or groups, or `inaccessible_roof`; `*`
@@ -135,11 +142,7 @@ impl Selector {
                         || w == "inaccessible_roof"
                         || USES.contains(&w.as_str())
                 }
-                Kind::Stair
-                | Kind::Level
-                | Kind::Plot
-                | Kind::Column
-                | Kind::Footing => false,
+                Kind::Stair | Kind::Level | Kind::Plot | Kind::Column | Kind::Footing => false,
             };
             if !ok {
                 return Err(format!("unknown filter `{w}` for this selector kind"));
@@ -448,12 +451,17 @@ impl<'a> Context<'a> {
             .any(|r| entrance(r))
     }
 
-    /// Does the door touch a room whose use or group is one of the selector words?
+    /// Does the door lead to a room whose use or group is one of the selector words? The room
+    /// the leaf swings into is the destination; a door without one (sliding, exterior swing)
+    /// counts for every room it touches.
     fn door_room_match(&self, d: &vastu_bim::Door, words: &[String]) -> bool {
         let Some(w) = self.wall(&d.wall) else {
             return false;
         };
-        let rooms = self.rooms_at(w, w.point_at(d.offset));
+        let rooms: Vec<&Room> = match &d.opens_into {
+            Some(id) => self.b.rooms.iter().filter(|r| &r.id == id).collect(),
+            None => self.rooms_at(w, w.point_at(d.offset)),
+        };
         words
             .iter()
             .filter(|x| !matches!(x.as_str(), "main" | "internal" | "external"))
@@ -745,13 +753,13 @@ impl<'a> Context<'a> {
                         .iter()
                         .filter(|r| r.level == l.id)
                         .map(Room::gross_area)
-                        .sum();
+                        .fold(0.0, |a, v| a + v);
                     let glazing: f64 = b
                         .windows
                         .iter()
                         .filter(|x| self.wall(&x.wall).is_some_and(|w| w.level == l.id))
                         .map(|x| x.width * x.height)
-                        .sum();
+                        .fold(0.0, |a, v| a + v);
                     p.insert("floor_area", floor);
                     p.insert("window_area", glazing);
                     if floor > 0.0 {
@@ -942,8 +950,9 @@ impl<'a> Context<'a> {
     ///
     /// The plot is assumed convex. The street is taken to be the edge facing south (outward
     /// normal pointing to -y) because `Site` carries no street edge yet. The building
-    /// outline is every wall face, every roof outline and every slab that is not thin ground
-    /// paving (top below 0.1 m on a level below 0.5 m), so annexes and service blocks count.
+    /// outline is every wall that bounds a room (fences do not), every roof outline and
+    /// every slab that is not thin ground paving (top below 0.1 m on a level below 0.5 m),
+    /// so annexes and service blocks count.
     fn plot_elements(&self) -> Vec<Element> {
         let b = self.b;
         let Some(site) = b.site.as_ref().filter(|s| s.plot.len() >= 3) else {
@@ -967,6 +976,11 @@ impl<'a> Context<'a> {
             }
         }
         for w in &b.walls {
+            // Only walls that bound a room belong to a building; fences and boundary walls
+            // have none.
+            if self.rooms_at(w, w.point_at(w.length() / 2.0)).is_empty() {
+                continue;
+            }
             let half = self
                 .half_thickness
                 .get(w.wall_type.as_str())
@@ -994,7 +1008,10 @@ impl<'a> Context<'a> {
             x1 = x1.max(q[0]);
             y1 = y1.max(q[1]);
         }
-        let (nx, ny) = (((x1 - x0) / step).ceil() as usize, ((y1 - y0) / step).ceil() as usize);
+        let (nx, ny) = (
+            ((x1 - x0) / step).ceil() as usize,
+            ((y1 - y0) / step).ceil() as usize,
+        );
         let mut cells = 0usize;
         for iy in 0..ny {
             for ix in 0..nx {
@@ -1027,6 +1044,7 @@ impl<'a> Context<'a> {
                 .iter()
                 .map(|(q, half)| (q[0] - a[0]) * nxn + (q[1] - a[1]) * nyn - half)
                 .fold(f64::INFINITY, f64::min);
+            let gap = (gap * 1e6).round() / 1e6 + 0.0;
             // Outward normal is the negative of the inward one.
             let name = if nyn > 0.7 {
                 "setback_south"
@@ -1045,7 +1063,9 @@ impl<'a> Context<'a> {
                 other = other.min(gap);
             }
             if name != "setback_other_edge" {
-                p.entry(name).and_modify(|v| *v = f64::min(*v, gap)).or_insert(gap);
+                p.entry(name)
+                    .and_modify(|v| *v = f64::min(*v, gap))
+                    .or_insert(gap);
             }
             min_all = min_all.min(gap);
         }
