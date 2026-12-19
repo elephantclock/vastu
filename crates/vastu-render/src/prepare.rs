@@ -39,6 +39,8 @@ pub struct Frame {
     pub(crate) focus: [f32; 4],
     // Terrain centre and reciprocal half extents. Zero disables the horizon plane.
     pub(crate) terrain: [f32; 4],
+    // Interior amount in 0..=1, ceiling z, floor z, unused. Zero keeps the exterior look.
+    pub(crate) interior: [f32; 4],
 }
 
 /// Two vec4s per vertex, with one texture coordinate in each unused fourth lane.
@@ -93,6 +95,7 @@ pub(super) fn prepare<'a>(
     let mut frame = frame(&scene.look, bounds, camera, aspect)?;
     frame.set_shadow_focus(frame.shadow_focus(bounds, camera));
     frame.set_horizon(Horizon::from_scene(scene)?);
+    frame.set_interior(scene, camera);
     Ok(PreparedScene { frame, geometry })
 }
 
@@ -364,6 +367,7 @@ pub fn frame(
         ground_z: 0.0,
         focus: [0.0; 4],
         terrain: [0.0; 4],
+        interior: [0.0; 4],
     };
     if bytemuck::cast_slice::<Frame, f32>(&[frame])
         .iter()

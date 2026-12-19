@@ -326,8 +326,26 @@ impl Lighting {
         }
         let direct = self.direct(base, material.metallic, roughness.max(0.06), normal, view);
         let lit = shadows.visibility(world, tri.geometric, self.sun);
-        let ambient = vec3(0.12, 0.09, 0.07).lerp(self.sky * 0.42, normal.z * 0.5 + 0.5);
-        let mut color = direct * lit + ambient * base;
+        let mut ambient = vec3(0.12, 0.09, 0.07).lerp(self.sky * 0.42, normal.z * 0.5 + 0.5);
+        let mut extra = Vec3::ZERO;
+        let [amount, ceiling, floor, _] = self.frame.interior;
+        let room = amount * (1. - smoothstep(10., 22., distance));
+        if room > 0. {
+            // Mirrors the interior block of preview.wgsl.
+            let up = normal.z * 0.5 + 0.5;
+            let bounce = vec3(0.15, 0.115, 0.085).lerp(vec3(0.27, 0.22, 0.17), up);
+            let side = 1. - normal.z.abs();
+            let low = 1. - smoothstep(0., 0.9, world.z - floor);
+            let high = 1. - smoothstep(0., 0.5, ceiling - world.z);
+            let occlusion = 1. - side * (0.3 * low + 0.2 * high);
+            ambient = ambient.lerp(bounce * occlusion, room);
+            let lamp = vec3(self.eye.x, self.eye.y, ceiling - 0.6);
+            let to_lamp = lamp - world;
+            let d2 = to_lamp.length_squared();
+            let wrap = ((normal.dot(to_lamp / d2.max(1e-6).sqrt()) + 0.35) / 1.35).clamp(0., 1.);
+            extra = base * vec3(1., 0.80, 0.58) * (4.5 * wrap / (d2 + 2.) * room);
+        }
+        let mut color = direct * lit + ambient * base + extra;
         if water {
             // Schlick Fresnel for air/water, matching the fixed shader ripples.
             let fresnel = 0.0204 + 0.9796 * (1. - normal.dot(view).clamp(0., 1.)).powi(5);

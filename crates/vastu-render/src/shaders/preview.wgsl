@@ -13,6 +13,8 @@ struct Frame {
     ground_z: f32,
     focus: vec4f,
     terrain: vec4f,
+    // Interior amount, ceiling z, floor z. Zero amount leaves exteriors unchanged.
+    interior: vec4f,
 }
 
 struct Vertex {
@@ -324,8 +326,27 @@ fn shade_surface(surface: Surface, face: bool, lit: f32) -> vec4f {
     let sun = direct_light(base, max(0.06, roughness), normal, view);
 
     let ground = vec3f(0.12, 0.09, 0.07);
-    let ambient = mix(ground, frame.sky_color * 0.42, normal.z * 0.5 + 0.5);
-    var color = sun * lit + ambient * base;
+    var ambient = mix(ground, frame.sky_color * 0.42, normal.z * 0.5 + 0.5);
+    var extra = vec3f(0.0);
+    let room = frame.interior.x
+        * (1.0 - smoothstep(10.0, 22.0, distance(frame.eye, surface.world)));
+    if room > 0.0 {
+        // Warm hemisphere bounce, contact darkening near floor and ceiling, and
+        // one soft ceiling lamp above the camera. Keep in step with shade.rs.
+        let up = normal.z * 0.5 + 0.5;
+        let bounce = mix(vec3f(0.15, 0.115, 0.085), vec3f(0.27, 0.22, 0.17), up);
+        let side = 1.0 - abs(normal.z);
+        let low = 1.0 - smoothstep(0.0, 0.9, surface.world.z - frame.interior.z);
+        let high = 1.0 - smoothstep(0.0, 0.5, frame.interior.y - surface.world.z);
+        let occlusion = 1.0 - side * (0.3 * low + 0.2 * high);
+        ambient = mix(ambient, bounce * occlusion, room);
+        let lamp = vec3f(frame.eye.xy, frame.interior.y - 0.6);
+        let to_lamp = lamp - surface.world;
+        let d2 = dot(to_lamp, to_lamp);
+        let wrap = saturate((dot(normal, to_lamp * inverseSqrt(max(d2, 1e-6))) + 0.35) / 1.35);
+        extra = base * vec3f(1.0, 0.80, 0.58) * (4.5 * wrap / (d2 + 2.0)) * room;
+    }
+    var color = sun * lit + ambient * base + extra;
     if water {
         // Schlick Fresnel for air / water (relative IOR 1.333). The direct
         // GGX term already supplies the sun disc, so reflect only the sky.
