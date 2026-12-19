@@ -144,3 +144,33 @@ proptest! {
         }
     }
 }
+
+#[test]
+fn prism_fan_keeps_every_stair_boundary_edge() -> Result<()> {
+    let frame = Frame {
+        origin: [2., -3., 1.],
+        tangent: [0., 1., 0.],
+        up: [0., 0., 1.],
+        inward: [-1., 0., 0.],
+    };
+    for count in 2..=24 {
+        let mut section = vec![[0., 0.], [count as f64 * 0.28, 0.]];
+        for i in (1..=count).rev() {
+            section.extend([
+                [i as f64 * 0.28, i as f64 * 0.175],
+                [(i - 1) as f64 * 0.28, i as f64 * 0.175],
+            ]);
+        }
+        section.rotate_left(1);
+        let m = prism_on_plane_fan(&section, 1.2, frame)?;
+        let want = 1.2 * 0.28 * 0.175 * (count * (count + 1) / 2) as f64;
+        assert!((volume(&m) - want).abs() < 1e-12);
+        assert_eq!(m.triangle_count(), 4 * section.len() - 4);
+        section.reverse();
+        assert_eq!(
+            prism_on_plane_fan(&section, 1.2, frame),
+            Err(DegenerateProfile)
+        );
+    }
+    Ok(())
+}

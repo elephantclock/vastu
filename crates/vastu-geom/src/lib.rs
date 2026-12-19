@@ -188,10 +188,14 @@ pub fn sphere(radius: f64, lat: usize, lon: usize) -> Result<Mesh> {
 pub fn prism(outline: &[Point], depth: f64) -> Result<Mesh> {
     check("depth", depth, depth > 0.)?;
     let (p, caps) = polygon(outline)?;
+    extrude(&p, depth, &caps)
+}
+
+fn extrude(p: &[Point], depth: f64, caps: &[Tri]) -> Result<Mesh> {
     let rows = [0., depth]
         .into_iter()
         .map(|z| p.iter().map(|&[x, y]| [x, y, z]).collect());
-    loft(p.len(), rows, &caps, false)
+    loft(p.len(), rows, caps, false)
 }
 
 /// Orthonormal wall frame of either handedness.
@@ -209,13 +213,41 @@ pub struct Frame {
 
 /// Map the outline's (u,v) to the wall and extrude inward.
 pub fn prism_on_plane(outline: &[Point], depth: f64, frame: Frame) -> Result<Mesh> {
+    place_prism(prism(outline, depth)?, frame)
+}
+
+/// Extrude a simple CCW outline whose first vertex sees the entire interior.
+/// Both caps use that vertex as the common point of their triangle fans.
+/// Each fan triangle must have strictly positive area.
+pub fn prism_on_plane_fan(outline: &[Point], depth: f64, frame: Frame) -> Result<Mesh> {
+    check("depth", depth, depth > 0.)?;
+    let shape = simple(outline)?;
+    let coords = &shape.exterior().0;
+    let p: Vec<Point> = coords[..coords.len() - 1]
+        .iter()
+        .map(|c| [c.x, c.y])
+        .collect();
+    capacity(p.len(), 2)?;
+    let pivot = DVec2::from(p[0]);
+    let caps = p[1..]
+        .windows(2)
+        .enumerate()
+        .map(|(i, edge)| {
+            let [a, b] = [DVec2::from(edge[0]), DVec2::from(edge[1])];
+            ensure((a - pivot).perp_dot(b - pivot) > 0., DegenerateProfile)?;
+            Ok([0, i as u32 + 1, i as u32 + 2])
+        })
+        .collect::<Result<Vec<Tri>>>()?;
+    place_prism(extrude(&p, depth, &caps)?, frame)
+}
+
+fn place_prism(mut m: Mesh, frame: Frame) -> Result<Mesh> {
     let basis = DMat3::from_cols_array_2d(&[frame.tangent, frame.up, frame.inward]);
     ensure(
         (basis.transpose() * basis).abs_diff_eq(DMat3::IDENTITY, 1e-12),
         DegenerateProfile,
     )?;
     let world = DMat4::from_mat3_translation(basis, frame.origin.into());
-    let mut m = prism(outline, depth)?;
     m.transform(&Transform {
         cols: world.to_cols_array_2d(),
     });

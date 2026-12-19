@@ -2,7 +2,7 @@ use glam::{DVec2, DVec3};
 use vastu_geom::{Frame, boxed, prism, prism_on_plane, rect_opening};
 use vastu_mesh::Transform;
 
-use crate::{Built, Result, at, check_id, part, positive, require};
+use crate::{Built, Result, at, check_id, invalid, part, positive, require};
 
 /// Rectangular block measured from its bottom centre.
 #[derive(Clone, Debug)]
@@ -102,29 +102,48 @@ impl Face {
             Self::Sw => "sw",
         }
     }
+
+    pub(crate) fn normal(self) -> DVec2 {
+        match self {
+            Self::East => DVec2::X,
+            Self::Ne => DVec2::new(1., 1.).normalize(),
+            Self::North => DVec2::Y,
+            Self::Nw => DVec2::new(-1., 1.).normalize(),
+            Self::West => DVec2::NEG_X,
+            Self::Sw => DVec2::new(-1., -1.).normalize(),
+            Self::South => DVec2::NEG_Y,
+            Self::Se => DVec2::new(1., -1.).normalize(),
+        }
+    }
 }
 
 /// Select walls by local name or world orientation.
 #[derive(Clone, Copy, Debug)]
 pub enum FaceSel {
-    /// Every face in CCW order starting with south.
+    /// Every facade in CCW order starting with south. On a path wall,
+    /// use the right-hand face of each segment in path order.
     All,
-    /// South, east, north and west.
+    /// South, east, north and west. On a path wall, use each cardinal
+    /// segment's right-hand face.
     Cardinal,
-    /// One local face.
+    /// One local face. On a path wall, matches either side of each segment.
     Named(Face),
     /// Outward normal in world degrees from +X. Must match an existing face.
     Angle(f64),
+    /// Zero-based path wall segment. Offsets run from the segment's start.
+    Segment(usize),
 }
 
 /// The original footprint parameters supply the frames for [`crate::openings`].
-/// Pass either parameter reference directly via its `From` conversion.
+/// Pass a parameter reference directly via its `From` conversion.
 #[derive(Clone, Copy, Debug)]
 pub enum OpeningTarget<'a> {
     /// Four walls, with the box transform applied.
     Box(&'a BoxParams),
     /// Eight walls, including projected portal fronts wherever present.
     Hall(&'a OctagonHallParams),
+    /// Through-openings in a mitered path wall.
+    Wall(&'a crate::WallParams),
 }
 
 impl<'a> From<&'a BoxParams> for OpeningTarget<'a> {
@@ -136,6 +155,12 @@ impl<'a> From<&'a BoxParams> for OpeningTarget<'a> {
 impl<'a> From<&'a OctagonHallParams> for OpeningTarget<'a> {
     fn from(value: &'a OctagonHallParams) -> Self {
         Self::Hall(value)
+    }
+}
+
+impl<'a> From<&'a crate::WallParams> for OpeningTarget<'a> {
+    fn from(value: &'a crate::WallParams) -> Self {
+        Self::Wall(value)
     }
 }
 
@@ -159,6 +184,7 @@ impl WallFace {
                 let normal = -DVec3::from(self.frame.inward).truncate();
                 (normal - DVec2::from_angle(deg.to_radians())).length() < 1e-10
             }
+            FaceSel::Segment(_) => false,
         }
     }
 
@@ -257,6 +283,7 @@ impl<'a> OpeningTarget<'a> {
         match self {
             Self::Box(p) => &p.id,
             Self::Hall(p) => &p.id,
+            Self::Wall(p) => &p.id,
         }
     }
 
@@ -279,6 +306,7 @@ impl<'a> OpeningTarget<'a> {
                 )
             }
             Self::Hall(p) => p.walls()?,
+            Self::Wall(_) => return Err(invalid(node, "select the path wall segment or face")),
         };
         walls.retain(|f| f.matches(selection));
         require(
