@@ -1277,9 +1277,79 @@ route = "auto"
 [[sheet]]
 id = "A-101"
 title = "Ground floor plan"
-paper = "A1"
-scale = 100
+paper = "A0"
+scale = 50
 view = { kind = "plan", level = "ground", cut_height = 1.2 }
+
+[[sheet]]
+id = "A-102"
+title = "First floor plan"
+paper = "A1"
+scale = 50
+view = { kind = "plan", level = "first", cut_height = 1.2 }
+
+[[sheet]]
+id = "A-103"
+title = "Roof plan"
+paper = "A1"
+scale = 50
+view = { kind = "plan", level = "roof", cut_height = 1.2 }
+
+[[sheet]]
+id = "A-201"
+title = "Section A-A through stair"
+paper = "A1"
+scale = 50
+view = { kind = "section", from = [9.15, -1], to = [9.15, 15] }
+
+[[sheet]]
+id = "A-301"
+title = "South elevation"
+paper = "A1"
+scale = 50
+view = { kind = "elevation", facing = "south" }
+
+[[sheet]]
+id = "A-302"
+title = "North elevation"
+paper = "A1"
+scale = 50
+view = { kind = "elevation", facing = "north" }
+
+[[sheet]]
+id = "A-303"
+title = "East elevation"
+paper = "A1"
+scale = 50
+view = { kind = "elevation", facing = "east" }
+
+[[sheet]]
+id = "A-304"
+title = "West elevation"
+paper = "A1"
+scale = 50
+view = { kind = "elevation", facing = "west" }
+
+[[sheet]]
+id = "A-601"
+title = "Room schedule"
+paper = "A3"
+scale = 50
+view = { kind = "schedule", of = "rooms" }
+
+[[sheet]]
+id = "A-602"
+title = "Door schedule"
+paper = "A3"
+scale = 50
+view = { kind = "schedule", of = "doors" }
+
+[[sheet]]
+id = "A-603"
+title = "Window schedule"
+paper = "A3"
+scale = 50
+view = { kind = "schedule", of = "windows" }
 
 [[camera]]
 id = "front"

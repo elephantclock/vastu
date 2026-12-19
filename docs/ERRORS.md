@@ -150,6 +150,12 @@
 - Fix: Use larger paper, a larger scale denominator or shorter annotations.
 - Example: `Villa plan at 1:50 on A4`
 
+### E-DRAW-004 — No building to draw
+
+- Cause: The world has no building tables, so there are no sheets to draw.
+- Fix: Add [[level]], [[wall]] and related building tables, or draw a world that has a building.
+- Example: `vastu drawings on a scenery-only world`
+
 ## E-ENV
 
 ### E-ENV-001 — Cannot read world

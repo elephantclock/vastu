@@ -185,3 +185,84 @@ fn starter_templates_validate_build_check_and_protect_existing_files() {
     );
     fs::remove_dir_all(root).unwrap();
 }
+
+mod drawings {
+    use serde_json::Value;
+    use std::{fs, path::Path, process::Command};
+
+    fn villa() -> std::path::PathBuf {
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/villa")
+    }
+
+    fn drawings(world: &Path, out: &str, extra: &[&str]) -> (i32, Value) {
+        let o = Command::new(env!("CARGO_BIN_EXE_vastu"))
+            .args(["drawings", "--json", "--world"])
+            .arg(world)
+            .args(["--out", out])
+            .args(extra)
+            .output()
+            .unwrap();
+        (
+            o.status.code().unwrap(),
+            serde_json::from_slice(&o.stdout).unwrap(),
+        )
+    }
+
+    #[test]
+    fn villa_sheet_set_is_complete_and_deterministic() {
+        let world = villa().join("world.toml");
+        let (a, b) = (".vastu/drawings-test-a", ".vastu/drawings-test-b");
+        let (status, one) = drawings(&world, a, &[]);
+        assert_eq!(status, 0, "{one}");
+        let ids: Vec<_> = one["sheets"].as_array().unwrap().iter().collect();
+        assert_eq!(ids.len(), 11, "{ids:?}");
+        for id in [
+            "A-101", "A-102", "A-103", "A-201", "A-301", "A-304", "A-603",
+        ] {
+            assert!(
+                one["sheets"].as_array().unwrap().contains(&id.into()),
+                "{id}"
+            );
+        }
+        // 1 PDF + SVG and DXF for each of 11 sheets.
+        assert_eq!(one["files"].as_array().unwrap().len(), 23);
+        let dir = villa().join(a);
+        let pdf = fs::read(dir.join("sheet-set.pdf")).unwrap();
+        let text = String::from_utf8_lossy(&pdf);
+        assert_eq!(text.matches("/Type /Page /Parent").count(), 11);
+        let (status, two) = drawings(&world, b, &["--date", "2026-01-01"]);
+        assert_eq!(status, 0, "{two}");
+        let other = villa().join(b);
+        for name in fs::read_dir(&dir).unwrap() {
+            let name = name.unwrap().file_name();
+            assert_eq!(
+                fs::read(dir.join(&name)).unwrap(),
+                fs::read(other.join(&name)).unwrap(),
+                "{name:?}"
+            );
+        }
+        let (status, picked) = drawings(&world, b, &["--sheet", "A-201", "--format", "svg"]);
+        assert_eq!(status, 0);
+        assert_eq!(picked["sheets"], serde_json::json!(["A-201"]));
+        let (status, bad) = drawings(&world, b, &["--sheet", "Z-9"]);
+        assert_eq!(status, 2, "{bad}");
+        fs::remove_dir_all(dir).unwrap();
+        fs::remove_dir_all(other).unwrap();
+    }
+
+    #[test]
+    fn world_without_a_building_is_a_coded_error() {
+        let dir = std::env::temp_dir().join(format!("vastu-cli-draw-{}", std::process::id()));
+        fs::create_dir_all(&dir).unwrap();
+        let world = dir.join("world.toml");
+        fs::write(
+            &world,
+            "world.name='garden'\n[[structure]]\nid='base'\nkind='box'\nsize=[3,4,5]",
+        )
+        .unwrap();
+        let (status, doc) = drawings(&world, "out", &[]);
+        assert_eq!(status, 2, "{doc}");
+        assert_eq!(doc["diagnostics"][0]["code"], "E-DRAW-004");
+        fs::remove_dir_all(dir).unwrap();
+    }
+}
