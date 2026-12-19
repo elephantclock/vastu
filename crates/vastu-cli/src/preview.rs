@@ -448,12 +448,20 @@ mod tests {
             mesh: String::new(),
             instances: vec![],
         };
-        let mut scene = Scene::default();
-        scene.nodes = ["column/a", "beam/b", "wall/w", "terrain"].map(node).into();
+        let mut scene = Scene {
+            nodes: ["column/a", "beam/b", "wall/w", "terrain"].map(node).into(),
+            ..Scene::default()
+        };
         let v = |s: &[&str]| s.iter().map(|x| x.to_string()).collect::<Vec<_>>();
         assert_eq!(filter_nodes(&mut scene.clone(), &[], &[]), 4);
-        assert_eq!(filter_nodes(&mut scene.clone(), &v(&["column/", "beam/"]), &[]), 2);
-        assert_eq!(filter_nodes(&mut scene.clone(), &[], &v(&["wall/", "terrain"])), 2);
+        assert_eq!(
+            filter_nodes(&mut scene.clone(), &v(&["column/", "beam/"]), &[]),
+            2
+        );
+        assert_eq!(
+            filter_nodes(&mut scene.clone(), &[], &v(&["wall/", "terrain"])),
+            2
+        );
         let n = filter_nodes(&mut scene, &v(&["column/", "beam/"]), &v(&["beam/"]));
         assert_eq!((n, scene.nodes[0].id.as_str()), (1, "column/a"));
     }
