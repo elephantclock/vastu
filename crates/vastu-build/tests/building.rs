@@ -64,7 +64,7 @@ fn hash(world: &str, tag: &str) -> String {
         .join(world);
     let model = validate(file.to_str().unwrap(), &fs::read_to_string(&file).unwrap()).unwrap();
     let dir = std::env::temp_dir().join(format!("vastu-hash-{tag}-{}", std::process::id()));
-    let out = build(&plan(&model, &dir), BuildOptions::default());
+    let out = build(plan(&model, &dir), BuildOptions::default());
     assert!(out.report.ok, "{world}: {:?}", out.report.diagnostics);
     fs::remove_dir_all(dir).ok();
     out.report.output_hash
