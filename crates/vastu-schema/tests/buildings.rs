@@ -31,15 +31,15 @@ fn round_trip_all_villa_tables_and_bim_defaults() {
     assert_eq!(b, again.building().unwrap().unwrap());
     assert_eq!(b.sheets[0].id, "A-100");
     assert_eq!(b.sheets[1].id, "A-101");
-    assert_eq!(b.systems[0].nodes[0].position, [4.5, 10., 7.14]);
-    assert_eq!(b.fixtures[0].room, "master_bath");
-    assert_eq!(b.circuits[0].devices, ["s_majlis"]);
+    assert_eq!(b.systems[0].nodes[0].position, [16.6, 15.65, 8.7 + 0.379]);
+    assert_eq!(b.fixtures[0].room, "parents_bath");
+    assert_eq!(b.circuits[0].devices, ["iso_ac_in_majlis"]);
     assert_eq!(b.stairs[0].direction_deg, 90.);
     assert_eq!(b.roofs[0].level, b.roofs[0].id);
     assert!(
         b.walls
             .iter()
-            .any(|w| w.id == "ext_g_4" && w.end == [0., 0.])
+            .any(|w| w.id == "ext_g_4" && w.end == [3.15, 6.15])
     );
     let json = serde_json::to_string(&scene).unwrap();
     assert_eq!(

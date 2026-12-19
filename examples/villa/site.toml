@@ -1,100 +1,307 @@
-# 30 x 25 m site, driveway and pedestrian gates.
+# Site: plot surfaces, boundary walls and gates, carport, landscape and facade detailing.
+# Plot 30 x 25 m. Finished plot level 0.00, sidewalk 0.00, road -0.15. Boundary walls 2.40 m.
+
+# Materials. render, plaster and tiles_floor override the stock colours.
+
+[[material]]
+id = "render"
+base_color = "#E8DDC8"
+
+[[material]]
+id = "plaster"
+base_color = "#F1ECE3"
+
+[[material]]
+id = "roof_membrane"
+base_color = "#E4E0D6"
+roughness = 0.85
 
 [[material]]
 id = "limestone"
-base_color = "#D5AD79"
-
-[[material]]
-id = "bronze"
-base_color = "#594130"
-
-[[material]]
-id = "gravel"
-base_color = "#C5AF8D"
+base_color = "#D6C09C"
+roughness = 0.7
 
 [[material]]
 id = "sandstone"
-base_color = "#AF7446"
+base_color = "#A98D6B"
+roughness = 0.85
+
+[[material]]
+id = "bronze"
+base_color = "#4E3B2B"
+roughness = 0.45
+metallic = 0.55
 
 [[material]]
 id = "pavers"
-base_color = "#B5A28D"
+base_color = "#C8B79B"
+roughness = 0.85
 
 [[material]]
-id = "pine"
-base_color = "#3F5835"
+id = "drive_pavers"
+base_color = "#9C8E7C"
+roughness = 0.85
 
 [[material]]
-id = "slate"
-base_color = "#39494E"
+id = "stone_paving"
+base_color = "#DCD2C0"
+roughness = 0.6
+
+[[material]]
+id = "asphalt"
+base_color = "#3A3C3F"
+roughness = 0.92
+
+[[material]]
+id = "kerb"
+base_color = "#B9B3A8"
+roughness = 0.85
+
+[[material]]
+id = "gravel"
+base_color = "#CDBA98"
+roughness = 0.95
+
+[[material]]
+id = "timber"
+base_color = "#7B5536"
+roughness = 0.6
+
+[[material]]
+id = "road_paint"
+base_color = "#E9E6DA"
+roughness = 0.6
+
+[[material]]
+id = "car_pearl"
+base_color = "#E6E4DF"
+roughness = 0.25
+metallic = 0.3
+
+[[material]]
+id = "car_black"
+base_color = "#17191C"
+roughness = 0.3
+metallic = 0.2
+
+[[material]]
+id = "tinted_glass"
+base_color = "#1D2A33"
+roughness = 0.08
+metallic = 0.2
+
+[[material]]
+id = "tyre"
+base_color = "#121212"
+roughness = 0.9
+
+[[material]]
+id = "solar_panel"
+base_color = "#1B2738"
+roughness = 0.15
+metallic = 0.3
+
+[[material]]
+id = "neighbour"
+base_color = "#DCCFB8"
+roughness = 0.85
+
+[[material]]
+id = "mirror"
+base_color = "#C8D2D6"
+roughness = 0.04
+metallic = 1
+
+# Ground surfaces. Every overlapping top sits at its own level (no coincident faces).
 
 [[structure]]
-id = "plot"
+id = "surroundings"
 kind = "box"
-size = [30, 25, 0.105]
-position = [9, 6, -0.36]
-material = "gravel"
+size = [200, 165, 0.4]
+position = [15, 12.5, -0.6]
+material = "terrain_sand"
 
 [[structure]]
-id = "lawn_east"
+id = "road"
 kind = "box"
-size = [5.6, 23, 0.24]
-position = [20.8, 6, -0.255]
-material = "lawn"
+size = [200, 10, 0.3]
+position = [15, -8, -0.45]
+material = "asphalt"
 
 [[structure]]
-id = "rear_garden"
+id = "road_centre"
 kind = "box"
-size = [22, 4.4, 0.24]
-position = [7, 16.2, -0.255]
-material = "lawn"
+size = [3, 0.12, 0.005]
+position = [-82.5, -8, -0.15]
+material = "road_paint"
+array = { count = 33, spacing = 6, direction = [1, 0, 0] }
 
 [[structure]]
-id = "front_garden"
+id = "street_kerb"
 kind = "box"
-size = [6, 6.5, 0.24]
-position = [3, -3.25, -0.255]
-material = "lawn"
+size = [200, 0.15, 0.32]
+position = [15, -2.925, -0.3]
+material = "kerb"
 
 [[structure]]
-id = "front_garden_east"
+id = "sidewalk"
 kind = "box"
-size = [6, 6.5, 0.24]
-position = [15, -3.25, -0.255]
-material = "lawn"
-
-[[structure]]
-id = "entry_walk"
-kind = "box"
-size = [6, 6.6, 0.25]
-position = [9, -3.3, -0.255]
-material = "path_tiles"
-
-[[structure]]
-id = "parking"
-kind = "box"
-size = [6, 17, 0.24]
-position = [-3, 2, -0.255]
+size = [200, 2.85, 0.25]
+position = [15, -1.425, -0.25]
 material = "pavers"
 
 [[structure]]
-id = "parking_divider"
+id = "plot_paving"
 kind = "box"
-size = [0.1, 5, 0.012]
-position = [-3, -3, -0.015]
-material = "porcelain_white"
+size = [30, 25, 0.25]
+position = [15, 12.5, -0.25]
+material = "pavers"
 
 [[structure]]
-id = "parking_stops"
+id = "plot_west"
 kind = "box"
-size = [2, 0.2, 0.13]
-position = [-4.5, -0.55, -0.015]
+size = [25, 25, 0.23]
+position = [-12.5, 12.5, -0.25]
+material = "gravel"
+
+[[structure]]
+id = "plot_east"
+kind = "box"
+size = [25, 25, 0.23]
+position = [42.5, 12.5, -0.25]
+material = "gravel"
+
+[[structure]]
+id = "plot_north"
+kind = "box"
+size = [80, 25, 0.23]
+position = [15, 37.5, -0.25]
+material = "gravel"
+
+[[structure]]
+id = "neighbour_north"
+kind = "box"
+size = [20, 13, 8.62]
+position = [15, 37.5, -0.02]
+material = "neighbour"
+
+[[structure]]
+id = "neighbour_north_parapet"
+kind = "box"
+size = [20.1, 13.1, 1.1]
+position = [15, 37.5, 8.6]
+material = "neighbour"
+
+[[structure]]
+id = "neighbour_west"
+kind = "box"
+size = [18, 14, 8.62]
+position = [-13, 13, -0.02]
+material = "neighbour"
+
+[[structure]]
+id = "neighbour_west_parapet"
+kind = "box"
+size = [18.1, 14.1, 1.1]
+position = [-13, 13, 8.6]
+material = "neighbour"
+
+[[structure]]
+id = "neighbour_west_band"
+kind = "box"
+size = [18.2, 14.2, 0.25]
+position = [-13, 13, 4.6]
+material = "limestone"
+
+[[structure]]
+id = "neighbour_east"
+kind = "box"
+size = [18, 14, 8.62]
+position = [46, 13, -0.02]
+material = "neighbour"
+
+[[structure]]
+id = "neighbour_east_parapet"
+kind = "box"
+size = [18.1, 14.1, 1.1]
+position = [46, 13, 8.6]
+material = "neighbour"
+
+[[structure]]
+id = "neighbour_east_band"
+kind = "box"
+size = [18.2, 14.2, 0.25]
+position = [46, 13, 4.6]
+material = "limestone"
+
+[[structure]]
+id = "fence_neighbour_west"
+kind = "box"
+size = [25, 0.24, 2.42]
+position = [-12.5, 0.12, -0.02]
+material = "render"
+
+[[structure]]
+id = "fence_neighbour_east"
+kind = "box"
+size = [25, 0.24, 2.42]
+position = [42.5, 0.12, -0.02]
+material = "render"
+
+[[structure]]
+id = "lawn_rear"
+kind = "box"
+size = [22.81, 2.31, 0.14]
+position = [11.645, 23.605, -0.1]
+material = "lawn"
+
+[[structure]]
+id = "lawn_west"
+kind = "box"
+size = [2.71, 16.5, 0.14]
+position = [1.595, 14.2, -0.1]
+material = "lawn"
+
+[[structure]]
+id = "bed_forecourt"
+kind = "box"
+size = [8.76, 1.4, 0.13]
+position = [4.62, 5.25, -0.1]
+material = "gravel"
+
+[[structure]]
+id = "bed_east_front"
+kind = "box"
+size = [2.75, 5.71, 0.13]
+position = [23.625, 3.095, -0.1]
+material = "gravel"
+
+[[structure]]
+id = "service_yard"
+kind = "box"
+size = [2.9, 18.81, 0.11]
+position = [24.5, 15.355, -0.1]
 material = "concrete"
-array = { count = 2, spacing = 3, direction = [1, 0, 0] }
+
+[[structure]]
+id = "service_yard_north"
+kind = "box"
+size = [3.81, 6.71, 0.11]
+position = [27.855, 21.405, -0.1]
+material = "concrete"
+
+[[structure]]
+id = "walkway"
+kind = "box"
+size = [5.25, 2.06, 0.12]
+position = [11.625, 1.27, -0.1]
+material = "stone_paving"
+
+# Boundary walls 2.40 m (solid on neighbour sides), on the site level.
 
 [[wall_type]]
 id = "boundary"
-name = "Site boundary block wall, rendered both faces"
+name = "Boundary wall, 200 block rendered both faces"
 external = true
 layers = [
   { material = "render", thickness = 0.02, function = "finish" },
@@ -103,259 +310,1852 @@ layers = [
 ]
 
 [[wall]]
-id = "perimeter"
-level = "ground"
+id = "fence_west"
+level = "site"
 type = "boundary"
-path = [[-5.85, -6.3], [-5.85, 18.35], [23.85, 18.35], [23.85, -6.3], [11.1, -6.3]]
-height = 1.95
-base_offset = -0.25
+from = [0.12, 4.5]
+to = [0.12, 24.88]
+height = 2.45
+base_offset = -0.05
 
 [[wall]]
-id = "street"
-level = "ground"
+id = "fence_north"
+level = "site"
 type = "boundary"
-from = [-0.35, -6.3]
-to = [6.9, -6.3]
-height = 1.95
-base_offset = -0.25
+from = [0.12, 24.88]
+to = [29.88, 24.88]
+height = 2.45
+base_offset = -0.05
+
+[[wall]]
+id = "fence_east_n"
+level = "site"
+type = "boundary"
+from = [29.88, 24.88]
+to = [29.88, 18]
+height = 2.45
+base_offset = -0.05
+
+[[wall]]
+id = "fence_east_s"
+level = "site"
+type = "boundary"
+from = [29.88, 5.95]
+to = [29.88, 2.6]
+height = 2.45
+base_offset = -0.05
+
+[[wall]]
+id = "fence_street_1"
+level = "site"
+type = "boundary"
+from = [10.7, 0.12]
+to = [15.5, 0.12]
+height = 2.45
+base_offset = -0.05
+
+[[wall]]
+id = "fence_street_2"
+level = "site"
+type = "boundary"
+from = [21, 0.12]
+to = [25, 0.12]
+height = 2.45
+base_offset = -0.05
+
+[[wall]]
+id = "fence_footing_w"
+level = "site"
+type = "boundary"
+path = [[0.12, 4.5], [0.12, 0.12], [9.5, 0.12]]
+height = 0.45
+base_offset = -0.65
+
+[[wall]]
+id = "fence_footing_e"
+level = "site"
+type = "boundary"
+path = [[25, 0.12], [29.88, 0.12], [29.88, 2.6]]
+height = 0.45
+base_offset = -0.65
+
+[[wall]]
+id = "fence_footing_s"
+level = "site"
+type = "boundary"
+path = [[29.88, 5.95], [29.88, 18]]
+height = 0.45
+base_offset = -0.65
 
 [[structure]]
-id = "gate_posts"
+id = "fence_west_coping"
 kind = "box"
-size = [0.5, 0.58, 2.48]
-position = [6.9, -6.3, -0.25]
+size = [0.34, 20.48, 0.06]
+position = [0.12, 14.69, 2.4]
 material = "limestone"
-array = { count = 2, spacing = 4.2, direction = [1, 0, 0] }
 
 [[structure]]
-id = "gate"
+id = "fence_north_coping"
 kind = "box"
-size = [0.086, 0.1, 1.91]
-position = [7.25, -6.29, 0]
+size = [29.86, 0.34, 0.06]
+position = [15, 24.88, 2.4]
+material = "limestone"
+
+[[structure]]
+id = "fence_east_n_coping"
+kind = "box"
+size = [0.34, 6.98, 0.06]
+position = [29.88, 21.44, 2.4]
+material = "limestone"
+
+[[structure]]
+id = "fence_east_s_coping"
+kind = "box"
+size = [0.34, 3.45, 0.06]
+position = [29.88, 4.275, 2.4]
+material = "limestone"
+
+[[structure]]
+id = "fence_street_1_coping"
+kind = "box"
+size = [4.9, 0.34, 0.06]
+position = [13.1, 0.12, 2.4]
+material = "limestone"
+
+[[structure]]
+id = "fence_street_2_coping"
+kind = "box"
+size = [4.1, 0.34, 0.06]
+position = [23, 0.12, 2.4]
+material = "limestone"
+
+[[structure]]
+id = "street_clad_1"
+kind = "box"
+size = [3.82, 0.04, 1.88]
+position = [13.1, -0.02, 0.32]
+material = "limestone"
+
+[[structure]]
+id = "street_clad_1_base"
+kind = "box"
+size = [3.97, 0.07, 0.37]
+position = [13.025, -0.035, -0.05]
+material = "sandstone"
+
+[[structure]]
+id = "street_clad_2"
+kind = "box"
+size = [3.51, 0.04, 1.88]
+position = [23.245, -0.02, 0.32]
+material = "limestone"
+
+[[structure]]
+id = "street_clad_2_base"
+kind = "box"
+size = [3.66, 0.07, 0.37]
+position = [23.17, -0.035, -0.05]
+material = "sandstone"
+
+[[structure]]
+id = "utility_clad"
+kind = "box"
+size = [5, 0.04, 1.88]
+position = [27.5, -0.02, 0.32]
+material = "limestone"
+
+[[structure]]
+id = "utility_base"
+kind = "box"
+size = [5, 0.07, 0.37]
+position = [27.5, -0.035, -0.05]
+material = "sandstone"
+
+[[structure]]
+id = "utility_coping"
+kind = "box"
+size = [5.05, 2.75, 0.06]
+position = [27.475, 1.275, 2.4]
+material = "limestone"
+
+[[structure]]
+id = "gate_post_0"
+kind = "box"
+size = [0.5, 0.5, 2.75]
+position = [9.25, 0.12, -0.05]
+material = "limestone"
+
+[[structure]]
+id = "gate_post_cap_0"
+kind = "box"
+size = [0.58, 0.58, 0.1]
+position = [9.25, 0.12, 2.7]
+material = "sandstone"
+
+[[structure]]
+id = "gate_post_1"
+kind = "box"
+size = [0.5, 0.5, 2.75]
+position = [10.94, 0.12, -0.05]
+material = "limestone"
+
+[[structure]]
+id = "gate_post_cap_1"
+kind = "box"
+size = [0.58, 0.58, 0.1]
+position = [10.94, 0.12, 2.7]
+material = "sandstone"
+
+[[structure]]
+id = "gate_post_2"
+kind = "box"
+size = [0.5, 0.5, 2.75]
+position = [15.26, 0.12, -0.05]
+material = "limestone"
+
+[[structure]]
+id = "gate_post_cap_2"
+kind = "box"
+size = [0.58, 0.58, 0.1]
+position = [15.26, 0.12, 2.7]
+material = "sandstone"
+
+[[structure]]
+id = "gate_post_3"
+kind = "box"
+size = [0.5, 0.5, 2.75]
+position = [21.24, 0.12, -0.05]
+material = "limestone"
+
+[[structure]]
+id = "gate_post_cap_3"
+kind = "box"
+size = [0.58, 0.58, 0.1]
+position = [21.24, 0.12, 2.7]
+material = "sandstone"
+
+[[structure]]
+id = "vehicle_gate_frame"
+kind = "box"
+size = [5.5, 0.08, 0.1]
+position = [18.25, 0.12, 0.06]
 material = "bronze"
-array = { count = 19, spacing = 0.193, direction = [1, 0, 0] }
 
 [[structure]]
-id = "gate_rails"
+id = "vehicle_gate_head"
 kind = "box"
-size = [3.72, 0.12, 0.09]
-position = [9, -6.29, 0.13]
+size = [5.5, 0.08, 0.08]
+position = [18.25, 0.12, 2.24]
+material = "bronze"
+
+[[structure]]
+id = "vehicle_gate_slats"
+kind = "box"
+size = [0.07, 0.06, 2.08]
+position = [15.595, 0.12, 0.16]
+material = "bronze"
+array = { count = 40, spacing = 0.137, direction = [1, 0, 0] }
+
+[[structure]]
+id = "vehicle_gate_meet"
+kind = "box"
+size = [0.06, 0.1, 2.26]
+position = [18.25, 0.12, 0.06]
+material = "bronze"
+
+[[structure]]
+id = "ped_gate_frame"
+kind = "box"
+size = [1.2, 0.08, 0.08]
+position = [10.1, 0.12, 0.06]
+material = "bronze"
+
+[[structure]]
+id = "ped_gate_head"
+kind = "box"
+size = [1.2, 0.08, 0.08]
+position = [10.1, 0.12, 2.18]
+material = "bronze"
+
+[[structure]]
+id = "ped_gate_slats"
+kind = "box"
+size = [0.06, 0.06, 2.04]
+position = [9.58, 0.12, 0.14]
+material = "bronze"
+array = { count = 9, spacing = 0.137, direction = [1, 0, 0] }
+
+[[structure]]
+id = "house_number"
+kind = "box"
+size = [0.34, 0.02, 0.25]
+position = [10.95, -0.14, 1.7]
+material = "bronze"
+
+# Annex street face: stone cladding, window surrounds and a low inward-draining parapet.
+
+[[structure]]
+id = "annex_clad_base"
+kind = "box"
+size = [9, 0.07, 0.35]
+position = [4.5, -0.035, -0.05]
+material = "sandstone"
+
+[[structure]]
+id = "annex_parapet_s"
+kind = "box"
+size = [9.1, 0.33, 0.7]
+position = [4.5, 0.085, 4.55]
+material = "render"
+
+[[structure]]
+id = "annex_parapet_n"
+kind = "box"
+size = [9.1, 0.33, 0.7]
+position = [4.5, 4.415, 4.55]
+material = "render"
+
+[[structure]]
+id = "annex_parapet_w"
+kind = "box"
+size = [0.3, 4, 0.7]
+position = [0.1, 2.25, 4.55]
+material = "render"
+
+[[structure]]
+id = "annex_parapet_e"
+kind = "box"
+size = [0.3, 4, 0.7]
+position = [8.9, 2.25, 4.55]
+material = "render"
+
+[[structure]]
+id = "annex_coping_s"
+kind = "box"
+size = [9.2, 0.42, 0.06]
+position = [4.5, 0.09, 5.25]
+material = "limestone"
+
+[[structure]]
+id = "annex_coping_n"
+kind = "box"
+size = [9.2, 0.42, 0.06]
+position = [4.5, 4.41, 5.25]
+material = "limestone"
+
+[[structure]]
+id = "annex_coping_w"
+kind = "box"
+size = [0.4, 3.9, 0.06]
+position = [0.1, 2.25, 5.25]
+material = "limestone"
+
+[[structure]]
+id = "annex_coping_e"
+kind = "box"
+size = [0.4, 3.9, 0.06]
+position = [8.9, 2.25, 5.25]
+material = "limestone"
+
+[[structure]]
+id = "annex_cornice_s"
+kind = "box"
+size = [9.16, 0.1, 0.3]
+position = [4.5, -0.05, 4.25]
+material = "limestone"
+
+[[structure]]
+id = "annex_cornice_n"
+kind = "box"
+size = [9.16, 0.1, 0.3]
+position = [4.5, 4.55, 4.25]
+material = "limestone"
+
+[[structure]]
+id = "annex_win_0_l"
+kind = "box"
+size = [0.16, 0.14, 1.32]
+position = [0.67, -0.07, 2.04]
+material = "limestone"
+
+[[structure]]
+id = "annex_win_0_r"
+kind = "box"
+size = [0.16, 0.14, 1.32]
+position = [2.03, -0.07, 2.04]
+material = "limestone"
+
+[[structure]]
+id = "annex_win_0_h"
+kind = "box"
+size = [1.2, 0.14, 0.16]
+position = [1.35, -0.07, 3.2]
+material = "limestone"
+
+[[structure]]
+id = "annex_win_0_screen"
+kind = "box"
+size = [0.04, 0.06, 1]
+position = [0.8, -0.07, 2.2]
+material = "bronze"
+array = { count = 9, spacing = 0.14, direction = [1, 0, 0] }
+
+[[structure]]
+id = "annex_win_1_l"
+kind = "box"
+size = [0.16, 0.14, 1.32]
+position = [2.67, -0.07, 2.04]
+material = "limestone"
+
+[[structure]]
+id = "annex_win_1_r"
+kind = "box"
+size = [0.16, 0.14, 1.32]
+position = [4.03, -0.07, 2.04]
+material = "limestone"
+
+[[structure]]
+id = "annex_win_1_h"
+kind = "box"
+size = [1.2, 0.14, 0.16]
+position = [3.35, -0.07, 3.2]
+material = "limestone"
+
+[[structure]]
+id = "annex_win_1_screen"
+kind = "box"
+size = [0.04, 0.06, 1]
+position = [2.8, -0.07, 2.2]
+material = "bronze"
+array = { count = 9, spacing = 0.14, direction = [1, 0, 0] }
+
+[[structure]]
+id = "annex_win_2_l"
+kind = "box"
+size = [0.16, 0.14, 1.32]
+position = [4.67, -0.07, 2.04]
+material = "limestone"
+
+[[structure]]
+id = "annex_win_2_r"
+kind = "box"
+size = [0.16, 0.14, 1.32]
+position = [6.03, -0.07, 2.04]
+material = "limestone"
+
+[[structure]]
+id = "annex_win_2_h"
+kind = "box"
+size = [1.2, 0.14, 0.16]
+position = [5.35, -0.07, 3.2]
+material = "limestone"
+
+[[structure]]
+id = "annex_win_2_screen"
+kind = "box"
+size = [0.04, 0.06, 1]
+position = [4.8, -0.07, 2.2]
+material = "bronze"
+array = { count = 9, spacing = 0.14, direction = [1, 0, 0] }
+
+[[structure]]
+id = "majlis_canopy"
+kind = "box"
+size = [2.9, 1.15, 0.2]
+position = [3.35, 5.075, 3.15]
+material = "limestone"
+
+[[structure]]
+id = "majlis_canopy_soffit"
+kind = "box"
+size = [2.8, 1.1, 0.05]
+position = [3.35, 5.05, 3.1]
+material = "timber"
+
+# Utility rooms: meter cabinet faces the street (read from the sidewalk).
+
+[[structure]]
+id = "meter_cabinet"
+kind = "box"
+size = [0.8, 0.08, 1]
+position = [26, -0.08, 0.9]
 material = "aluminium"
-array = { count = 2, spacing = 1.54, direction = [0, 0, 1] }
+
+# Carport for three cars: steel frame and timber louvre roof (shades the whole pad).
+
+[[structure]]
+id = "carport_post_0"
+kind = "box"
+size = [0.15, 0.15, 2.738]
+position = [14.425, 0.475, 0.012]
+material = "aluminium"
+
+[[structure]]
+id = "carport_post_1"
+kind = "box"
+size = [0.15, 0.15, 2.738]
+position = [22.075, 0.475, 0.012]
+material = "aluminium"
+
+[[structure]]
+id = "carport_post_2"
+kind = "box"
+size = [0.15, 0.15, 2.738]
+position = [14.425, 5.525, 0.012]
+material = "aluminium"
+
+[[structure]]
+id = "carport_post_3"
+kind = "box"
+size = [0.15, 0.15, 2.738]
+position = [22.075, 5.525, 0.012]
+material = "aluminium"
+
+[[structure]]
+id = "carport_post_4"
+kind = "box"
+size = [0.15, 0.15, 2.738]
+position = [18.255, 0.475, 0.012]
+material = "aluminium"
+
+[[structure]]
+id = "carport_post_5"
+kind = "box"
+size = [0.15, 0.15, 2.738]
+position = [18.255, 5.525, 0.012]
+material = "aluminium"
+
+[[structure]]
+id = "carport_beam_s"
+kind = "box"
+size = [8.1, 0.25, 0.3]
+position = [18.25, 0.475, 2.75]
+material = "aluminium"
+
+[[structure]]
+id = "carport_beam_n"
+kind = "box"
+size = [8.1, 0.25, 0.3]
+position = [18.25, 5.475, 2.75]
+material = "aluminium"
+
+[[structure]]
+id = "carport_beam_w"
+kind = "box"
+size = [0.25, 4.75, 0.3]
+position = [14.325, 2.975, 2.75]
+material = "aluminium"
+
+[[structure]]
+id = "carport_beam_e"
+kind = "box"
+size = [0.25, 4.75, 0.3]
+position = [22.175, 2.975, 2.75]
+material = "aluminium"
+
+[[structure]]
+id = "carport_slats"
+kind = "box"
+size = [0.12, 5.5, 0.1]
+position = [14.51, 3, 3.05]
+material = "timber"
+array = { count = 42, spacing = 0.185, direction = [1, 0, 0] }
+
+[[structure]]
+id = "carport_roof"
+kind = "box"
+size = [8.1, 5.5, 0.04]
+position = [18.25, 3, 3.15]
+material = "bronze"
+
+[[structure]]
+id = "car_0_body"
+kind = "box"
+size = [1.86, 4.7, 0.63]
+position = [15.58, 2.95, 0.32]
+material = "car_pearl"
+
+[[structure]]
+id = "car_0_cabin"
+kind = "box"
+size = [1.64, 2.75, 0.53]
+position = [15.58, 2.925, 0.95]
+material = "tinted_glass"
+
+[[structure]]
+id = "car_0_roof"
+kind = "box"
+size = [1.56, 2.3, 0.07]
+position = [15.58, 2.9, 1.48]
+material = "car_pearl"
+
+[[structure]]
+id = "car_0_wheel_0"
+kind = "box"
+size = [0.18, 0.72, 0.707]
+position = [14.71, 1.15, 0.013]
+material = "tyre"
+
+[[structure]]
+id = "car_0_wheel_1"
+kind = "box"
+size = [0.18, 0.72, 0.707]
+position = [16.45, 1.15, 0.013]
+material = "tyre"
+
+[[structure]]
+id = "car_0_wheel_2"
+kind = "box"
+size = [0.18, 0.72, 0.707]
+position = [14.71, 4.35, 0.013]
+material = "tyre"
+
+[[structure]]
+id = "car_0_wheel_3"
+kind = "box"
+size = [0.18, 0.72, 0.707]
+position = [16.45, 4.35, 0.013]
+material = "tyre"
+
+[[structure]]
+id = "car_1_body"
+kind = "box"
+size = [1.86, 4.7, 0.63]
+position = [18.25, 2.95, 0.32]
+material = "car_black"
+
+[[structure]]
+id = "car_1_cabin"
+kind = "box"
+size = [1.64, 2.75, 0.53]
+position = [18.25, 2.925, 0.95]
+material = "tinted_glass"
+
+[[structure]]
+id = "car_1_roof"
+kind = "box"
+size = [1.56, 2.3, 0.07]
+position = [18.25, 2.9, 1.48]
+material = "car_black"
+
+[[structure]]
+id = "car_1_wheel_0"
+kind = "box"
+size = [0.18, 0.72, 0.707]
+position = [17.38, 1.15, 0.013]
+material = "tyre"
+
+[[structure]]
+id = "car_1_wheel_1"
+kind = "box"
+size = [0.18, 0.72, 0.707]
+position = [19.12, 1.15, 0.013]
+material = "tyre"
+
+[[structure]]
+id = "car_1_wheel_2"
+kind = "box"
+size = [0.18, 0.72, 0.707]
+position = [17.38, 4.35, 0.013]
+material = "tyre"
+
+[[structure]]
+id = "car_1_wheel_3"
+kind = "box"
+size = [0.18, 0.72, 0.707]
+position = [19.12, 4.35, 0.013]
+material = "tyre"
+
+[[structure]]
+id = "bay_lines"
+kind = "box"
+size = [0.06, 5, 0.004]
+position = [16.93, 3, 0.012]
+material = "road_paint"
+array = { count = 2, spacing = 2.68, direction = [1, 0, 0] }
+
+# Entrance: raised landing at FFL, six 150 mm risers, stone portal and canopy.
+
+[[structure]]
+id = "entry_landing"
+kind = "box"
+size = [4, 2, 0.95]
+position = [11.95, 4.95, -0.05]
+material = "stone_paving"
+
+[[structure]]
+id = "entry_step_1"
+kind = "box"
+size = [4, 0.35, 0.8]
+position = [11.95, 3.775, -0.05]
+material = "stone_paving"
+
+[[structure]]
+id = "entry_step_2"
+kind = "box"
+size = [4, 0.35, 0.65]
+position = [11.95, 3.425, -0.05]
+material = "stone_paving"
+
+[[structure]]
+id = "entry_step_3"
+kind = "box"
+size = [4, 0.35, 0.5]
+position = [11.95, 3.075, -0.05]
+material = "stone_paving"
+
+[[structure]]
+id = "entry_step_4"
+kind = "box"
+size = [4, 0.35, 0.35]
+position = [11.95, 2.725, -0.05]
+material = "stone_paving"
+
+[[structure]]
+id = "entry_step_5"
+kind = "box"
+size = [4, 0.35, 0.2]
+position = [11.95, 2.375, -0.05]
+material = "stone_paving"
+
+[[structure]]
+id = "portal_fin_w"
+kind = "box"
+size = [0.35, 2.35, 10.8]
+position = [9.725, 4.775, -0.05]
+material = "limestone"
+
+[[structure]]
+id = "portal_fin_e"
+kind = "box"
+size = [0.35, 2.35, 10.8]
+position = [14.175, 4.775, -0.05]
+material = "limestone"
+
+[[structure]]
+id = "portal_head"
+kind = "box"
+size = [4.8, 2.35, 0.3]
+position = [11.95, 4.775, 10.75]
+material = "limestone"
+
+[[structure]]
+id = "portal_canopy"
+kind = "box"
+size = [4.1, 2.2, 0.3]
+position = [11.95, 4.85, 4.3]
+material = "limestone"
+
+[[structure]]
+id = "portal_soffit"
+kind = "box"
+size = [4.1, 2.15, 0.05]
+position = [11.95, 4.875, 4.25]
+material = "timber"
+
+[[structure]]
+id = "portal_screen"
+kind = "box"
+size = [0.06, 0.1, 3.5]
+position = [10.01, 5.85, 4.95]
+material = "bronze"
+array = { count = 26, spacing = 0.155, direction = [1, 0, 0] }
+
+[[structure]]
+id = "portal_screen_rail_b"
+kind = "box"
+size = [4.1, 0.2, 0.2]
+position = [11.95, 5.85, 4.75]
+material = "bronze"
+
+[[structure]]
+id = "portal_screen_rail_t"
+kind = "box"
+size = [4.1, 0.2, 0.15]
+position = [11.95, 5.85, 8.45]
+material = "bronze"
+
+[[structure]]
+id = "entry_planter_w"
+kind = "box"
+size = [0.5, 0.5, 0.5]
+position = [10.3, 4.3, 0.9]
+material = "sandstone"
+
+[[structure]]
+id = "entry_planter_e"
+kind = "box"
+size = [0.5, 0.5, 0.5]
+position = [13.6, 4.3, 0.9]
+material = "sandstone"
+
+[[structure]]
+id = "walk_pergola_post_0"
+kind = "box"
+size = [0.3, 0.3, 2.88]
+position = [9.3, 0.75, 0.02]
+material = "limestone"
+array = { count = 2, spacing = 2.5, direction = [0, 1, 0] }
+
+[[structure]]
+id = "walk_pergola_post_1"
+kind = "box"
+size = [0.3, 0.3, 2.88]
+position = [13.9, 0.75, 0.02]
+material = "limestone"
+array = { count = 2, spacing = 2.5, direction = [0, 1, 0] }
+
+[[structure]]
+id = "walk_pergola_beam_w"
+kind = "box"
+size = [0.4, 3, 0.25]
+position = [9.3, 2, 2.9]
+material = "timber"
+
+[[structure]]
+id = "walk_pergola_beam_e"
+kind = "box"
+size = [0.4, 3, 0.25]
+position = [13.9, 2, 2.9]
+material = "timber"
+
+[[structure]]
+id = "walk_pergola_slats"
+kind = "box"
+size = [5.2, 0.12, 0.12]
+position = [11.6, 0.56, 3.15]
+material = "timber"
+array = { count = 17, spacing = 0.18, direction = [0, 1, 0] }
+
+# Villa facade: plinth course, string course, cornice and parapet coping.
+
+[[structure]]
+id = "string_course_s"
+kind = "box"
+size = [20.16, 0.13, 0.26]
+position = [13, 5.985, 4.72]
+material = "limestone"
+
+[[structure]]
+id = "string_course_n"
+kind = "box"
+size = [20.16, 0.13, 0.26]
+position = [13, 20.015, 4.72]
+material = "limestone"
+
+[[structure]]
+id = "string_course_w"
+kind = "box"
+size = [0.13, 13.9, 0.26]
+position = [2.985, 13, 4.72]
+material = "limestone"
+
+[[structure]]
+id = "string_course_e"
+kind = "box"
+size = [0.13, 13.9, 0.26]
+position = [23.015, 13, 4.72]
+material = "limestone"
+
+[[structure]]
+id = "cornice_s"
+kind = "box"
+size = [20.28, 0.19, 0.5]
+position = [13, 5.955, 8.45]
+material = "limestone"
+
+[[structure]]
+id = "cornice_n"
+kind = "box"
+size = [20.28, 0.19, 0.5]
+position = [13, 20.045, 8.45]
+material = "limestone"
+
+[[structure]]
+id = "cornice_w"
+kind = "box"
+size = [0.19, 13.9, 0.5]
+position = [2.955, 13, 8.45]
+material = "limestone"
+
+[[structure]]
+id = "cornice_e"
+kind = "box"
+size = [0.19, 13.9, 0.5]
+position = [23.045, 13, 8.45]
+material = "limestone"
+
+[[structure]]
+id = "parapet_coping_s"
+kind = "box"
+size = [20.04, 0.34, 0.07]
+position = [13, 6.15, 10.555]
+material = "limestone"
+
+[[structure]]
+id = "parapet_coping_n"
+kind = "box"
+size = [20.04, 0.34, 0.07]
+position = [13, 19.85, 10.555]
+material = "limestone"
+
+[[structure]]
+id = "parapet_coping_w"
+kind = "box"
+size = [0.34, 13.36, 0.07]
+position = [3.15, 13, 10.555]
+material = "limestone"
+
+[[structure]]
+id = "parapet_coping_e"
+kind = "box"
+size = [0.34, 13.36, 0.07]
+position = [22.85, 13, 10.555]
+material = "limestone"
+
+[[structure]]
+id = "surround_formal_1_l"
+kind = "box"
+size = [0.14, 0.14, 2.48]
+position = [2.93, 6.93, 1.56]
+material = "limestone"
+
+[[structure]]
+id = "surround_formal_1_r"
+kind = "box"
+size = [0.14, 0.14, 2.48]
+position = [2.93, 8.27, 1.56]
+material = "limestone"
+
+[[structure]]
+id = "surround_formal_1_h"
+kind = "box"
+size = [0.14, 1.2, 0.14]
+position = [2.93, 7.6, 3.9]
+material = "limestone"
+
+[[structure]]
+id = "surround_formal_2_l"
+kind = "box"
+size = [0.14, 0.14, 2.48]
+position = [2.93, 9.03, 1.56]
+material = "limestone"
+
+[[structure]]
+id = "surround_formal_2_r"
+kind = "box"
+size = [0.14, 0.14, 2.48]
+position = [2.93, 10.37, 1.56]
+material = "limestone"
+
+[[structure]]
+id = "surround_formal_2_h"
+kind = "box"
+size = [0.14, 1.2, 0.14]
+position = [2.93, 9.7, 3.9]
+material = "limestone"
+
+[[structure]]
+id = "surround_parents_s_l"
+kind = "box"
+size = [0.14, 0.14, 2.48]
+position = [19.18, 5.93, 1.56]
+material = "limestone"
+
+[[structure]]
+id = "surround_parents_s_r"
+kind = "box"
+size = [0.14, 0.14, 2.48]
+position = [20.72, 5.93, 1.56]
+material = "limestone"
+
+[[structure]]
+id = "surround_parents_s_h"
+kind = "box"
+size = [1.4, 0.14, 0.14]
+position = [19.95, 5.93, 3.9]
+material = "limestone"
+
+[[structure]]
+id = "surround_parents_e_l"
+kind = "box"
+size = [0.14, 0.14, 1.88]
+position = [23.07, 8.08, 2.16]
+material = "limestone"
+
+[[structure]]
+id = "surround_parents_e_r"
+kind = "box"
+size = [0.14, 0.14, 1.88]
+position = [23.07, 9.22, 2.16]
+material = "limestone"
+
+[[structure]]
+id = "surround_parents_e_h"
+kind = "box"
+size = [0.14, 1, 0.14]
+position = [23.07, 8.65, 3.9]
+material = "limestone"
+
+[[structure]]
+id = "surround_maid_l"
+kind = "box"
+size = [0.14, 0.14, 1.68]
+position = [23.07, 12.18, 1.96]
+material = "limestone"
+
+[[structure]]
+id = "surround_maid_r"
+kind = "box"
+size = [0.14, 0.14, 1.68]
+position = [23.07, 13.32, 1.96]
+material = "limestone"
+
+[[structure]]
+id = "surround_maid_h"
+kind = "box"
+size = [0.14, 1, 0.14]
+position = [23.07, 12.75, 3.5]
+material = "limestone"
+
+[[structure]]
+id = "surround_kitchen_n_l"
+kind = "box"
+size = [0.14, 0.14, 1.48]
+position = [19.43, 20.07, 1.86]
+material = "limestone"
+
+[[structure]]
+id = "surround_kitchen_n_r"
+kind = "box"
+size = [0.14, 0.14, 1.48]
+position = [21.57, 20.07, 1.86]
+material = "limestone"
+
+[[structure]]
+id = "surround_kitchen_n_h"
+kind = "box"
+size = [2, 0.14, 0.14]
+position = [20.5, 20.07, 3.2]
+material = "limestone"
+
+[[structure]]
+id = "surround_kitchen_e_l"
+kind = "box"
+size = [0.14, 0.14, 1.48]
+position = [23.07, 17.53, 1.86]
+material = "limestone"
+
+[[structure]]
+id = "surround_kitchen_e_r"
+kind = "box"
+size = [0.14, 0.14, 1.48]
+position = [23.07, 18.87, 1.86]
+material = "limestone"
+
+[[structure]]
+id = "surround_kitchen_e_h"
+kind = "box"
+size = [0.14, 1.2, 0.14]
+position = [23.07, 18.2, 3.2]
+material = "limestone"
+
+[[structure]]
+id = "surround_dining_l"
+kind = "box"
+size = [0.14, 0.14, 2.68]
+position = [13.78, 20.07, 1.36]
+material = "limestone"
+
+[[structure]]
+id = "surround_dining_r"
+kind = "box"
+size = [0.14, 0.14, 2.68]
+position = [15.72, 20.07, 1.36]
+material = "limestone"
+
+[[structure]]
+id = "surround_dining_h"
+kind = "box"
+size = [1.8, 0.14, 0.14]
+position = [14.75, 20.07, 3.9]
+material = "limestone"
+
+[[structure]]
+id = "surround_family_l"
+kind = "box"
+size = [0.14, 0.14, 2.68]
+position = [4.88, 20.07, 0.76]
+material = "limestone"
+
+[[structure]]
+id = "surround_family_r"
+kind = "box"
+size = [0.14, 0.14, 2.68]
+position = [8.02, 20.07, 0.76]
+material = "limestone"
+
+[[structure]]
+id = "surround_family_h"
+kind = "box"
+size = [3, 0.14, 0.14]
+position = [6.45, 20.07, 3.3]
+material = "limestone"
+
+[[structure]]
+id = "surround_bed2_s_l"
+kind = "box"
+size = [0.14, 0.14, 2.28]
+position = [4.88, 5.93, 5.66]
+material = "limestone"
+
+[[structure]]
+id = "surround_bed2_s_r"
+kind = "box"
+size = [0.14, 0.14, 2.28]
+position = [6.42, 5.93, 5.66]
+material = "limestone"
+
+[[structure]]
+id = "surround_bed2_s_h"
+kind = "box"
+size = [1.4, 0.14, 0.14]
+position = [5.65, 5.93, 7.8]
+material = "limestone"
+
+[[structure]]
+id = "surround_bed4_s_l"
+kind = "box"
+size = [0.14, 0.14, 2.28]
+position = [19.58, 5.93, 5.66]
+material = "limestone"
+
+[[structure]]
+id = "surround_bed4_s_r"
+kind = "box"
+size = [0.14, 0.14, 2.28]
+position = [21.12, 5.93, 5.66]
+material = "limestone"
+
+[[structure]]
+id = "surround_bed4_s_h"
+kind = "box"
+size = [1.4, 0.14, 0.14]
+position = [20.35, 5.93, 7.8]
+material = "limestone"
+
+[[structure]]
+id = "surround_lounge_l"
+kind = "box"
+size = [0.14, 0.14, 2.28]
+position = [5.18, 20.07, 5.66]
+material = "limestone"
+
+[[structure]]
+id = "surround_lounge_r"
+kind = "box"
+size = [0.14, 0.14, 2.28]
+position = [7.72, 20.07, 5.66]
+material = "limestone"
+
+[[structure]]
+id = "surround_lounge_h"
+kind = "box"
+size = [2.4, 0.14, 0.14]
+position = [6.45, 20.07, 7.8]
+material = "limestone"
+
+[[structure]]
+id = "surround_master_l"
+kind = "box"
+size = [0.14, 0.14, 2.28]
+position = [13.88, 20.07, 5.66]
+material = "limestone"
+
+[[structure]]
+id = "surround_master_r"
+kind = "box"
+size = [0.14, 0.14, 2.28]
+position = [16.42, 20.07, 5.66]
+material = "limestone"
+
+[[structure]]
+id = "surround_master_h"
+kind = "box"
+size = [2.4, 0.14, 0.14]
+position = [15.15, 20.07, 7.8]
+material = "limestone"
+
+[[structure]]
+id = "mashrabiya_bed2_s"
+kind = "box"
+size = [0.05, 0.08, 2]
+position = [4.995, 5.92, 5.8]
+material = "bronze"
+array = { count = 9, spacing = 0.156, direction = [1, 0, 0] }
+
+[[structure]]
+id = "mashrabiya_bed4_s"
+kind = "box"
+size = [0.05, 0.08, 2]
+position = [19.695, 5.92, 5.8]
+material = "bronze"
+array = { count = 9, spacing = 0.156, direction = [1, 0, 0] }
+
+[[structure]]
+id = "mashrabiya_parents_s"
+kind = "box"
+size = [0.05, 0.08, 2.2]
+position = [19.295, 5.92, 1.7]
+material = "bronze"
+array = { count = 9, spacing = 0.156, direction = [1, 0, 0] }
+
+# Rear terrace at FFL with a timber pergola, steps to the lawn.
+
+[[structure]]
+id = "rear_terrace"
+kind = "box"
+size = [13.45, 2.4, 0.95]
+position = [9.675, 21.25, -0.05]
+material = "stone_paving"
+
+[[structure]]
+id = "rear_step_1"
+kind = "box"
+size = [3.6, 0.32, 0.8]
+position = [7.8, 22.61, -0.05]
+material = "stone_paving"
+
+[[structure]]
+id = "rear_step_2"
+kind = "box"
+size = [3.6, 0.32, 0.65]
+position = [7.8, 22.93, -0.05]
+material = "stone_paving"
+
+[[structure]]
+id = "rear_step_3"
+kind = "box"
+size = [3.6, 0.32, 0.5]
+position = [7.8, 23.25, -0.05]
+material = "stone_paving"
+
+[[structure]]
+id = "rear_step_4"
+kind = "box"
+size = [3.6, 0.32, 0.35]
+position = [7.8, 23.57, -0.05]
+material = "stone_paving"
+
+[[structure]]
+id = "rear_step_5"
+kind = "box"
+size = [3.6, 0.32, 0.2]
+position = [7.8, 23.89, -0.05]
+material = "stone_paving"
+
+[[structure]]
+id = "rear_pergola_post_0"
+kind = "box"
+size = [0.25, 0.25, 2.7]
+position = [3.325, 22.075, 0.9]
+material = "limestone"
+
+[[structure]]
+id = "rear_pergola_post_1"
+kind = "box"
+size = [0.25, 0.25, 2.7]
+position = [9.525, 22.075, 0.9]
+material = "limestone"
+
+[[structure]]
+id = "rear_pergola_post_2"
+kind = "box"
+size = [0.25, 0.25, 2.7]
+position = [16.025, 22.075, 0.9]
+material = "limestone"
+
+[[structure]]
+id = "rear_pergola_beam"
+kind = "box"
+size = [13.3, 0.35, 0.25]
+position = [9.65, 22.075, 3.6]
+material = "timber"
+
+[[structure]]
+id = "rear_pergola_slats"
+kind = "box"
+size = [0.12, 2.4, 0.12]
+position = [3.16, 21.2, 3.85]
+material = "timber"
+array = { count = 70, spacing = 0.188, direction = [1, 0, 0] }
+
+[[structure]]
+id = "rear_terrace_rail_w"
+kind = "box"
+size = [0.06, 2.3, 1.05]
+position = [3, 21.25, 0.9]
+material = "glass"
+
+[[structure]]
+id = "rear_terrace_rail_e"
+kind = "box"
+size = [0.06, 2.3, 1.05]
+position = [16.35, 21.25, 0.9]
+material = "glass"
+
+[[structure]]
+id = "rear_terrace_rail_n1"
+kind = "box"
+size = [2.92, 0.06, 1.05]
+position = [4.49, 22.4, 0.9]
+material = "glass"
+
+[[structure]]
+id = "rear_terrace_rail_n2"
+kind = "box"
+size = [6.67, 0.06, 1.05]
+position = [12.985, 22.4, 0.9]
+material = "glass"
+
+[[structure]]
+id = "terrace_sofa_base"
+kind = "box"
+size = [4.6, 0.85, 0.32]
+position = [13.3, 21.725, 0.9]
+material = "timber"
+
+[[structure]]
+id = "terrace_sofa_seat"
+kind = "box"
+size = [4.5, 0.75, 0.14]
+position = [13.3, 21.725, 1.22]
+material = "linen"
+
+[[structure]]
+id = "terrace_sofa_back"
+kind = "box"
+size = [4.5, 0.17, 0.39]
+position = [13.3, 22.035, 1.36]
+material = "linen"
+
+[[structure]]
+id = "terrace_table"
+kind = "box"
+size = [1.8, 0.5, 0.4]
+position = [13.3, 20.8, 0.9]
+material = "limestone"
+
+# Service yard: steps from the laundry, drying lines and the covered gas cylinder cage.
+
+[[structure]]
+id = "service_step_1"
+kind = "box"
+size = [0.32, 1.2, 0.8]
+position = [23.46, 15.45, -0.05]
+material = "concrete"
+
+[[structure]]
+id = "service_step_2"
+kind = "box"
+size = [0.32, 1.2, 0.65]
+position = [23.78, 15.45, -0.05]
+material = "concrete"
+
+[[structure]]
+id = "service_step_3"
+kind = "box"
+size = [0.32, 1.2, 0.5]
+position = [24.1, 15.45, -0.05]
+material = "concrete"
+
+[[structure]]
+id = "service_step_4"
+kind = "box"
+size = [0.32, 1.2, 0.35]
+position = [24.42, 15.45, -0.05]
+material = "concrete"
+
+[[structure]]
+id = "service_step_5"
+kind = "box"
+size = [0.32, 1.2, 0.2]
+position = [24.74, 15.45, -0.05]
+material = "concrete"
+
+[[structure]]
+id = "service_landing"
+kind = "box"
+size = [0.25, 1.2, 0.95]
+position = [23.175, 15.45, -0.05]
+material = "concrete"
+
+[[structure]]
+id = "drying_posts"
+kind = "box"
+size = [0.08, 0.08, 1.89]
+position = [24.04, 19.54, 0.01]
+material = "aluminium"
+array = { count = 2, spacing = 3.5, direction = [0, 1, 0] }
+
+[[structure]]
+id = "drying_bar"
+kind = "box"
+size = [0.08, 3.58, 0.05]
+position = [24.04, 21.29, 1.9]
+material = "aluminium"
+
+[[structure]]
+id = "gas_cage_base"
+kind = "box"
+size = [1.8, 1.2, 0.11]
+position = [26.1, 19.8, 0.01]
+material = "concrete"
+
+[[structure]]
+id = "gas_cage_roof"
+kind = "box"
+size = [1.9, 1.3, 0.06]
+position = [26.1, 19.8, 1.9]
+material = "aluminium"
+
+[[structure]]
+id = "gas_cage_mesh_s"
+kind = "box"
+size = [0.04, 0.04, 1.78]
+position = [25.22, 19.22, 0.12]
+material = "aluminium"
+array = { count = 20, spacing = 0.094, direction = [1, 0, 0] }
+
+[[structure]]
+id = "gas_cage_mesh_n"
+kind = "box"
+size = [0.04, 0.04, 1.78]
+position = [25.22, 20.38, 0.12]
+material = "aluminium"
+array = { count = 20, spacing = 0.094, direction = [1, 0, 0] }
+
+[[structure]]
+id = "gas_cylinders"
+kind = "box"
+size = [0.35, 0.35, 1.18]
+position = [25.675, 19.725, 0.12]
+material = "porcelain_white"
+array = { count = 3, spacing = 0.5, direction = [1, 0, 0] }
+
+[[structure]]
+id = "gas_sign"
+kind = "box"
+size = [0.3, 0.02, 0.2]
+position = [26.1, 19.18, 1.4]
+material = "ochre"
+
+[[structure]]
+id = "tank_cover"
+kind = "box"
+size = [0.7, 0.7, 0.03]
+position = [24.35, 8.95, 0.01]
+material = "aluminium"
+
+[[structure]]
+id = "manhole_cover_1"
+kind = "box"
+size = [0.6, 0.6, 0.025]
+position = [24.6, 12.6, 0.01]
+material = "aluminium"
+
+[[structure]]
+id = "manhole_cover_2"
+kind = "box"
+size = [0.6, 0.6, 0.02]
+position = [1.3, 21.3, 0.04]
+material = "aluminium"
+
+[[structure]]
+id = "sewer_chamber_cover"
+kind = "box"
+size = [0.6, 0.6, 0.02]
+position = [23.6, 1.3, 0.03]
+material = "aluminium"
+
+# Planting: palms, hedges and shrubs (drip irrigated).
+
+[[scatter]]
+id = "palm_forecourt"
+species = "palm"
+area = [[23.3, 3.8], [23.9, 3.8], [23.9, 4.4], [23.3, 4.4]]
+spacing = 0.65
+height = [6, 7.2]
+
+[[scatter]]
+id = "palm_street_1"
+species = "palm"
+area = [[1.2, -1.6], [1.8, -1.6], [1.8, -1], [1.2, -1]]
+spacing = 0.65
+height = [6.4, 7.6]
+
+[[scatter]]
+id = "palm_street_2"
+species = "palm"
+area = [[12.4, -1.6], [13, -1.6], [13, -1], [12.4, -1]]
+spacing = 0.65
+height = [5.6, 6.6]
+
+[[scatter]]
+id = "palm_street_3"
+species = "palm"
+area = [[27.4, -1.6], [28, -1.6], [28, -1], [27.4, -1]]
+spacing = 0.65
+height = [6.2, 7]
 
 [[scatter]]
 id = "palm_west"
 species = "palm"
-area = [[0.65, -3.0500000000000003], [1.35, -3.0500000000000003], [1.35, -2.35], [0.65, -2.35]]
+area = [[1.2, 9], [1.8, 9], [1.8, 9.6], [1.2, 9.6]]
 spacing = 0.65
-height = [5.5, 6.8]
+height = [6, 7]
 
 [[scatter]]
-id = "palm_east"
+id = "palm_west_2"
 species = "palm"
-area = [[16.9, -3.45], [17.6, -3.45], [17.6, -2.75], [16.9, -2.75]]
+area = [[1.2, 15.8], [1.8, 15.8], [1.8, 16.4], [1.2, 16.4]]
 spacing = 0.65
-height = [5.5, 6.8]
+height = [6.6, 7.6]
 
 [[scatter]]
-id = "palm_rear"
+id = "palm_rear_1"
 species = "palm"
-area = [[20.65, 13.65], [21.35, 13.65], [21.35, 14.35], [20.65, 14.35]]
+area = [[3.6, 23.3], [4.2, 23.3], [4.2, 23.9], [3.6, 23.9]]
 spacing = 0.65
-height = [5.5, 6.8]
+height = [6.4, 7.4]
 
 [[scatter]]
-id = "hedge_0"
-species = "shrub"
-area = [[0.5, -5.8], [5.5, -5.8], [5.5, -4.4], [0.5, -4.4]]
-spacing = 0.7
-height = [0.55, 1.1]
+id = "palm_rear_2"
+species = "palm"
+area = [[12.4, 23.4], [13, 23.4], [13, 24], [12.4, 24]]
+spacing = 0.65
+height = [7, 8]
 
 [[scatter]]
-id = "hedge_1"
+id = "palm_rear_3"
+species = "palm"
+area = [[17.4, 23.6], [18, 23.6], [18, 24.2], [17.4, 24.2]]
+spacing = 0.65
+height = [6, 7]
+
+[[scatter]]
+id = "hedge_rear"
 species = "shrub"
-area = [[12.6, -5.8], [17.6, -5.8], [17.6, -4.4], [12.6, -4.4]]
-spacing = 0.7
-height = [0.55, 1.1]
+area = [[0.5, 24], [23, 24], [23, 24.6], [0.5, 24.6]]
+spacing = 0.75
+height = [0.8, 1.3]
 
-# Deep entrance portal, brise-soleil and projecting string courses.
+[[scatter]]
+id = "hedge_west"
+species = "shrub"
+area = [[0.5, 5], [1, 5], [1, 22], [0.5, 22]]
+spacing = 0.8
+height = [0.8, 1.2]
+
+[[scatter]]
+id = "shrubs_forecourt"
+species = "shrub"
+area = [[0.6, 4.75], [8.6, 4.75], [8.6, 5.6], [0.6, 5.6]]
+spacing = 0.9
+height = [0.5, 0.9]
+
+[[scatter]]
+id = "shrubs_east_front"
+species = "shrub"
+area = [[22.5, 0.5], [24.8, 0.5], [24.8, 3.2], [22.5, 3.2]]
+spacing = 0.85
+height = [0.6, 1]
+
+[[scatter]]
+id = "shrubs_terrace"
+species = "shrub"
+area = [[16.6, 22.6], [22.8, 22.6], [22.8, 23.2], [16.6, 23.2]]
+spacing = 0.8
+height = [0.6, 1]
 
 [[structure]]
-id = "canopy"
+id = "street_planter_0"
 kind = "box"
-size = [5.65, 2.1, 0.31]
-position = [9, -1.08, 3.16]
-material = "limestone"
-
-[[structure]]
-id = "canopy_shadow"
-kind = "box"
-size = [5.49, 2, 0.07]
-position = [9, -1.08, 3.09]
-material = "bronze"
-
-[[structure]]
-id = "portico"
-kind = "box"
-size = [0.54, 0.62, 3.11]
-position = [6.55, -1.61, 0]
-material = "limestone"
-array = { count = 2, spacing = 4.9, direction = [1, 0, 0] }
-
-[[structure]]
-id = "portico_bases"
-kind = "box"
-size = [0.72, 0.76, 0.34]
-position = [6.55, -1.61, 0]
+size = [1.4, 1.4, 0.35]
+position = [1.5, -1.3, 0]
 material = "sandstone"
-array = { count = 2, spacing = 4.9, direction = [1, 0, 0] }
 
 [[structure]]
-id = "portal_fins"
+id = "street_planter_1"
 kind = "box"
-size = [0.19, 1.08, 4.81]
-position = [6.65, -0.65, 3.47]
-material = "limestone"
-array = { count = 2, spacing = 4.7, direction = [1, 0, 0] }
+size = [1.4, 1.4, 0.35]
+position = [12.7, -1.3, 0]
+material = "sandstone"
 
 [[structure]]
-id = "portal_cap"
+id = "street_planter_2"
 kind = "box"
-size = [4.88, 1.08, 0.24]
-position = [9, -0.65, 8.1]
-material = "limestone"
+size = [1.4, 1.4, 0.35]
+position = [27.7, -1.3, 0]
+material = "sandstone"
 
 [[structure]]
-id = "screen"
+id = "plinth_ac_a"
 kind = "box"
-size = [0.062, 0.23, 4.64]
-position = [7.06, -0.86, 3.47]
+size = [4.7, 0.85, 0.277]
+position = [18.1, 10.025, 8.7]
+material = "concrete"
+
+[[structure]]
+id = "plinth_ac_b"
+kind = "box"
+size = [4.7, 0.85, 0.305]
+position = [18.1, 11.725, 8.7]
+material = "concrete"
+
+[[structure]]
+id = "plinth_tanks"
+kind = "box"
+size = [4.7, 1.8, 0.379]
+position = [18.1, 15.65, 8.7]
+material = "concrete"
+
+[[structure]]
+id = "plinth_solar"
+kind = "box"
+size = [4.7, 1.55, 0.291]
+position = [18.1, 13.525, 8.7]
+material = "concrete"
+
+[[structure]]
+id = "solar_collector_1"
+kind = "prism"
+outline = [[12.85, 9.041], [14.1, 9.491], [14.1, 9.561], [12.85, 9.111]]
+direction = [1, 0, 0]
+depth = 2.1
+position = [15.85, 0, 0]
+material = "solar_panel"
+
+[[structure]]
+id = "solar_frame_1"
+kind = "box"
+size = [2, 0.1, 0.5]
+position = [16.9, 14.05, 8.991]
+material = "aluminium"
+
+[[structure]]
+id = "solar_cylinder_1"
+kind = "prism"
+outline = [[14.26, 9.611], [14.248, 9.704], [14.212, 9.791], [14.155, 9.866], [14.08, 9.923], [13.993, 9.959], [13.9, 9.971], [13.807, 9.959], [13.72, 9.923], [13.645, 9.866], [13.588, 9.791], [13.552, 9.704], [13.54, 9.611], [13.552, 9.518], [13.588, 9.431], [13.645, 9.357], [13.72, 9.299], [13.807, 9.263], [13.9, 9.251], [13.993, 9.263], [14.08, 9.299], [14.155, 9.357], [14.212, 9.431], [14.248, 9.518]]
+direction = [1, 0, 0]
+depth = 1.9
+position = [15.95, 0, 0]
+material = "porcelain_white"
+
+[[structure]]
+id = "solar_collector_2"
+kind = "prism"
+outline = [[12.85, 9.041], [14.1, 9.491], [14.1, 9.561], [12.85, 9.111]]
+direction = [1, 0, 0]
+depth = 2.1
+position = [18.2, 0, 0]
+material = "solar_panel"
+
+[[structure]]
+id = "solar_frame_2"
+kind = "box"
+size = [2, 0.1, 0.5]
+position = [19.25, 14.05, 8.991]
+material = "aluminium"
+
+[[structure]]
+id = "solar_cylinder_2"
+kind = "prism"
+outline = [[14.26, 9.611], [14.248, 9.704], [14.212, 9.791], [14.155, 9.866], [14.08, 9.923], [13.993, 9.959], [13.9, 9.971], [13.807, 9.959], [13.72, 9.923], [13.645, 9.866], [13.588, 9.791], [13.552, 9.704], [13.54, 9.611], [13.552, 9.518], [13.588, 9.431], [13.645, 9.357], [13.72, 9.299], [13.807, 9.263], [13.9, 9.251], [13.993, 9.263], [14.08, 9.299], [14.155, 9.357], [14.212, 9.431], [14.248, 9.518]]
+direction = [1, 0, 0]
+depth = 1.9
+position = [18.3, 0, 0]
+material = "porcelain_white"
+
+# Roof: screened plant zone, roof terrace pergola, renewables reserve and outlets.
+
+[[structure]]
+id = "plant_screen_s"
+kind = "box"
+size = [0.05, 0.12, 2.65]
+position = [15.625, 9.2, 8.7]
 material = "bronze"
-array = { count = 10, spacing = 0.162, direction = [1, 0, 0] }
+array = { count = 31, spacing = 0.165, direction = [1, 0, 0] }
 
 [[structure]]
-id = "screen_right"
+id = "plant_screen_n"
 kind = "box"
-size = [0.062, 0.23, 4.64]
-position = [9.48, -0.86, 3.47]
+size = [0.05, 0.12, 2.65]
+position = [15.625, 17.6, 8.7]
 material = "bronze"
-array = { count = 10, spacing = 0.162, direction = [1, 0, 0] }
+array = { count = 31, spacing = 0.165, direction = [1, 0, 0] }
 
 [[structure]]
-id = "cornice_left"
+id = "plant_screen_e"
 kind = "box"
-size = [6.65, 0.72, 0.23]
-position = [3.1, -0.31, 7.78]
-material = "limestone"
+size = [0.12, 0.05, 2.65]
+position = [20.6, 9.325, 8.7]
+material = "bronze"
+array = { count = 51, spacing = 0.163, direction = [0, 1, 0] }
 
 [[structure]]
-id = "band_left"
+id = "plant_screen_w1"
 kind = "box"
-size = [6.6, 0.36, 0.17]
-position = [3.1, -0.21, 3.44]
-material = "limestone"
+size = [0.12, 0.05, 2.65]
+position = [15.6, 9.325, 8.7]
+material = "bronze"
+array = { count = 20, spacing = 0.171, direction = [0, 1, 0] }
 
 [[structure]]
-id = "fins_left"
+id = "plant_screen_w2"
 kind = "box"
-size = [0.14, 0.42, 7.77]
-position = [0.3799999999999999, -0.25, 0.02]
-material = "limestone"
-array = { count = 2, spacing = 5.48, direction = [1, 0, 0] }
+size = [0.12, 0.05, 2.65]
+position = [15.6, 13.725, 8.7]
+material = "bronze"
+array = { count = 23, spacing = 0.17, direction = [0, 1, 0] }
 
 [[structure]]
-id = "cornice_right"
+id = "plant_screen_rail_0"
 kind = "box"
-size = [6.65, 0.72, 0.23]
-position = [14.9, -0.31, 7.78]
-material = "limestone"
-
-[[structure]]
-id = "band_right"
-kind = "box"
-size = [6.6, 0.36, 0.17]
-position = [14.9, -0.21, 3.44]
-material = "limestone"
-
-[[structure]]
-id = "fins_right"
-kind = "box"
-size = [0.14, 0.42, 7.77]
-position = [12.18, -0.25, 0.02]
-material = "limestone"
-array = { count = 2, spacing = 5.48, direction = [1, 0, 0] }
-
-[[structure]]
-id = "shade_west0"
-kind = "box"
-size = [4.1, 0.87, 0.11]
-position = [3.2, -0.45, 2.77]
+size = [5.16, 0.16, 0.08]
+position = [18.1, 9.2, 11.35]
 material = "bronze"
 
 [[structure]]
-id = "trim_west0"
+id = "plant_screen_rail_1"
 kind = "box"
-size = [0.1, 0.24, 2.4]
-position = [1.1500000000000004, -0.255, 0.37]
-material = "limestone"
-array = { count = 2, spacing = 4.1, direction = [1, 0, 0] }
-
-[[structure]]
-id = "shade_west1"
-kind = "box"
-size = [4.1, 0.87, 0.11]
-position = [3.2, -0.45, 6.37]
+size = [5.16, 0.16, 0.08]
+position = [18.1, 17.6, 11.35]
 material = "bronze"
 
 [[structure]]
-id = "trim_west1"
+id = "plant_screen_rail_2"
 kind = "box"
-size = [0.1, 0.24, 2.4]
-position = [1.1500000000000004, -0.255, 3.97]
-material = "limestone"
-array = { count = 2, spacing = 4.1, direction = [1, 0, 0] }
-
-[[structure]]
-id = "shade_east0"
-kind = "box"
-size = [2.95, 0.87, 0.11]
-position = [13.75, -0.45, 2.77]
+size = [0.16, 8.24, 0.08]
+position = [15.6, 13.4, 11.35]
 material = "bronze"
 
 [[structure]]
-id = "trim_east0"
+id = "plant_screen_rail_3"
 kind = "box"
-size = [0.1, 0.24, 2.4]
-position = [12.275, -0.255, 0.37]
-material = "limestone"
-array = { count = 2, spacing = 2.95, direction = [1, 0, 0] }
-
-[[structure]]
-id = "shade_east1"
-kind = "box"
-size = [2.95, 0.87, 0.11]
-position = [13.75, -0.45, 6.37]
+size = [0.16, 8.24, 0.08]
+position = [20.6, 13.4, 11.35]
 material = "bronze"
 
 [[structure]]
-id = "trim_east1"
+id = "roof_pergola_post_0"
 kind = "box"
-size = [0.1, 0.24, 2.4]
-position = [12.275, -0.255, 3.97]
+size = [0.2, 0.2, 2.8]
+position = [3.85, 7.3, 8.7]
 material = "limestone"
-array = { count = 2, spacing = 2.95, direction = [1, 0, 0] }
-
-# Surrounding hardscape and asphalt beyond the site boundary.
-[[structure]]
-id = "street_paving"
-kind = "box"
-position = [9, -9.9, -0.4]
-size = [75, 6.8, 0.32]
-material = "slate"
 
 [[structure]]
-id = "surroundings"
+id = "roof_pergola_post_1"
 kind = "box"
-position = [9, 6, -0.68]
-size = [140, 140, 0.3]
-material = "terrain_sand"
+size = [0.2, 0.2, 2.8]
+position = [9.2, 7.3, 8.7]
+material = "limestone"
+
+[[structure]]
+id = "roof_pergola_post_2"
+kind = "box"
+size = [0.2, 0.2, 2.8]
+position = [3.85, 11.4, 8.7]
+material = "limestone"
+
+[[structure]]
+id = "roof_pergola_post_3"
+kind = "box"
+size = [0.2, 0.2, 2.8]
+position = [9.2, 11.4, 8.7]
+material = "limestone"
+
+[[structure]]
+id = "roof_pergola_beam_s"
+kind = "box"
+size = [5.85, 0.3, 0.25]
+position = [6.525, 7.3, 11.5]
+material = "timber"
+
+[[structure]]
+id = "roof_pergola_beam_n"
+kind = "box"
+size = [5.85, 0.3, 0.25]
+position = [6.525, 11.4, 11.5]
+material = "timber"
+
+[[structure]]
+id = "roof_pergola_slats"
+kind = "box"
+size = [0.1, 4.7, 0.12]
+position = [3.7, 9.35, 11.75]
+material = "timber"
+array = { count = 30, spacing = 0.198, direction = [1, 0, 0] }
+
+[[structure]]
+id = "roof_terrace_bench"
+kind = "box"
+size = [4.8, 0.5, 0.558]
+position = [6.4, 10.85, 8.7]
+material = "limestone"
+
+[[structure]]
+id = "roof_terrace_table"
+kind = "box"
+size = [1.6, 0.8, 0.513]
+position = [6.4, 9.2, 8.7]
+material = "limestone"
+
+[[structure]]
+id = "renewables_kerb_0"
+kind = "box"
+size = [5.8, 0.1, 0.219]
+position = [6.5, 12.35, 8.7]
+material = "road_paint"
+
+[[structure]]
+id = "renewables_kerb_1"
+kind = "box"
+size = [5.8, 0.1, 0.337]
+position = [6.5, 19.4, 8.7]
+material = "road_paint"
+
+[[structure]]
+id = "renewables_kerb_2"
+kind = "box"
+size = [0.1, 6.95, 0.335]
+position = [3.65, 15.875, 8.7]
+material = "road_paint"
+
+[[structure]]
+id = "renewables_kerb_3"
+kind = "box"
+size = [0.1, 6.95, 0.335]
+position = [9.35, 15.875, 8.7]
+material = "road_paint"
+
+[[structure]]
+id = "roof_outlet_0"
+kind = "box"
+size = [0.3, 0.3, 0.074]
+position = [5.15, 6.41, 8.7]
+material = "aluminium"
+
+[[structure]]
+id = "roof_outlet_1"
+kind = "box"
+size = [0.3, 0.3, 0.074]
+position = [12.15, 6.41, 8.7]
+material = "aluminium"
+
+[[structure]]
+id = "roof_outlet_2"
+kind = "box"
+size = [0.3, 0.3, 0.074]
+position = [19.15, 6.41, 8.7]
+material = "aluminium"

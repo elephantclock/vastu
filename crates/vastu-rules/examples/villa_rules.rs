@@ -1,4 +1,4 @@
-//! Run the generic rule pack against the G+1 villa.
+//! Run the generic and Abu Dhabi villa rule packs against the reference villa.
 //! `cargo run -p vastu-rules --example villa_rules`
 
 use std::{fs, path::Path};
@@ -13,13 +13,18 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let dir = std::env::temp_dir().join(format!("vastu-rules-villa-{}", std::process::id()));
     let out = build(plan(&model, &dir), BuildOptions::default());
     let building = out.building.ok_or("villa produced no building")?;
-    let pack = vastu_rules::load_pack(&root.join("rules/generic.toml")).map_err(|e| {
-        e.iter()
-            .map(|x| x.to_string())
-            .collect::<Vec<_>>()
-            .join("\n")
-    })?;
-    let results = vastu_rules::check_building(&building, &[pack]).map_err(|e| {
+    let mut packs = Vec::new();
+    for name in ["generic", "uae-ad-villa"] {
+        packs.push(
+            vastu_rules::load_pack(&root.join(format!("rules/{name}.toml"))).map_err(|e| {
+                e.iter()
+                    .map(|x| x.to_string())
+                    .collect::<Vec<_>>()
+                    .join("\n")
+            })?,
+        );
+    }
+    let results = vastu_rules::check_building(&building, &packs).map_err(|e| {
         e.iter()
             .map(|x| x.to_string())
             .collect::<Vec<_>>()
