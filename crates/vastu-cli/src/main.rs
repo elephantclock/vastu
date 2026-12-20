@@ -468,7 +468,7 @@ fn run_command(command: Command) -> Report {
             quality,
         } => viewer::share(&world, &out, max_mb, quality),
         Command::Validate { world } => match read_model(&world) {
-            Ok(s) => Report::new("validate", json!({"world":s.world.name}), vec![]),
+            Ok(s) => Report::new("validate", json!({"world":s.world.name}), s.warnings()),
             Err(ds) => Report::new("validate", json!({}), ds),
         },
         Command::Build {
@@ -644,6 +644,10 @@ fn export_ifc(world: &str, out: &Path) -> Report {
     };
     let destination = root.join(out);
     let options = vastu_ifc::IfcOptions {
+        timestamp: building.project.date.as_ref().map_or_else(
+            || vastu_ifc::IfcOptions::default().timestamp,
+            |date| format!("{date}T00:00:00"),
+        ),
         file_name: destination
             .file_name()
             .map(|n| n.to_string_lossy().into_owned())

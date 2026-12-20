@@ -21,6 +21,8 @@ fn info(paper: Paper, scale: u32) -> SheetInfo {
         orientation: Orientation::Landscape,
         date: "2026-12-19".into(),
         revision: "P01".into(),
+        status: String::new(),
+        revisions: vec![],
         unverified_rules: vec!["Clearances need verification".into()],
         notes: vec![],
     }

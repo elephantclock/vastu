@@ -328,6 +328,12 @@ codes! {
     NO_BUILD_FILE: "E-ENV-003", "No build file found", "No --file was given and the current directory has neither build.toml nor the old name world.toml.", "vastu build in an empty directory", "Run from the directory that holds build.toml, pass --file <PATH>, or create one with vastu new.";
     FILE_OLD_NAME: "W-FILE-001", "Old file name", "The world file is named world.toml, the old name. Vastu still reads it.", "world.toml next to no build.toml", "Rename world.toml to build.toml.";
     FILE_BOTH: "W-FILE-002", "Two world files", "Both build.toml and world.toml exist. Vastu uses build.toml and ignores world.toml.", "build.toml and world.toml in one directory", "Delete or rename world.toml so only build.toml remains.";
+    PROJECT_STATUS: "E-PROJECT-001", "Invalid project status", "The status must be preliminary, for-review or for-permit.", "status = 'draft'", "Use preliminary, for-review or for-permit.";
+    PROJECT_CONSTRUCTION: "E-PROJECT-002", "Construction issue not supported", "Issue for construction needs a licensed engineer's review and stamp, which is outside Vastu.", "status = 'for-construction'", "Use for-permit at most. Have a licensed engineer issue the construction set.";
+    PROJECT_DATE: "E-PROJECT-003", "Invalid date", "Project and revision dates are written YYYY-MM-DD and must be real calendar days.", "date = '20/12/2026'", "Write the date as YYYY-MM-DD, for example 2026-12-20.";
+    PROJECT_REVISION_DUP: "E-PROJECT-004", "Duplicate or empty revision id", "Every [[revision]] needs a unique, non-empty id.", "Two revisions with id = 'A'", "Give each revision its own id such as A, B, C.";
+    PROJECT_REVISION_UNKNOWN: "E-PROJECT-005", "Unknown project revision", "[project].revision must match the id of a [[revision]] when revisions are listed.", "revision = 'C' with only A and B listed", "Add a [[revision]] with that id or correct [project].revision.";
+    PROJECT_NAME: "W-PROJECT-001", "Project and world names differ", "[project].name and [world].name are both set and differ. Drawings and exports use [project].name.", "project name 'Dar Al Yasmin', world name 'villa'", "Remove [world].name or make the two names equal.";
 }
 
 /// Lowercase BLAKE3-256 content digest using the upstream Rust reference implementation.

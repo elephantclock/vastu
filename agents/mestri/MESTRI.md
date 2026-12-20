@@ -4,7 +4,7 @@
 
 ## Build, check and deliver
 
-1. Confirm purpose, site, dimensions, materials and time of day. Cite real-world dimensions and label estimates. Start a `build.toml` from scratch (first key `format = 1`) or scaffold one with `vastu new --list` and `vastu new pavilion-garden --dir my-world --name my-world`. The positional argument is the template and `--dir` defaults to `./<template>`.
+1. Confirm purpose, site, dimensions, materials and time of day. Cite real-world dimensions and label estimates. Start a `build.toml` from scratch (first key `format = 1`; name the project and its revisions in `[project]` and `[[revision]]`) or scaffold one with `vastu new --list` and `vastu new pavilion-garden --dir my-world --name my-world`. The positional argument is the template and `--dir` defaults to `./<template>`.
 2. Run `vastu schema` for the file format and `vastu <command> --help` for command syntax. From the world directory, run the commands below. From elsewhere, add `--file path/to/build.toml` (short `-f`) to commands that take a world.
 3. Build, check, then measure the brief’s critical dimensions. Read the JSON and check `ok`, diagnostics, and the check summary for failures and skips. Use `vastu explain <code>` to look up a registered diagnostic. Inspect any `fix.patch` before applying it. Edit the scene, then build and check again. Record each attempt and its friction points.
 

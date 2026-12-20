@@ -360,10 +360,183 @@ fn format_is_optional_and_only_one_is_readable() {
     assert_eq!(d[0].code, "E-SCHEMA-017");
 }
 
+const PROJECT: &str = "format = 1
+[project]
+name = 'Dar'
+revision = 'B'
+status = 'for-review'
+date = '2026-12-20'
+[[revision]]
+id = 'A'
+date = '2026-12-19'
+note = 'First issue'
+[[revision]]
+id = 'B'
+date = '2026-12-20'
+note = 'Structure added'
+";
+
 #[test]
-fn published_schema_documents_format() {
+fn project_and_revisions_are_read() {
+    let scene = validate("build.toml", PROJECT).unwrap();
+    assert_eq!(scene.world.name, "Dar");
+    let p = scene.project_info();
+    assert_eq!(p.revision_id(), "B");
+    assert_eq!(p.status, vastu_bim::ProjectStatus::ForReview);
+    assert_eq!(p.date.as_deref(), Some("2026-12-20"));
+    let notes: Vec<_> = p.revisions.iter().map(|r| r.note.as_str()).collect();
+    assert_eq!(notes, ["First issue", "Structure added"]);
+    assert!(scene.warnings().is_empty());
+}
+
+#[test]
+fn project_defaults_are_deterministic() {
+    let p = validate("build.toml", "world.name='w'")
+        .unwrap()
+        .project_info();
+    assert_eq!(p, vastu_bim::Project::default());
+    assert_eq!(p.revision_id(), "A");
+    assert_eq!(p.status, vastu_bim::ProjectStatus::Preliminary);
+    assert_eq!(p.date, None);
+    // The date follows the current revision when only revisions are listed.
+    let text = "world.name='w'\n[[revision]]\nid='A'\ndate='2026-01-02'\n[[revision]]\nid='B'\ndate='2026-03-04'\n";
+    let p = validate("build.toml", text).unwrap().project_info();
+    assert_eq!(
+        (p.revision_id(), p.date.as_deref()),
+        ("B", Some("2026-03-04"))
+    );
+    let text = format!("{text}[project]\nrevision='A'\n");
+    let p = validate("build.toml", &text).unwrap().project_info();
+    assert_eq!(
+        (p.revision_id(), p.date.as_deref()),
+        ("A", Some("2026-01-02"))
+    );
+}
+
+#[test]
+fn project_name_replaces_world_name_and_conflicts_warn() {
+    let only_world = validate("build.toml", "world.name='w'").unwrap();
+    assert_eq!(only_world.world.name, "w");
+    let only_project = validate("build.toml", "[project]\nname='Villa'\n[world]\nseed=1").unwrap();
+    assert_eq!(only_project.world.name, "Villa");
+    assert!(only_project.warnings().is_empty());
+    let same = validate("build.toml", "[project]\nname='V'\n[world]\nname='V'").unwrap();
+    assert!(same.warnings().is_empty());
+    let both = validate("build.toml", "[project]\nname='Villa'\n[world]\nname='old'").unwrap();
+    assert_eq!(both.world.name, "Villa");
+    let w = both.warnings();
+    assert_eq!(w.len(), 1);
+    assert_eq!(w[0].code, "W-PROJECT-001");
+    assert_eq!(w[0].source.as_ref().unwrap().line, 4);
+    assert!(w[0].fix.is_some());
+    // Neither name is an error.
+    let d = errors("[world]\nseed=1");
+    assert_eq!(d[0].code, "E-SCHEMA-009");
+}
+
+#[test]
+fn project_validation_errors_have_codes_locations_and_hints() {
+    let swap = |from: &str, to: &str| PROJECT.replacen(from, to, 1);
+    let cases = [
+        (swap("'for-review'", "'draft'"), "E-PROJECT-001", 5),
+        (
+            swap("'for-review'", "'for-construction'"),
+            "E-PROJECT-002",
+            5,
+        ),
+        (swap("'for-review'", "'construction'"), "E-PROJECT-002", 5),
+        (swap("'for-review'", "'ifc'"), "E-PROJECT-002", 5),
+        (
+            swap("'for-review'", "'issued-for-construction'"),
+            "E-PROJECT-002",
+            5,
+        ),
+        (
+            swap("date = '2026-12-20'\n[[", "date = '20/12/2026'\n[["),
+            "E-PROJECT-003",
+            6,
+        ),
+        (swap("'2026-12-19'", "'2026-02-30'"), "E-PROJECT-003", 9),
+        (swap("'2026-12-19'", "'2026-1-9'"), "E-PROJECT-003", 9),
+        (swap("id = 'B'", "id = 'A'"), "E-PROJECT-004", 12),
+        (swap("id = 'A'", "id = ''"), "E-PROJECT-004", 8),
+        (swap("revision = 'B'", "revision = 'C'"), "E-PROJECT-005", 4),
+    ];
+    for (text, code, line) in cases {
+        let d = errors(&text);
+        let hit: Vec<_> = d.iter().filter(|d| d.code == code).collect();
+        assert_eq!(hit.len(), 1, "{code}: {d:?}");
+        assert_eq!(hit[0].source.as_ref().unwrap().line, line, "{code}");
+        assert!(hit[0].fix.is_some(), "{code}");
+    }
+    let d = errors(&swap("'for-review'", "'for-construction'"));
+    assert!(
+        d[0].message.contains("licensed engineer"),
+        "{}",
+        d[0].message
+    );
+    // A project revision need not be listed when no revisions exist.
+    assert!(validate("build.toml", "world.name='w'\n[project]\nrevision='Z'").is_ok());
+    // The revision id may be any text, including upper case, without tripping the id rule.
+    assert!(
+        validate(
+            "build.toml",
+            "world.name='w'\n[[revision]]\nid='P01'\ndate='2026-01-01'"
+        )
+        .is_ok()
+    );
+}
+
+#[test]
+fn building_carries_the_project() {
+    let text = format!("{PROJECT}[[level]]\nid='l0'\nelevation=0\nheight=3\n");
+    let b = validate("build.toml", &text)
+        .unwrap()
+        .building()
+        .unwrap()
+        .unwrap();
+    assert_eq!(b.name, "Dar");
+    assert_eq!(b.project.revision_id(), "B");
+    assert_eq!(b.project.revisions.len(), 2);
+    let lines = b.header_lines(None);
+    assert_eq!(
+        lines[..4],
+        [
+            "Project: Dar",
+            "Revision: B",
+            "Status: For review",
+            "Date: 2026-12-20"
+        ]
+    );
+}
+
+#[test]
+fn published_schema_documents_format_project_and_revision() {
     let schema = schema();
     let props = &schema.as_value()["properties"];
     assert_eq!(props["format"]["minimum"], 1);
-    assert!(props.get("format").is_some());
+    let defs = &schema.as_value()["$defs"];
+    let keys = |name: &str| {
+        let mut k: Vec<_> = defs[name]["properties"]
+            .as_object()
+            .unwrap()
+            .keys()
+            .cloned()
+            .collect();
+        k.sort();
+        k
+    };
+    assert_eq!(keys("Project"), ["date", "name", "revision", "status"]);
+    assert_eq!(keys("Revision"), ["date", "id", "note"]);
+    assert_eq!(props["revision"]["type"], "array");
+    // `[world].name` is no longer required: `[project].name` may carry the name.
+    assert!(
+        !defs["World"]["required"]
+            .as_array()
+            .is_some_and(|r| r.contains(&"name".into()))
+    );
+    // Serde accepts exactly what the schema lists.
+    for field in ["format", "project", "revision"] {
+        assert!(props.get(field).is_some(), "{field}");
+    }
 }

@@ -394,6 +394,38 @@
 - Fix: Check the destination and available disk space.
 - Example: `preview.png cannot be written`
 
+## E-PROJECT
+
+### E-PROJECT-001 — Invalid project status
+
+- Cause: The status must be preliminary, for-review or for-permit.
+- Fix: Use preliminary, for-review or for-permit.
+- Example: `status = 'draft'`
+
+### E-PROJECT-002 — Construction issue not supported
+
+- Cause: Issue for construction needs a licensed engineer's review and stamp, which is outside Vastu.
+- Fix: Use for-permit at most. Have a licensed engineer issue the construction set.
+- Example: `status = 'for-construction'`
+
+### E-PROJECT-003 — Invalid date
+
+- Cause: Project and revision dates are written YYYY-MM-DD and must be real calendar days.
+- Fix: Write the date as YYYY-MM-DD, for example 2026-12-20.
+- Example: `date = '20/12/2026'`
+
+### E-PROJECT-004 — Duplicate or empty revision id
+
+- Cause: Every [[revision]] needs a unique, non-empty id.
+- Fix: Give each revision its own id such as A, B, C.
+- Example: `Two revisions with id = 'A'`
+
+### E-PROJECT-005 — Unknown project revision
+
+- Cause: [project].revision must match the id of a [[revision]] when revisions are listed.
+- Fix: Add a [[revision]] with that id or correct [project].revision.
+- Example: `revision = 'C' with only A and B listed`
+
 ## E-RENDER
 
 ### E-RENDER-001 — Invalid render input
@@ -783,6 +815,14 @@
 - Cause: A material texture is missing and the factor fallback is used.
 - Fix: Install the map under the library root to enable it.
 - Example: `white_marble/basecolor.png missing`
+
+## W-PROJECT
+
+### W-PROJECT-001 — Project and world names differ
+
+- Cause: [project].name and [world].name are both set and differ. Drawings and exports use [project].name.
+- Fix: Remove [world].name or make the two names equal.
+- Example: `project name 'Dar Al Yasmin', world name 'villa'`
 
 ## W-RENDER
 

@@ -100,6 +100,10 @@ impl<'a> Field<'a> {
 
     fn problem(&self, ids: &BTreeMap<&str, &str>) -> Option<Code> {
         let k = self.key;
+        // Project and revision values are checked in project.rs; revision ids are free text.
+        if matches!(self.section, "project" | "revision") {
+            return None;
+        }
         if self.is_building() {
             return match (k, self.value.get_ref()) {
                 ("id", String(id))
@@ -292,6 +296,11 @@ pub fn validate(file: &str, text: &str) -> Result<SceneModel, ValidationError> {
             }
         }
     }
+    let world_name_written = doc
+        .get_ref()
+        .get("world")
+        .and_then(|w| w.get_ref().get("name"))
+        .is_some();
     let mut scene = SceneModel::deserialize(toml::Deserializer::from(doc))
         .map_err(|e| decode_error(&source, &all, e))?;
     let mut errors = vec![];
@@ -300,6 +309,7 @@ pub fn validate(file: &str, text: &str) -> Result<SceneModel, ValidationError> {
     for f in &all {
         if let ("id", Some(id)) = (f.key, f.value.get_ref().as_str())
             && !f.template
+            && f.section != "revision"
         {
             let at = f.value.span().start;
             let duplicate = if f.is_building() {
@@ -345,6 +355,45 @@ pub fn validate(file: &str, text: &str) -> Result<SceneModel, ValidationError> {
             format!("checks.assert:{index}"),
             source.location(field.value.span().start),
         );
+    }
+    let locate = |(section, key, index): (&str, &str, usize)| {
+        all.iter()
+            .filter(|f| f.section == section && f.key == key && f.parent == section)
+            .nth(index)
+            .or_else(|| all.iter().find(|f| f.key == section && f.parent.is_empty()))
+            .map_or(0, |f| f.value.span().start)
+    };
+    for finding in project::check(&scene) {
+        errors.push(source.diagnostic(finding.code, locate(finding.at), None, finding.message));
+    }
+    match scene.project.as_ref().and_then(|p| p.name.clone()) {
+        Some(name) => {
+            if world_name_written && scene.world.name != name {
+                let at = all
+                    .iter()
+                    .find(|f| f.parent == "world" && f.key == "name")
+                    .map_or(0, |f| f.value.span().start);
+                scene.name_conflict = Some((
+                    std::mem::replace(&mut scene.world.name, name),
+                    source.location(at),
+                ));
+            } else {
+                scene.world.name = name;
+            }
+        }
+        None if !world_name_written => {
+            let at = all
+                .iter()
+                .find(|f| f.key == "world" && f.parent.is_empty())
+                .map_or(0, |f| f.value.span().start);
+            errors.push(source.diagnostic(
+                code::REQUIRED,
+                at,
+                None,
+                "missing field `name`: set [project].name (or [world].name)".into(),
+            ));
+        }
+        None => {}
     }
     for prefab in &scene.prefab {
         if let Err(e) = prefab.check() {

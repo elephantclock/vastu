@@ -47,14 +47,35 @@ Commands: `vastu build` and `vastu check` as today, plus `vastu drawings [--form
 
 All lengths are in metres. Plan points are `[x, y]`. Ids are snake_case.
 
-### 2.0 File header: format
+### 2.0 File header: format, project and revisions
 
-Every file starts with the format number. It is optional (missing means 1); a number above 1 is an error telling you to update Vastu, and a number below 1 is also an error.
+Every file starts with the format number. It is optional (missing means 1); a number above 1 is an error telling you to update Vastu, and a number below 1 is also an error. The `[project]` block and the `[[revision]]` list are optional and feed the drawing title blocks, the BOQ and worker headers and the IFC header. Nothing reads the clock: the dates are the ones you write.
 
 ```toml
 format = 1
+
+[project]
+name     = "Dar Al Yasmin"
+revision = "B"
+status   = "for-review"      # preliminary | for-review | for-permit
+date     = "2026-12-20"      # YYYY-MM-DD
+
+[[revision]]
+id   = "A"
+date = "2026-12-19"
+note = "First issue"
+
+[[revision]]
+id   = "B"
+date = "2026-12-20"
+note = "Structure added"
 ```
 
+- `[project].name` is the project name. `[world].name` is the fallback when there is no `[project]`; if both are given and differ, `[project].name` wins and `W-PROJECT-001` warns. `[world]` keeps `look` and `seed`.
+- Without `[project]`, sheets print revision `A`, status `preliminary` and the fixed default date. Without `date`, the date of the current revision is used, and `--date` on `drawings` and `worker` overrides either.
+- Revision ids must be unique, `[project].revision` must be one of them when the list exists, and dates must be real `YYYY-MM-DD` days.
+- Status `for-construction` (also `construction`, `ifc`, `issued-for-construction`) is rejected: construction issue needs a licensed engineer's stamp, which is outside Vastu.
+- Every sheet's title block prints the revision, status and date and a small revision table (the latest four rows). The BOQ and worker files carry `PROJECT` header rows and the IFC header and `IfcProject` description carry the revision.
 - The file is named `build.toml`; commands take `--file <PATH>` (short `-f`) to name another. The old name `world.toml` still works when no `build.toml` exists and prints `W-FILE-001`; `--world` stays as a hidden alias.
 
 ```toml

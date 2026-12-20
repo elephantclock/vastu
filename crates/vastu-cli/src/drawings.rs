@@ -13,7 +13,6 @@ use vastu_draw::{DrawError, Sheet};
 
 /// Printed when the world supplies no date. Fixed so output never depends on the clock.
 const DEFAULT_DATE: &str = "2026-01-01";
-const REVISION: &str = "A";
 
 #[derive(clap::Args)]
 pub(super) struct Options {
@@ -199,8 +198,9 @@ pub(super) fn run(o: Options) -> Report {
             format!("unsupported format '{bad}', choose pdf, svg or dxf"),
         );
     }
-    let date = o.date.as_deref().unwrap_or(DEFAULT_DATE);
-    if !valid_date(date) {
+    if let Some(date) = o.date.as_deref()
+        && !valid_date(date)
+    {
         return usage("drawings", format!("invalid date '{date}', use YYYY-MM-DD"));
     }
     let model = match read_model(&o.world) {
@@ -225,6 +225,13 @@ pub(super) fn run(o: Options) -> Report {
             "Add [[level]], [[wall]] and related building tables, or draw a world that has a building.",
         )]);
     };
+    // Date: --date, else the project date from the world file, else the fixed default.
+    let date = o
+        .date
+        .as_deref()
+        .or(building.project.date.as_deref())
+        .unwrap_or(DEFAULT_DATE);
+    let revision = building.project.revision_id();
     let definitions = if building.sheets.is_empty() {
         default_sheets(&building)
     } else {
@@ -251,7 +258,7 @@ pub(super) fn run(o: Options) -> Report {
     let notes = rule_notes(&building);
     let mut sheets = Vec::new();
     for d in &selected {
-        match Sheet::from_building(&building, d, date, REVISION, &notes) {
+        match Sheet::from_building(&building, d, date, revision, &notes) {
             Ok(s) => sheets.push(s),
             Err(e) => return fail(vec![draw_problem(&o.world, &e)]),
         }

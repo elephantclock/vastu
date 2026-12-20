@@ -146,7 +146,7 @@ vastu export --format glb --out taj.glb    # to Unreal / Godot / Blender
 ## 7. Scene format (`build.toml`)
 
 ### 7.1 Conventions
-- **File:** `build.toml`, starting with `format = 1`.
+- **File:** `build.toml`, starting with `format = 1`. The optional `[project]` and `[[revision]]` tables carry the project name, revision, status and dates (see BUILDINGS.md section 2.0).
 - **Units:** metres; angles in degrees; colours in sRGB hex or linear RGB triples.
 - **Frame:** right-handed, **Z up**, +Y north. Exporters convert to glTF (Y up) and Unreal (cm, left-handed) and record the conversion.
 - **IDs:** every node has a unique `id` (`[a-z0-9_]+`), used by checks, errors, measure and live reload.

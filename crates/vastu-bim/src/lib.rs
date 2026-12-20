@@ -55,6 +55,106 @@ pub struct Building {
     /// Structural frame and preliminary design. `None` when the world declares no structure.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub structure: Option<Structure>,
+    /// Project revision, status and issue history. Defaults when the world declares none.
+    #[serde(default, skip_serializing_if = "Project::is_default")]
+    pub project: Project,
+}
+
+/// Issue state of the design. Construction issue is deliberately absent: it needs a licensed
+/// engineer's stamp, outside Vastu.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum ProjectStatus {
+    /// Early design, not yet circulated.
+    #[default]
+    Preliminary,
+    /// Issued for review by others.
+    ForReview,
+    /// Issued for a permit application.
+    ForPermit,
+}
+
+impl ProjectStatus {
+    /// File spelling, e.g. `for-review`.
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Preliminary => "preliminary",
+            Self::ForReview => "for-review",
+            Self::ForPermit => "for-permit",
+        }
+    }
+
+    /// Printed form, e.g. `For review`.
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Preliminary => "Preliminary",
+            Self::ForReview => "For review",
+            Self::ForPermit => "For permit",
+        }
+    }
+
+    /// Parse the file spelling.
+    pub fn parse(s: &str) -> Option<Self> {
+        match s {
+            "preliminary" => Some(Self::Preliminary),
+            "for-review" => Some(Self::ForReview),
+            "for-permit" => Some(Self::ForPermit),
+            _ => None,
+        }
+    }
+}
+
+/// One line of the issue history.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Revision {
+    pub id: String,
+    /// `YYYY-MM-DD`.
+    pub date: String,
+    pub note: String,
+}
+
+/// Revision, status, date and issue history printed on drawings, schedules and the IFC header.
+/// Never read from the clock: every field comes from the world file.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Project {
+    /// Current revision id; `None` prints as `A`.
+    pub revision: Option<String>,
+    pub status: ProjectStatus,
+    /// `YYYY-MM-DD`; defaults to the date of the current revision when that is listed.
+    pub date: Option<String>,
+    /// Issue history in file order.
+    pub revisions: Vec<Revision>,
+}
+
+impl Building {
+    /// Lines for the header rows of schedules and workbooks: project, revision, status, date
+    /// (when known) and the issue history. `date` overrides the project date.
+    pub fn header_lines(&self, date: Option<&str>) -> Vec<String> {
+        let p = &self.project;
+        let mut lines = vec![
+            format!("Project: {}", self.name),
+            format!("Revision: {}", p.revision_id()),
+            format!("Status: {}", p.status.label()),
+        ];
+        if let Some(date) = date.or(p.date.as_deref()) {
+            lines.push(format!("Date: {date}"));
+        }
+        for r in &p.revisions {
+            lines.push(format!("Issue {}: {}: {}", r.id, r.date, r.note));
+        }
+        lines
+    }
+}
+
+impl Project {
+    /// Current revision id, `A` when the world names none.
+    pub fn revision_id(&self) -> &str {
+        self.revision.as_deref().unwrap_or("A")
+    }
+
+    fn is_default(&self) -> bool {
+        *self == Self::default()
+    }
 }
 
 // ---------------------------------------------------------------------------------------

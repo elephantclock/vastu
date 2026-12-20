@@ -233,7 +233,8 @@ mod drawings {
         let pdf = fs::read(dir.join("sheet-set.pdf")).unwrap();
         let text = String::from_utf8_lossy(&pdf);
         assert_eq!(text.matches("/Type /Page /Parent").count(), 23);
-        let (status, two) = drawings(&world, b, &["--date", "2026-01-01"]);
+        // The villa's project date is 2026-12-20; passing it explicitly must change nothing.
+        let (status, two) = drawings(&world, b, &["--date", "2026-12-20"]);
         assert_eq!(status, 0, "{two}");
         let other = villa().join(b);
         for name in fs::read_dir(&dir).unwrap() {

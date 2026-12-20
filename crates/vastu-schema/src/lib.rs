@@ -12,7 +12,7 @@ mod validate;
 pub use group::{GroupError, group_parents};
 pub use look::{LookError, SolarInput, solar_input};
 pub use prefab::PrefabError;
-pub use project::FORMAT;
+pub use project::{FORMAT, valid_date};
 pub use validate::{ValidationError, validate};
 
 /// JSON Schema for the complete world document.
@@ -46,7 +46,11 @@ tables! {
     SceneModel {
         /// File format number. Missing means 1, the only format this Vastu reads.
         #[serde(default, skip_serializing)] #[schemars(range(min = 1))] format: Option<i64>,
-        world: World, look: Option<Look>, terrain: Option<Terrain>, checks: Option<Checks>,
+        /// Project name, revision, status and date for drawings and exports.
+        #[serde(skip_serializing_if = "Option::is_none")] project: Option<Project>,
+        /// Issue history, one table per revision.
+        #[serde(default, skip_serializing_if = "Vec::is_empty")] revision: Vec<Revision>,
+        #[serde(default)] world: World, look: Option<Look>, terrain: Option<Terrain>, checks: Option<Checks>,
         #[serde(default)] path: Vec<Path>, #[serde(default)] structure: Vec<Structure>,
         #[serde(default)] scatter: Vec<Scatter>, #[serde(default)] material: Vec<Material>,
         #[serde(default)] assert: Vec<Assertion>,
@@ -76,6 +80,25 @@ tables! {
         #[serde(default, skip_serializing_if = "Vec::is_empty")] beam: Vec<building::Beam>,
         #[serde(default, skip_serializing_if = "Vec::is_empty")] footing: Vec<building::Footing>,
         #[serde(skip)] sources: BTreeMap<String, Location>,
+        /// The `[world].name` that `[project].name` replaced, when the two differ, and where.
+        #[serde(skip)] name_conflict: Option<(String, Location)>,
+    }
+    Project {
+        name: Option<String>,
+        /// Current revision id; must be listed in `[[revision]]` when that list exists.
+        revision: Option<String>,
+        /// One of preliminary, for-review, for-permit.
+        #[schemars(regex(pattern = "^(preliminary|for-review|for-permit)$"))]
+        status: Option<String>,
+        /// YYYY-MM-DD; defaults to the date of the current revision.
+        #[schemars(regex(pattern = r"^[0-9]{4}-[0-9]{2}-[0-9]{2}$"))]
+        date: Option<String>,
+    }
+    Revision {
+        id: String,
+        #[schemars(regex(pattern = r"^[0-9]{4}-[0-9]{2}-[0-9]{2}$"))]
+        date: String,
+        note: Option<String>,
     }
     Assertion { #[serde(alias = "expression")] expr: String, #[serde(alias = "tol")] tolerance: Option<f64>, message: Option<String> }
     Location { file: String, line: usize, col: usize }
@@ -89,7 +112,7 @@ tables! {
         #[serde(default)] params: BTreeMap<String, f64>,
         position: Option<Xyz>, rotation: Option<f64>, material: Option<String>,
     }
-    World { name: String, #[serde(default = "metres")] #[schemars(regex(pattern = "^m$"))] units: String,
+    World { #[serde(default)] name: String, #[serde(default = "metres")] #[schemars(regex(pattern = "^m$"))] units: String,
         #[serde(default)] seed: u64, look: Option<String>, origin: Option<Origin> }
     Origin { lat: f64, lon: f64 }
     SunAngles { azimuth: f64, elevation: f64 }
@@ -133,6 +156,19 @@ tables! {
     Bounds { top: Option<f64>, size_xy: Option<Xy>, half_width: Option<f64>, tol: f64 }
     Budget { triangles: Option<u64>, memory_mb: Option<f64>, build_seconds: Option<f64>, share_mb: Option<f64>, textures_mb: Option<f64> }
     Image { cameras: Vec<String>, refs: String, max_diff: f64 }
+}
+
+impl Default for World {
+    /// An unnamed metric world: `[world]` may be omitted when `[project].name` names the file.
+    fn default() -> Self {
+        Self {
+            name: String::new(),
+            units: metres(),
+            seed: 0,
+            look: None,
+            origin: None,
+        }
+    }
 }
 
 macro_rules! choices {

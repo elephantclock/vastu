@@ -5,8 +5,23 @@
 format = 1
 include = ["site.toml", "interiors.toml", "services.toml"]
 
+[project]
+name     = "Dar Al Yasmin"
+revision = "B"
+status   = "for-review"
+date     = "2026-12-20"
+
+[[revision]]
+id   = "A"
+date = "2026-12-19"
+note = "First issue"
+
+[[revision]]
+id   = "B"
+date = "2026-12-20"
+note = "Structure added"
+
 [world]
-name = "Dar Al Yasmin"
 look = "midday"
 seed = 18
 

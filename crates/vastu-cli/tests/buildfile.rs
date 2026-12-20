@@ -1,4 +1,5 @@
-//! The build file name (`build.toml`, old name `world.toml`, `--file`) and the format number.
+//! The build file name (`build.toml`, old name `world.toml`, `--file`) and the project and
+//! revision data that reaches drawings, schedules and IFC.
 use serde_json::Value;
 use std::{fs, path::Path, process::Command};
 
@@ -157,6 +158,126 @@ fn vastu_new_writes_build_toml_with_format() {
     let (status, doc, err) = vastu(&dir.join("m"), &["validate"]);
     assert_eq!(status, 0, "{doc}");
     assert!(err.is_empty());
+    fs::remove_dir_all(dir).unwrap();
+}
+
+fn villa() -> std::path::PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/villa")
+}
+
+#[test]
+fn revision_reaches_title_block_boq_worker_and_ifc() {
+    let tag = std::process::id();
+    let (draw, boq, work) = (
+        format!(".vastu/rev-test-draw-{tag}"),
+        format!(".vastu/rev-test-boq-{tag}"),
+        format!(".vastu/rev-test-worker-{tag}"),
+    );
+    let ifc = format!(".vastu/rev-test-{tag}.ifc");
+    let dir = villa();
+
+    let (status, doc, _) = vastu(
+        &dir,
+        &[
+            "drawings", "--format", "svg", "--sheet", "A-101", "--out", &draw,
+        ],
+    );
+    assert_eq!(status, 0, "{doc}");
+    assert_eq!(doc["date"], "2026-12-20");
+    let svg = fs::read_to_string(dir.join(&draw).join("A-101.svg")).unwrap();
+    for needle in [
+        "Rev B",
+        "For review",
+        "2026-12-20",
+        "2026-12-19",
+        "First issue",
+        "Structure added",
+        "Revisions",
+    ] {
+        assert!(svg.contains(needle), "title block lacks {needle:?}");
+    }
+    // --date overrides the file date, not the revision.
+    let (_, doc, _) = vastu(
+        &dir,
+        &[
+            "drawings",
+            "--format",
+            "svg",
+            "--sheet",
+            "A-101",
+            "--out",
+            &draw,
+            "--date",
+            "2027-03-04",
+        ],
+    );
+    assert_eq!(doc["date"], "2027-03-04");
+    let svg = fs::read_to_string(dir.join(&draw).join("A-101.svg")).unwrap();
+    assert!(svg.contains("2027-03-04") && svg.contains("Rev B"));
+
+    let (status, doc, _) = vastu(&dir, &["boq", "--out", &boq]);
+    assert_eq!(status, 0, "{doc}");
+    let csv = fs::read_dir(dir.join(&boq))
+        .unwrap()
+        .map(|e| e.unwrap().path())
+        .find(|p| p.extension().is_some_and(|e| e == "csv"))
+        .unwrap();
+    let csv = fs::read_to_string(csv).unwrap();
+    assert!(csv.starts_with("ref,section,description"));
+    for needle in [
+        "PROJECT,,Project: Dar Al Yasmin",
+        "Revision: B",
+        "Status: For review",
+        "Date: 2026-12-20",
+        "Issue A: 2026-12-19: First issue",
+        "Issue B: 2026-12-20: Structure added",
+    ] {
+        assert!(csv.contains(needle), "BOQ csv lacks {needle:?}");
+    }
+
+    let (status, doc, _) = vastu(&dir, &["worker", "--format", "csv", "--out", &work]);
+    assert_eq!(status, 0, "{doc}");
+    let bbs = fs::read_to_string(dir.join(&work).join("bbs.csv")).unwrap();
+    for needle in [
+        "PROJECT,Project: Dar Al Yasmin",
+        "PROJECT,Revision: B",
+        "PROJECT,Status: For review",
+        "PROJECT,Date: 2026-12-20",
+    ] {
+        assert!(bbs.contains(needle), "worker csv lacks {needle:?}");
+    }
+
+    let (status, doc, _) = vastu(&dir, &["export", "--format", "ifc", "--out", &ifc]);
+    assert_eq!(status, 0, "{doc}");
+    let text = fs::read_to_string(dir.join(&ifc)).unwrap();
+    let header = &text[..text.find("DATA;").unwrap()];
+    assert!(
+        header.contains("Revision B, for-review, 2026-12-20"),
+        "{header}"
+    );
+    assert!(header.contains("'2026-12-20T00:00:00'"), "{header}");
+    let project = text.lines().find(|l| l.contains("IFCPROJECT(")).unwrap();
+    assert!(
+        project.contains("'Dar Al Yasmin'")
+            && project.contains("Revision B, for-review, 2026-12-20"),
+        "{project}"
+    );
+
+    for p in [draw, boq, work, ifc] {
+        let p = dir.join(p);
+        fs::remove_dir_all(&p)
+            .or_else(|_| fs::remove_file(&p))
+            .unwrap();
+    }
+}
+
+#[test]
+fn defaults_without_a_project_block() {
+    let dir = temp("defaults");
+    let world = "format = 1\n[world]\nname='plain'\n";
+    fs::write(dir.join("build.toml"), world).unwrap();
+    let (_, doc, _) = vastu(&dir, &["validate"]);
+    assert_eq!(doc["world"], "plain");
     fs::remove_dir_all(dir).unwrap();
 }
 
