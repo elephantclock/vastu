@@ -7,7 +7,7 @@
   <meta name="description" content="Vastu is an open engineering compiler for construction. An AI agent describes a building as text; Vastu compiles it into a checked 3D model, drawings, IFC, a preliminary structure, a bill of quantities, site documents and rule-check results for engineers to review. Pure Rust, offline, open source.">
   <meta property="og:title" content="Vastu: an open engineering compiler for construction">
   <meta property="og:description" content="Describe a building as text. Get a 3D model, drawings, IFC and quantities that an engineer can review. Open source, pure Rust.">
-  <meta property="og:image" content="assets/villa-front.jpg">
+  <meta property="og:image" content="assets/villa-hero.jpg">
   <link rel="icon" href="assets/vastu-mark.svg" type="image/svg+xml">
   <link rel="stylesheet" href="style.css">
 </head>
@@ -46,7 +46,7 @@
       </p>
     </div>
     <figure class="hero-img">
-      <img src="assets/villa-front.jpg" alt="Front view of the example villa: a two-storey house with a flat roof, a detached majlis and a carport, rendered by Vastu" width="1280" height="720">
+      <img src="assets/villa-hero.jpg" alt="The example villa in late afternoon light: a two-storey house with a roof terrace and plant screen, a detached majlis, a carport and palms along the street, rendered by Vastu" width="1920" height="1080">
       <figcaption>The example UAE villa, compiled from one text file and rendered by Vastu.</figcaption>
     </figure>
   </section>
@@ -111,8 +111,17 @@ view  = { kind = <span class="s">"plan"</span>, level = <span class="s">"ground"
       </figure>
     </div>
 
+    <h3 class="h3-block">Services</h3>
+    <p class="intro">Each service network is routed through the ceiling voids and shafts, sized, and checked: water supply and drainage with falls, vents, rainwater, power and lighting circuits, data, fire alarm, and ducted air conditioning. Runs reserve space for their real size, so pipes, ducts and cables do not clash with the structure or each other; sleeves are recorded where they pass through beams. Preliminary: an MEP engineer must design and stamp.</p>
+    <div class="gallery">
+      <figure><img src="assets/villa-plumbing.jpg" alt="Plumbing only: cold water in blue from the roof tanks, hot water in red, drainage in brown falling to inspection chambers, vent stacks in grey" loading="lazy" width="1600" height="1282"><figcaption><strong>Plumbing and drainage.</strong> Cold and hot water from the roof tanks and heaters; drains fall to 15 inspection chambers.</figcaption></figure>
+      <figure><img src="assets/villa-electrical.jpg" alt="Electrical only: final circuits in yellow from the distribution boards, fire alarm loop in red, data in green, sub-mains in orange" loading="lazy" width="1600" height="1342"><figcaption><strong>Electrical.</strong> 65 circuits with cable sizes and voltage drop, sub-mains, data, and the fire alarm loop.</figcaption></figure>
+      <figure><img src="assets/villa-hvac.jpg" alt="HVAC only: supply and return ducts from ceiling units, refrigerant lines to the outdoor units on the roof" loading="lazy" width="1600" height="946"><figcaption><strong>Air conditioning.</strong> 16 ducted split units sized from room cooling loads, ducts sized by velocity, refrigerant and condensate.</figcaption></figure>
+      <figure><img src="assets/villa-services.jpg" alt="All services together, coordinated in the ceiling voids and shafts with no clashes" loading="lazy" width="1600" height="1331"><figcaption><strong>Coordinated.</strong> All 13 networks together: 0 clashes, 43 sleeves through beams.</figcaption></figure>
+    </div>
+
     <h3 class="h3-block">Site documents</h3>
-    <p class="intro"><code>vastu worker</code> writes what a site team uses, as PDF, CSV and XLSX: a bar bending schedule with 1,791 bar marks (shape codes in the style of BS 8666, 28.5 t of steel), 8 pour cards with volumes, checklists and hold points, and setting-out coordinates for the grid, columns, footings and levels.</p>
+    <p class="intro"><code>vastu worker</code> writes what a site team uses, as PDF, CSV and XLSX: a bar bending schedule with 1,791 bar marks (shape codes in the style of BS 8666, 28.5 t of steel), 8 pour cards with volumes, checklists and hold points, setting-out coordinates for the grid, columns, footings and levels, a sleeve schedule tied to the pours, first-fix test checklists and inspection chamber levels.</p>
     <div class="outputs">
       <figure>
         <img src="assets/villa-bbs.jpg" alt="First page of the bar bending schedule listing bar marks, diameters, shape codes, cut lengths, counts and weights" loading="lazy" width="1100" height="880">
@@ -123,6 +132,7 @@ view  = { kind = <span class="s">"plan"</span>, level = <span class="s">"ground"
         <figcaption><strong>Pour card P01, footings.</strong> 54.553 m3 of C40, with hold points to sign before the pour.</figcaption>
       </figure>
     </div>
+    <figure class="wide-fig"><img src="assets/villa-sleeves.jpg" alt="Sleeve schedule listing each pipe, duct or cable crossing a beam or slab, its size and the pour it belongs to" loading="lazy"><figcaption><strong>Sleeve schedule.</strong> Every service crossing a beam, slab or wall, sized and tied to its pour so the sleeve is cast in.</figcaption></figure>
 
     <h3 class="h3-block">Bill of quantities</h3>
     <p class="intro"><code>vastu boq</code> writes CSV and XLSX: 209 items for the villa, with a floor-area summary first, through to excavation, concrete by grade, reinforcement by bar size, formwork and waterproofing. Real rows from the villa:</p>
@@ -166,20 +176,35 @@ view  = { kind = <span class="s">"plan"</span>, level = <span class="s">"ground"
     <p class="intro">The reference project is a UAE villa on a 30 by 25 m plot: a 20 by 14 m main house (ground, first floor and roof), a detached men's majlis, a service block, a three-car carport and a roof plant screen.</p>
     <ul class="stats" aria-label="Villa figures">
       <li><b>40</b> rooms</li>
-      <li><b>53</b> fixtures</li>
-      <li><b>283</b> electrical devices</li>
-      <li><b>55</b> equipment items</li>
-      <li><b>57</b> circuits</li>
+      <li><b>46</b> drawing sheets</li>
       <li><b>100</b> columns</li>
       <li><b>53</b> footings</li>
-      <li><b>301,152</b> triangles</li>
+      <li><b>13</b> service networks</li>
+      <li><b>65</b> circuits</li>
+      <li><b>1,168</b> rule checks passed</li>
+      <li><b>0</b> clashes</li>
     </ul>
     <div class="gallery">
-      <figure><img src="assets/villa-front.jpg" alt="Front view of the villa" loading="lazy" width="1280" height="720"><figcaption>Front</figcaption></figure>
-      <figure><img src="assets/villa-cutaway.jpg" alt="Cutaway view of the villa" loading="lazy" width="1280" height="720"><figcaption>Cutaway</figcaption></figure>
-      <figure><img src="assets/villa-roof.jpg" alt="View of the villa roof and plant screen" loading="lazy" width="1280" height="720"><figcaption>Roof</figcaption></figure>
-      <figure><img src="assets/villa-interior.jpg" alt="Interior view of a villa room" loading="lazy" width="1280" height="720"><figcaption>Interior (basic for now)</figcaption></figure>
-      <figure class="plan"><img src="assets/villa-plan-first.jpg" alt="First floor plan sheet of the villa" loading="lazy" width="1800" height="1262"><figcaption>First floor plan sheet</figcaption></figure>
+      <figure><img src="assets/villa-corner.jpg" alt="Street corner view of the villa in late afternoon light" loading="lazy" width="1600" height="900"><figcaption>Street corner</figcaption></figure>
+      <figure><img src="assets/villa-front.jpg" alt="Front elevation of the villa from the street, with the entrance tower, carport and boundary wall" loading="lazy" width="1600" height="900"><figcaption>Front</figcaption></figure>
+      <figure><img src="assets/villa-garden.jpg" alt="Rear garden with lawn, palm and the shaded terrace outside the living room" loading="lazy" width="1600" height="900"><figcaption>Rear garden</figcaption></figure>
+      <figure><img src="assets/villa-roof.jpg" alt="Roof terrace with pergola and the screened AC plant area" loading="lazy" width="1600" height="900"><figcaption>Roof terrace and plant screen</figcaption></figure>
+      <figure><img src="assets/villa-majlis.jpg" alt="Inside the detached men's majlis with seating along the walls" loading="lazy" width="1600" height="900"><figcaption>Majlis</figcaption></figure>
+      <figure><img src="assets/villa-interior.jpg" alt="Inside the master bedroom" loading="lazy" width="1600" height="900"><figcaption>Master bedroom</figcaption></figure>
+    </div>
+
+    <h3 class="h3-block">The drawing set</h3>
+    <p class="intro">46 sheets from the same file, as one PDF plus SVG and DXF per sheet. A selection:</p>
+    <div class="gallery sheets">
+      <figure><img src="assets/villa-plan-ground.jpg" alt="Ground floor plan with rooms, doors, windows and dimensions" loading="lazy" width="1060" height="760"><figcaption>A-101 Ground floor plan</figcaption></figure>
+      <figure><img src="assets/villa-sheet-elevation.jpg" alt="South elevation of the villa" loading="lazy" width="1600" height="619"><figcaption>A-301 Elevation</figcaption></figure>
+      <figure><img src="assets/villa-sheet-foundation.jpg" alt="Foundation plan with grid, pad footings and ground beams" loading="lazy" width="1600" height="1373"><figcaption>S-100 Foundation plan</figcaption></figure>
+      <figure><img src="assets/villa-sheet-water.jpg" alt="Water supply plan for the ground floor with pipe sizes" loading="lazy" width="1556" height="958"><figcaption>P-101 Water supply, ground floor</figcaption></figure>
+      <figure><img src="assets/villa-sheet-drainage.jpg" alt="Site drainage plan with inspection chambers, cover and invert levels and falls" loading="lazy" width="1323" height="857"><figcaption>P-201 Drainage with chamber levels</figcaption></figure>
+      <figure><img src="assets/villa-sheet-power.jpg" alt="Power and lighting layout for the ground floor with circuits" loading="lazy" width="1600" height="944"><figcaption>E-101 Power and lighting</figcaption></figure>
+      <figure><img src="assets/villa-sheet-singleline.jpg" alt="Single-line diagram from the main board to each distribution board and circuit" loading="lazy" width="1600" height="567"><figcaption>E-601 Single-line diagram</figcaption></figure>
+      <figure><img src="assets/villa-sheet-firealarm.jpg" alt="Fire alarm layout with smoke and heat detectors, call point, sounders and the loop" loading="lazy" width="1511" height="958"><figcaption>FA-101 Fire alarm</figcaption></figure>
+      <figure><img src="assets/villa-sheet-hvac.jpg" alt="HVAC layout with ducted units, ducts, diffusers and grilles" loading="lazy" width="1542" height="951"><figcaption>M-101 HVAC, ground floor</figcaption></figure>
     </div>
     <p class="later">The plan from bare plot to completion is written down in <a href="https://github.com/elephantclock/vastu/blob/main/docs/VILLA-SPEC.md">docs/VILLA-SPEC.md</a>: 13 construction stages, the full sheet list, requirements by discipline with citations, and the design of a cost and manpower module.</p>
   </section>
@@ -238,20 +263,6 @@ vastu view                      <span class="c"># walk through it in a browser (
     <p class="disclaimer inline"><strong>Vastu output is not for construction.</strong> Drawings, models and quantities need review and stamping by a licensed engineer. Rule packs are advisory and unverified; no code compliance is claimed.</p>
   </section>
 
-  <section class="proto" id="made" aria-labelledby="made-title">
-    <h2 id="made-title">Also builds heritage and landscapes</h2>
-    <p class="intro">Vastu began as a world compiler, and that part still works: terrain, rivers, trees, domes and arches, with five starter templates. The Taj Mahal example passes 17 measured checks.</p>
-    <div class="taj">
-      <figure>
-        <video id="clip" src="assets/vastu-replay.mp4" poster="assets/vastu-replay-poster.jpg" muted loop playsinline preload="metadata" aria-label="Build timelapse of the Taj Mahal example: the river fills, the mausoleum and garden rise, arches are cut and trees grow"></video>
-        <figcaption>The Taj example builds itself in 15 seconds with <code>vastu replay</code>.</figcaption>
-      </figure>
-      <figure><img src="assets/vastu-taj-front.jpg" alt="The Taj Mahal example at golden hour, seen along the water channel between rows of cypress trees" loading="lazy" width="1600" height="900"><figcaption>2.5 million triangles, rendered in about 70 ms.</figcaption></figure>
-      <figure><img src="assets/vastu-taj-aerial.jpg" alt="Aerial view of the Taj example: the river, the walled four-part garden and the mausoleum on its plinth" loading="lazy" width="1600" height="900"><figcaption>The whole site from above.</figcaption></figure>
-    </div>
-    <p class="actions-light"><a class="btn dark" href="demo/taj.html">Walk through the Taj in your browser</a> <span class="note">13 MB, works offline once loaded.</span></p>
-  </section>
-
   <section class="join" id="join" aria-labelledby="join-title">
     <h2 id="join-title">Build it with us, using the AI agent you already have</h2>
     <p class="intro">Every task is sized for one agent session, with clear acceptance tests. Free tiers and local models are welcome; a human reviews every merge. <strong>Mestri</strong>, the master mason, is the builder agent: the guide any AI coding agent follows to build with Vastu.</p>
@@ -277,12 +288,5 @@ vastu view                      <span class="c"># walk through it in a browser (
   <p><a href="https://github.com/elephantclock/vastu">Source</a> <a href="https://github.com/elephantclock/vastu/blob/main/CODE_OF_CONDUCT.md">Code of conduct</a> <a href="https://elephantclock.ae">elephantclock.ae</a></p>
 </footer>
 
-<script>
-  // Play the Taj timelapse only if the visitor hasn't asked for reduced motion.
-  const v = document.getElementById('clip');
-  if (v && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    v.play().catch(() => {});
-  } else if (v) { v.controls = true; }
-</script>
 </body>
 </html>

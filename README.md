@@ -4,7 +4,6 @@
 
 <p align="center">
   <a href="https://elephantclock.github.io/vastu/"><b>Website</b></a> ·
-  <a href="https://elephantclock.github.io/vastu/demo/taj.html"><b>Taj demo</b></a> ·
   <a href="docs/DESIGN.md"><b>Design</b></a> ·
   <a href="docs/ROADMAP.md"><b>Roadmap</b></a> ·
   <a href="https://github.com/users/elephantclock/projects/1"><b>Project board</b></a> ·
@@ -27,7 +26,7 @@ Vastu is an open engineering compiler for construction. An AI agent describes a 
 
 > **Vastu output is not for construction.** Drawings, models and quantities need review and stamping by a licensed engineer. Rule packs are advisory and unverified; no code compliance is claimed.
 
-<p align="center"><img src="site/assets/villa-front.jpg" alt="Front view of the example villa, rendered by Vastu" width="100%"></p>
+<p align="center"><img src="site/assets/villa-hero.jpg" alt="The example UAE villa in late afternoon light, compiled from one text file and rendered by Vastu" width="100%"></p>
 
 ## One text file in, a construction package out
 
@@ -108,7 +107,17 @@ Real rows from the villa bill of quantities:
 | S17.004 | Reinforcement | Reinforcement, 16 mm bars, fy 460 MPa | kg | 11528.167 |
 | S18.003 | Formwork | Formwork to columns | m2 | 666.355 |
 
-### Structure and site documents
+### Structure, services and site documents
+
+| | |
+|---|---|
+| <img src="site/assets/villa-structure.jpg" alt="Preliminary structural frame: footings, columns, beams and slabs" width="100%"> | <img src="site/assets/villa-services.jpg" alt="All 13 service networks coordinated with no clashes" width="100%"> |
+| **Structure** (preliminary): 100 columns, 239 beams, 53 footings | **All services** together: 0 clashes, sleeves through beams |
+| <img src="site/assets/villa-plumbing.jpg" alt="Plumbing and drainage only" width="100%"> | <img src="site/assets/villa-electrical.jpg" alt="Electrical, data and fire alarm only" width="100%"> |
+| **Plumbing and drainage**: water from roof tanks, drains to 15 chambers | **Electrical**: 65 circuits, sub-mains, data, fire alarm loop |
+| <img src="site/assets/villa-hvac.jpg" alt="Air conditioning ducts, units and refrigerant only" width="100%"> | <img src="site/assets/villa-sleeves.jpg" alt="Sleeve schedule tied to the pours" width="100%"> |
+| **Air conditioning**: 16 ducted split units, ducts sized by velocity | **Sleeve schedule**: every crossing, tied to its pour |
+
 
 <p align="center"><img src="site/assets/villa-structure.jpg" alt="Preliminary structural frame of the villa: footings, columns, beams and slabs" width="100%"></p>
 <p align="center"><img src="site/assets/villa-sheet-foundation.jpg" alt="Foundation plan sheet S-100 with grid, footings and ground beams" width="100%"></p>
@@ -125,12 +134,25 @@ Real rows from the villa bill of quantities:
 
 ## The villa
 
-The reference project in [`examples/villa`](examples/villa) is a UAE villa on a 30 by 25 m plot: a 20 by 14 m main house (ground, first floor and roof), a detached men's majlis, a service block, a three-car carport and a roof plant screen. It has 40 rooms, 53 fixtures, 283 electrical devices, 55 equipment items and 57 circuits, and compiles to 301,152 triangles, structure included.
+The reference project in [`examples/villa`](examples/villa) is a UAE villa on a 30 by 25 m plot: a 20 by 14 m main house (ground, first floor and roof), a detached men's majlis, a service block, a three-car carport and a roof plant screen. It has 40 rooms, a preliminary concrete frame (100 columns, 239 beams, 53 footings), 13 routed service networks with 65 electrical circuits, and a 46-sheet drawing set; it passes 1,168 rule checks with 0 failures and 0 service clashes.
 
 | | |
 |---|---|
-| <img src="site/assets/villa-roof.jpg" alt="View of the villa roof and plant screen" width="100%"> | <img src="site/assets/villa-interior.jpg" alt="Interior view of a villa room (interiors are basic for now)" width="100%"> |
-| <img src="site/assets/villa-plan-first.jpg" alt="First floor plan sheet of the villa" width="100%"> | <img src="site/assets/villa-cutaway.jpg" alt="Cutaway 3D view of the villa" width="100%"> |
+| <img src="site/assets/villa-corner.jpg" alt="Street corner view" width="100%"> | <img src="site/assets/villa-garden.jpg" alt="Rear garden" width="100%"> |
+| <img src="site/assets/villa-roof.jpg" alt="Roof terrace and plant screen" width="100%"> | <img src="site/assets/villa-majlis.jpg" alt="Inside the majlis" width="100%"> |
+
+### The drawing set (46 sheets; a selection)
+
+| | |
+|---|---|
+| <img src="site/assets/villa-plan-ground.jpg" alt="Ground floor plan" width="100%"> | <img src="site/assets/villa-sheet-elevation.jpg" alt="Elevation" width="100%"> |
+| A-101 Ground floor plan | A-301 Elevation |
+| <img src="site/assets/villa-sheet-water.jpg" alt="Water supply plan" width="100%"> | <img src="site/assets/villa-sheet-drainage.jpg" alt="Drainage plan with chamber levels" width="100%"> |
+| P-101 Water supply | P-201 Drainage with chamber levels |
+| <img src="site/assets/villa-sheet-power.jpg" alt="Power and lighting plan" width="100%"> | <img src="site/assets/villa-sheet-singleline.jpg" alt="Single-line diagram" width="100%"> |
+| E-101 Power and lighting | E-601 Single-line diagram |
+| <img src="site/assets/villa-sheet-firealarm.jpg" alt="Fire alarm layout" width="100%"> | <img src="site/assets/villa-sheet-hvac.jpg" alt="HVAC layout" width="100%"> |
+| FA-101 Fire alarm | M-101 HVAC |
 
 The plan from bare plot to completion is in [docs/VILLA-SPEC.md](docs/VILLA-SPEC.md): 13 construction stages, the full sheet list, requirements by discipline with citations, and the design of a cost and manpower module.
 
@@ -179,15 +201,6 @@ The building, its preliminary structure and services work: the villa, its drawin
 - Interiors are basic.
 
 > **Vastu output is not for construction.** Drawings, models and quantities need review and stamping by a licensed engineer. Rule packs are advisory and unverified; no code compliance is claimed.
-
-## Also builds heritage and landscapes
-
-Vastu began as a world compiler and that part still works: terrain, rivers, trees, domes and arches, and five starter templates (`vastu new --list`). The Taj Mahal example passes 17 measured checks.
-
-<p align="center"><img src="site/assets/vastu-taj-front.jpg" alt="The Taj Mahal example at golden hour, rendered by Vastu" width="100%"></p>
-<p align="center"><img src="site/assets/vastu-gallery.jpg" alt="The five starter worlds and a city gate built by an AI agent following the Mestri guide" width="100%"></p>
-
-**[Walk through the Taj example in your browser](https://elephantclock.github.io/vastu/demo/taj.html)** (13 MB, works offline once loaded). `vastu replay` makes a build timelapse.
 
 ## Build with us, using your AI agent
 

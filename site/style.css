@@ -176,3 +176,7 @@ td:first-child { font-family: var(--mono); white-space: nowrap; }
 @media (max-width: 860px) {
   .outputs, .gallery, .taj { grid-template-columns: 1fr; }
 }
+.wide-fig { margin: 1.5rem 0 2.5rem; }
+.wide-fig img { width: 100%; border-radius: 10px; background: #fff; }
+.wide-fig figcaption { font-size: var(--step--1); color: var(--ink-2); margin-top: 0.5rem; }
+.gallery.sheets img { background: #fff; border: 1px solid #d7ceba; object-fit: contain; aspect-ratio: 16 / 10; }
