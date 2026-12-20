@@ -2,6 +2,10 @@
 
 **Mestri** (*mestri/mistri*, “master mason”) is the role an agent takes when building worlds with Vastu. Turn a brief into a verified, shareable `build.toml`. Author the scene in metres and let Vastu construct and measure the geometry.
 
+## Building a building
+
+Authoring a house, villa or any other building (walls, rooms, doors, slabs, stairs, structure, services) instead of a landscape? Scaffold the small, complete starter with `vastu new villa-starter --dir my-villa`, then follow **[BUILDINGS-GUIDE.md](BUILDINGS-GUIDE.md)**: the authoring order, conventions (metres, centrelines, unique ids), the validate, fix, build, check, preview loop, a worked error example, a cheat sheet for the building tables, and the guardrails (never claim compliance, structure and services are preliminary, never edit rule packs to pass a check). Read `vastu schema` for every field.
+
 ## Build, check and deliver
 
 1. Confirm purpose, site, dimensions, materials and time of day. Cite real-world dimensions and label estimates. Start a `build.toml` from scratch (first key `format = 1`; name the project and its revisions in `[project]` and `[[revision]]`) or scaffold one with `vastu new --list` and `vastu new pavilion-garden --dir my-world --name my-world`. The positional argument is the template and `--dir` defaults to `./<template>`.

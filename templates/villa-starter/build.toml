@@ -1,0 +1,1069 @@
+# villa-starter: a small, complete G+1 house to learn the building tables from.
+# Read it top to bottom. Every table says what it is for, the units and the convention.
+#
+# Conventions
+#   - Metres everywhere. Plan axes: x east, y north, z up. Origin at the south-west plot corner.
+#   - The street is to the south. Finished plot level is 0.00.
+#   - Walls are drawn on their CENTRELINE. Rooms and slabs sit on wall centrelines.
+#   - A level's `elevation` is its finished floor level (FFL) above the plot datum.
+#   - Ids are unique across the whole model (and across included files). Prefix by kind:
+#     walls g_/f_ (ground/first), doors d_, windows w_, rooms by name, devices l_ s_ sw_ sd_,
+#     circuits c_, equipment db_ tank_ and so on.
+#   - Preliminary design only. Not for construction: requires review and stamp by a licensed engineer.
+format = 1
+
+# [project] is the title block that goes on drawings and the bill of quantities.
+[project]
+name     = "Starter Villa"
+revision = "A"
+status   = "for-review"
+date     = "2026-12-20"
+
+# Revision history. The last entry should match [project].revision.
+[[revision]]
+id   = "A"
+date = "2026-12-20"
+note = "First issue"
+
+# [world] sets the scene name and the seed. The seed makes every build repeatable.
+[world]
+name = "Starter Villa"
+seed = 1
+look = "midday"
+
+# [look] only changes the preview lighting (sun in degrees, exposure multiplier).
+[look]
+sun = { azimuth = 140, elevation = 46 }
+exposure = 1.1
+
+# [rules] picks the rule packs `vastu check` runs. Results are advisory, never a compliance claim.
+[rules]
+packs = ["generic", "uae-ad-villa"]
+
+# [site]: the plot polygon (anticlockwise) and the ground. Edge 0 runs from the first to the
+# second corner; `street_edges = [0]` says the south edge faces the street.
+[site]
+plot = [[0, 0], [20, 0], [20, 20], [0, 20]]
+plot_number = "PLOT-000 (placeholder)"
+datum = "finished plot level 0.00"
+ground_level = 0
+soil = { allowable_bearing_kpa = 150, groundwater_depth = 3.0, unit_weight_kn_m3 = 18, founding_depth = 1.5, source = "practice placeholder: replace with the geotechnical report", status = "practice" }
+street_edges = [0]
+
+# The building footprint on the plot. The outline wraps the OUTSIDE faces of the walls
+# (wall centreline 4..16 by 6..15, plus half the 0.30 m wall each side).
+[[site.building]]
+id = "villa"
+name = "Main villa"
+role = "principal"
+use = "dwelling"
+outline = [[3.85, 5.85], [16.15, 5.85], [16.15, 15.15], [3.85, 15.15]]
+
+# [structural] switches on the preliminary designer: columns inside walls, beams, ground
+# beams and pad footings sized from the soil. `span_limit` is the largest column spacing (m).
+[structural]
+auto = true
+span_limit = 6
+
+# Materials. Stock library keys (concrete, block, plaster, marble_floor, wood_door ...) need no
+# declaration; declare anything else with a colour. An unknown key is error E-MAT-001.
+[[material]]
+id = "roof_membrane"
+base_color = "#E4E0D6"
+roughness = 0.85
+
+# Levels, lowest first. The "site" level holds outdoor things (the sewer chamber, the site plan). `elevation` = finished floor level; `height` = floor to floor.
+# Ground FFL +0.45 (plinth above the plot), 3.40 m storeys, then a roof level for the parapet.
+[[level]]
+id = "site"
+name = "Site"
+elevation = 0
+height = 2.4
+
+[[level]]
+id = "ground"
+name = "Ground floor"
+elevation = 0.45
+height = 3.4
+
+[[level]]
+id = "first"
+name = "First floor"
+elevation = 3.85
+height = 3.4
+
+[[level]]
+id = "roof"
+name = "Roof"
+elevation = 7.25
+height = 2.0
+
+# Wall types. Layers are listed inside to outside; the sum is the wall thickness (0.30 / 0.23 m).
+[[wall_type]]
+id = "external"
+name = "External 200 block, 60 insulation, render"
+external = true
+layers = [
+  { material = "plaster", thickness = 0.02, function = "finish" },
+  { material = "block", thickness = 0.20, function = "structure" },
+  { material = "insulation", thickness = 0.06, function = "insulation" },
+  { material = "render", thickness = 0.02, function = "finish" },
+]
+
+[[wall_type]]
+id = "partition"
+name = "200 block partition, plastered both faces"
+layers = [
+  { material = "plaster", thickness = 0.015, function = "finish" },
+  { material = "block", thickness = 0.20, function = "structure" },
+  { material = "plaster", thickness = 0.015, function = "finish" },
+]
+
+# Boundary wall on the plot edge (the site level is 2.4 m high). It also gives the site plan
+# sheet something to draw.
+[[wall]]
+id = "boundary"
+type = "partition"
+level = "site"
+path = [[0.115, 0.115], [19.885, 0.115], [19.885, 19.885], [0.115, 19.885]]
+closed = true
+
+# ---------------------------------------------------------------- Ground floor
+# External walls: one closed path becomes four segments named ext_g_1 (south), ext_g_2 (east),
+# ext_g_3 (north), ext_g_4 (west), each starting at the corner the path leaves.
+[[wall]]
+id = "ext_g"
+type = "external"
+level = "ground"
+path = [[4, 6], [16, 6], [16, 15], [4, 15]]
+closed = true
+
+# Partitions: `from` and `to` are the centreline end points, ending on another wall's centreline.
+[[wall]]
+id = "g_x8"
+level = "ground"
+type = "partition"
+from = [8, 6]
+to = [8, 15]
+
+[[wall]]
+id = "g_x108"
+level = "ground"
+type = "partition"
+from = [10.8, 6]
+to = [10.8, 15]
+
+[[wall]]
+id = "g_y11"
+level = "ground"
+type = "partition"
+from = [4, 11]
+to = [8, 11]
+
+[[wall]]
+id = "g_x6"
+level = "ground"
+type = "partition"
+from = [6, 11]
+to = [6, 15]
+
+[[wall]]
+id = "g_y10"
+level = "ground"
+type = "partition"
+from = [10.8, 10]
+to = [16, 10]
+
+# Rooms: `boundary` follows wall centrelines, anticlockwise. `use` drives the rule checks.
+[[room]]
+id = "living"
+name = "Living room"
+level = "ground"
+use = "living"
+boundary = [[4, 6], [8, 6], [8, 11], [4, 11]]
+ceiling_height = 2.8
+
+[[room]]
+id = "store"
+name = "Store"
+level = "ground"
+use = "store"
+boundary = [[4, 11], [6, 11], [6, 15], [4, 15]]
+ceiling_height = 2.8
+
+[[room]]
+id = "utility"
+name = "Utility store"
+level = "ground"
+use = "store"
+boundary = [[6, 11], [8, 11], [8, 15], [6, 15]]
+ceiling_height = 2.8
+
+# The hall holds the entrance and the stair, so it spans both rows between the two stair walls.
+[[room]]
+id = "hall_g"
+name = "Entrance hall and stair"
+level = "ground"
+use = "entrance"
+boundary = [[8, 6], [10.8, 6], [10.8, 15], [8, 15]]
+ceiling_height = 2.8
+
+[[room]]
+id = "dining"
+name = "Dining"
+level = "ground"
+use = "dining"
+boundary = [[10.8, 6], [16, 6], [16, 10], [10.8, 10]]
+ceiling_height = 2.8
+
+[[room]]
+id = "kitchen"
+name = "Kitchen"
+level = "ground"
+use = "kitchen"
+boundary = [[10.8, 10], [16, 10], [16, 15], [10.8, 15]]
+ceiling_height = 2.8
+
+# Doors: `wall` is a wall id (a path wall adds _1, _2 ...), `offset` is the distance along that
+# wall segment from its start to the door CENTRE. Heights and widths are metres.
+[[door]]
+id = "d_main"
+wall = "ext_g_1"
+offset = 5.4
+width = 1.2
+height = 2.4
+operation = "double"
+opens_into = "hall_g"
+
+[[door]]
+id = "d_living"
+wall = "g_x8"
+offset = 2.5
+width = 1.0
+height = 2.4
+operation = "single_right"
+opens_into = "living"
+
+[[door]]
+id = "d_utility"
+wall = "g_x8"
+offset = 7.5
+width = 0.9
+height = 2.4
+operation = "single_left"
+opens_into = "utility"
+
+[[door]]
+id = "d_store"
+wall = "g_y11"
+offset = 1.0
+width = 0.9
+height = 2.4
+operation = "single_left"
+opens_into = "store"
+
+[[door]]
+id = "d_dining"
+wall = "g_x108"
+offset = 2.5
+width = 1.0
+height = 2.4
+operation = "single_left"
+opens_into = "dining"
+
+[[door]]
+id = "d_kitchen"
+wall = "g_x108"
+offset = 7.5
+width = 1.0
+height = 2.4
+operation = "single_left"
+opens_into = "kitchen"
+
+# Windows: like doors, plus `sill` (floor to window bottom). Glazing area should reach about
+# 10 percent of a habitable room's floor area (5 percent for a kitchen).
+[[window]]
+id = "w_living_s"
+wall = "ext_g_1"
+offset = 2.0
+width = 1.6
+height = 1.4
+sill = 0.9
+operation = "casement"
+panes = 2
+
+[[window]]
+id = "w_living_w"
+wall = "ext_g_4"
+offset = 6.5
+width = 1.5
+height = 1.4
+sill = 0.9
+operation = "casement"
+panes = 2
+
+[[window]]
+id = "w_dining_s"
+wall = "ext_g_1"
+offset = 9.4
+width = 1.8
+height = 1.4
+sill = 0.9
+operation = "sliding"
+panes = 2
+
+[[window]]
+id = "w_dining_e"
+wall = "ext_g_2"
+offset = 2.0
+width = 1.2
+height = 1.4
+sill = 0.9
+operation = "casement"
+panes = 2
+
+[[window]]
+id = "w_kitchen_e"
+wall = "ext_g_2"
+offset = 6.5
+width = 1.2
+height = 1.2
+sill = 1.0
+operation = "casement"
+panes = 2
+
+[[window]]
+id = "w_kitchen_n"
+wall = "ext_g_3"
+offset = 2.6
+width = 1.2
+height = 1.2
+sill = 1.0
+operation = "casement"
+panes = 2
+
+# Slab on grade under the ground floor. `outline` is a polygon; `on_grade = true` puts it on the ground.
+[[slab]]
+id = "slab_ground"
+level = "ground"
+outline = [[3.8, 5.8], [16.2, 5.8], [16.2, 15.2], [3.8, 15.2]]
+thickness = 0.15
+material = "concrete"
+on_grade = true
+
+# Stair, ground to first. Dog-leg: two flights up and back with a landing. Rules for a private
+# stair: riser <= 0.18, going 0.28 to 0.32, flights of at most 14 risers, width and landing >= 1.2.
+# 20 risers x 0.17 = 3.40 m, the floor-to-floor height. `origin` is the foot of the first flight;
+# direction 90 runs it north. The flights occupy x 8.2..10.6 and y 10.6..14.4.
+[[stair]]
+id = "main_stair"
+kind = "dog_leg"
+from = "ground"
+to = "first"
+origin = [10.0, 10.6]
+direction = 90
+width = 1.2
+risers = 20
+going = 0.29
+landing_depth = 1.2
+material = "marble_floor"
+
+# ---------------------------------------------------------------- First floor
+[[wall]]
+id = "ext_f"
+type = "external"
+level = "first"
+path = [[4, 6], [16, 6], [16, 15], [4, 15]]
+closed = true
+
+[[wall]]
+id = "f_x8"
+level = "first"
+type = "partition"
+from = [8, 6]
+to = [8, 15]
+
+[[wall]]
+id = "f_x108"
+level = "first"
+type = "partition"
+from = [10.8, 6]
+to = [10.8, 15]
+
+[[wall]]
+id = "f_y11w"
+level = "first"
+type = "partition"
+from = [4, 11]
+to = [8, 11]
+
+[[wall]]
+id = "f_y11e"
+level = "first"
+type = "partition"
+from = [10.8, 11]
+to = [16, 11]
+
+[[room]]
+id = "master"
+name = "Master bedroom"
+level = "first"
+use = "master_bedroom"
+boundary = [[4, 6], [8, 6], [8, 11], [4, 11]]
+ceiling_height = 2.8
+
+[[room]]
+id = "bedroom_2"
+name = "Bedroom 2"
+level = "first"
+use = "bedroom"
+boundary = [[4, 11], [8, 11], [8, 15], [4, 15]]
+ceiling_height = 2.8
+
+[[room]]
+id = "hall_f"
+name = "Upper hall and stair"
+level = "first"
+use = "corridor"
+boundary = [[8, 6], [10.8, 6], [10.8, 15], [8, 15]]
+ceiling_height = 2.8
+
+[[room]]
+id = "bedroom_3"
+name = "Bedroom 3"
+level = "first"
+use = "bedroom"
+boundary = [[10.8, 6], [16, 6], [16, 11], [10.8, 11]]
+ceiling_height = 2.8
+
+[[room]]
+id = "bath"
+name = "Bathroom"
+level = "first"
+use = "bathroom"
+boundary = [[10.8, 11], [16, 11], [16, 15], [10.8, 15]]
+ceiling_height = 2.8
+
+[[door]]
+id = "d_master"
+wall = "f_x8"
+offset = 2.5
+width = 1.0
+height = 2.4
+operation = "single_right"
+opens_into = "master"
+
+[[door]]
+id = "d_bedroom_2"
+wall = "f_x8"
+offset = 7.5
+width = 1.0
+height = 2.4
+operation = "single_right"
+opens_into = "bedroom_2"
+
+[[door]]
+id = "d_bedroom_3"
+wall = "f_x108"
+offset = 2.5
+width = 1.0
+height = 2.4
+operation = "single_left"
+opens_into = "bedroom_3"
+
+[[door]]
+id = "d_bath"
+wall = "f_x108"
+offset = 8.0
+width = 0.9
+height = 2.4
+operation = "single_left"
+opens_into = "bath"
+
+[[window]]
+id = "w_master_s"
+wall = "ext_f_1"
+offset = 2.0
+width = 1.8
+height = 1.4
+sill = 0.9
+operation = "casement"
+panes = 2
+
+[[window]]
+id = "w_bedroom_2_w"
+wall = "ext_f_4"
+offset = 2.0
+width = 1.6
+height = 1.4
+sill = 0.9
+operation = "casement"
+panes = 2
+
+[[window]]
+id = "w_bedroom_3_s"
+wall = "ext_f_1"
+offset = 9.4
+width = 2.0
+height = 1.4
+sill = 0.9
+operation = "sliding"
+panes = 2
+
+[[window]]
+id = "w_bedroom_3_e"
+wall = "ext_f_2"
+offset = 2.5
+width = 1.2
+height = 1.4
+sill = 0.9
+operation = "casement"
+panes = 2
+
+[[window]]
+id = "w_bath_e"
+wall = "ext_f_2"
+offset = 7.0
+width = 0.9
+height = 0.9
+sill = 1.2
+operation = "top_hung"
+panes = 1
+
+[[window]]
+id = "w_hall_n"
+wall = "ext_f_3"
+offset = 6.6
+width = 1.2
+height = 1.5
+sill = 0.9
+operation = "fixed"
+panes = 1
+
+# Floor slab of the first floor. `holes` cut openings (here the stair well, between the stair
+# wall faces, from the stair foot to past the landing).
+[[slab]]
+id = "slab_first"
+level = "first"
+outline = [[4, 6], [16, 6], [16, 15], [4, 15]]
+holes = [[[8.115, 10.6], [10.685, 10.6], [10.685, 14.7], [8.115, 14.7]]]
+thickness = 0.2
+
+# ---------------------------------------------------------------- Roof
+[[slab]]
+id = "roof_deck"
+level = "roof"
+outline = [[4, 6], [16, 6], [16, 15], [4, 15]]
+thickness = 0.2
+
+# Flat roof with a fall for drainage and a parapet (1.2 to 2.0 m for this rule pack).
+[[roof]]
+id = "roof"
+level = "roof"
+outline = [[4, 6], [16, 6], [16, 15], [4, 15]]
+thickness = 0.055
+material = "roof_membrane"
+kind = { kind = "flat", fall = 0.0167, parapet_height = 1.2 }
+
+# ---------------------------------------------------------------- Sheets and cameras
+# Drawing sheets for `vastu drawings`: paper size, scale 1:N and a view. `cut_height` is where
+# a plan is cut above the floor (1.2 m shows door and window openings).
+[[sheet]]
+id = "A-100"
+title = "Site plan"
+paper = "A2"
+scale = 100
+view = { kind = "plan", level = "site", cut_height = 1.2 }
+
+[[sheet]]
+id = "A-101"
+title = "Ground floor plan"
+paper = "A2"
+scale = 50
+view = { kind = "plan", level = "ground", cut_height = 1.2 }
+
+[[sheet]]
+id = "A-102"
+title = "First floor plan"
+paper = "A2"
+scale = 50
+view = { kind = "plan", level = "first", cut_height = 1.2 }
+
+# A section cuts along a line [x, y] to [x, y]; this one runs north through the stair hall.
+[[sheet]]
+id = "A-201"
+title = "Section through the stair"
+paper = "A2"
+scale = 50
+view = { kind = "section", from = [9.4, -1], to = [9.4, 18] }
+
+# Services plans draw chosen systems over a level.
+[[sheet]]
+id = "M-101"
+title = "Services plan, ground floor"
+paper = "A2"
+scale = 50
+view = { kind = "services_plan", level = "ground", systems = ["cold_water", "drainage", "power", "fire_alarm"] }
+
+# Cameras for `vastu preview`. A camera whose id ends in _cutaway clips everything above the
+# target height, so you can look into the rooms.
+[[camera]]
+id = "front"
+position = [26, -12, 7]
+target = [10, 10, 3.5]
+fov = 40
+
+[[camera]]
+id = "aerial_cutaway"
+position = [8, -10, 20]
+target = [10, 10, 4.6]
+fov = 45
+
+# ---------------------------------------------------------------- Services
+# Preliminary MEP as model elements. Fixtures sit in rooms; the routers build pipes and cables.
+# Positions are plan x, y in metres. A fixture's rotation turns it in 90 degree steps so its back
+# meets a wall: 0 north wall, 90 west wall, 180 south wall.
+[[fixture]]
+id = "wc_bath"
+room = "bath"
+kind = "wc"
+position = [11.245, 12.0]
+rotation = 90
+
+[[fixture]]
+id = "basin_bath"
+room = "bath"
+kind = "basin"
+position = [13.5, 11.395]
+rotation = 180
+
+[[fixture]]
+id = "shower_bath"
+room = "bath"
+kind = "shower"
+position = [15.3, 14.3]
+rotation = 0
+
+[[fixture]]
+id = "fd_bath"
+room = "bath"
+kind = "floor_drain"
+position = [14.2, 13.0]
+rotation = 0
+
+[[fixture]]
+id = "sink_kitchen"
+room = "kitchen"
+kind = "kitchen_sink"
+position = [13.4, 14.54]
+rotation = 0
+
+# A vertical shaft lets pipes and cables run between levels (plumbing here, from ground to roof).
+[[shaft]]
+id = "shaft_p1"
+outline = [[10.95, 14.3], [11.4, 14.3], [11.4, 14.7], [10.95, 14.7]]
+from = "ground"
+to = "roof"
+purpose = "plumbing"
+
+[[shaft]]
+id = "shaft_e1"
+outline = [[4.2, 14.2], [4.6, 14.2], [4.6, 14.6], [4.2, 14.6]]
+from = "ground"
+to = "roof"
+purpose = "electrical"
+
+# Equipment: things with a size and a place that devices and pipes connect to.
+# Position is [x, y, z] with z above the level's floor.
+[[equipment]]
+id = "tank_roof"
+level = "roof"
+kind = { kind = "water_tank", litres = 2000 }
+position = [13.4, 13.0, 0.379]
+rotation = 0
+
+[[equipment]]
+id = "mh_sewer"
+level = "site"
+kind = { kind = "inspection_chamber", depth_m = 1.2 }
+position = [13.4, 3.0, -0.36]
+rotation = 0
+
+[[equipment]]
+id = "db_main"
+level = "ground"
+room = "store"
+kind = { kind = "distribution_board", ways = 12, main_rating_a = 100 }
+position = [5.0, 11.2, 1.5]
+rotation = 0
+
+[[equipment]]
+id = "fire_panel"
+level = "ground"
+room = "hall_g"
+kind = { kind = "fire_alarm_panel" }
+position = [8.2, 6.4, 1.5]
+rotation = 0
+
+# Devices: lights, sockets and detectors. `position` is plan [x, y]; `height` is above the room
+# floor; `load_w` is the connected load used by the circuit checks (0 for detectors).
+# The electrical rules want a minimum number of double sockets per room (4 in a living room or
+# dining room, 3 per bedroom, 2 in a kitchen, 1 in a hall), so the sockets below are not optional.
+[[device]]
+id = "l_living"
+room = "living"
+kind = { kind = "light", watts = 18 }
+position = [6.0, 8.5]
+height = 2.8
+load_w = 100
+
+[[device]]
+id = "l_hall_g"
+room = "hall_g"
+kind = { kind = "light", watts = 18 }
+position = [9.4, 7.6]
+height = 2.8
+load_w = 100
+
+[[device]]
+id = "l_kitchen"
+room = "kitchen"
+kind = { kind = "light", watts = 18 }
+position = [13.4, 12.5]
+height = 2.8
+load_w = 100
+
+[[device]]
+id = "s_living_1"
+room = "living"
+kind = { kind = "socket", amps = 13, gangs = 2 }
+position = [4.3, 7.6]
+height = 0.45
+load_w = 200
+
+[[device]]
+id = "s_living_2"
+room = "living"
+kind = { kind = "socket", amps = 13, gangs = 2 }
+position = [4.3, 9.6]
+height = 0.45
+load_w = 200
+
+[[device]]
+id = "s_living_3"
+room = "living"
+kind = { kind = "socket", amps = 13, gangs = 2 }
+position = [7.75, 6.8]
+height = 0.45
+load_w = 200
+
+[[device]]
+id = "s_living_4"
+room = "living"
+kind = { kind = "socket", amps = 13, gangs = 2 }
+position = [7.75, 10.2]
+height = 0.45
+load_w = 200
+
+[[device]]
+id = "s_hall_g_1"
+room = "hall_g"
+kind = { kind = "socket", amps = 13, gangs = 2 }
+position = [10.6, 7.2]
+height = 0.45
+load_w = 200
+
+[[device]]
+id = "s_dining_1"
+room = "dining"
+kind = { kind = "socket", amps = 13, gangs = 2 }
+position = [15.7, 6.7]
+height = 0.45
+load_w = 200
+
+[[device]]
+id = "s_dining_2"
+room = "dining"
+kind = { kind = "socket", amps = 13, gangs = 2 }
+position = [15.7, 9.4]
+height = 0.45
+load_w = 200
+
+[[device]]
+id = "s_dining_3"
+room = "dining"
+kind = { kind = "socket", amps = 13, gangs = 2 }
+position = [11.4, 6.3]
+height = 0.45
+load_w = 200
+
+[[device]]
+id = "s_dining_4"
+room = "dining"
+kind = { kind = "socket", amps = 13, gangs = 2 }
+position = [15.0, 9.75]
+height = 0.45
+load_w = 200
+
+[[device]]
+id = "s_kitchen_1"
+room = "kitchen"
+kind = { kind = "socket", amps = 13, gangs = 2 }
+position = [15.7, 12.5]
+height = 1.1
+load_w = 200
+
+[[device]]
+id = "s_kitchen_2"
+room = "kitchen"
+kind = { kind = "socket", amps = 13, gangs = 2 }
+position = [15.7, 11.0]
+height = 1.1
+load_w = 200
+
+# First floor.
+
+[[device]]
+id = "s_master_1"
+room = "master"
+kind = { kind = "socket", amps = 13, gangs = 2 }
+position = [4.3, 7.6]
+height = 0.45
+load_w = 200
+
+[[device]]
+id = "s_master_2"
+room = "master"
+kind = { kind = "socket", amps = 13, gangs = 2 }
+position = [4.3, 9.6]
+height = 0.45
+load_w = 200
+
+[[device]]
+id = "s_master_3"
+room = "master"
+kind = { kind = "socket", amps = 13, gangs = 2 }
+position = [7.75, 6.8]
+height = 0.45
+load_w = 200
+
+[[device]]
+id = "s_bedroom_2_1"
+room = "bedroom_2"
+kind = { kind = "socket", amps = 13, gangs = 2 }
+position = [4.3, 11.6]
+height = 0.45
+load_w = 200
+
+[[device]]
+id = "s_bedroom_2_2"
+room = "bedroom_2"
+kind = { kind = "socket", amps = 13, gangs = 2 }
+position = [4.3, 14.4]
+height = 0.45
+load_w = 200
+
+[[device]]
+id = "s_bedroom_2_3"
+room = "bedroom_2"
+kind = { kind = "socket", amps = 13, gangs = 2 }
+position = [7.75, 11.6]
+height = 0.45
+load_w = 200
+
+[[device]]
+id = "s_bedroom_3_1"
+room = "bedroom_3"
+kind = { kind = "socket", amps = 13, gangs = 2 }
+position = [15.7, 6.6]
+height = 0.45
+load_w = 200
+
+[[device]]
+id = "s_bedroom_3_2"
+room = "bedroom_3"
+kind = { kind = "socket", amps = 13, gangs = 2 }
+position = [15.7, 10.4]
+height = 0.45
+load_w = 200
+
+[[device]]
+id = "s_bedroom_3_3"
+room = "bedroom_3"
+kind = { kind = "socket", amps = 13, gangs = 2 }
+position = [11.0, 10.4]
+height = 0.45
+load_w = 200
+
+[[device]]
+id = "s_hall_f_1"
+room = "hall_f"
+kind = { kind = "socket", amps = 13, gangs = 2 }
+position = [10.6, 7.2]
+height = 0.45
+load_w = 200
+
+# Fire detection: smoke detectors in living spaces, bedrooms, halls and stores, a heat detector
+# in the kitchen, a manual call point at the entrance and a sounder on each floor.
+[[device]]
+id = "sd_living"
+room = "living"
+kind = { kind = "smoke_detector" }
+position = [6.0, 9.5]
+height = 2.75
+load_w = 0
+
+[[device]]
+id = "sd_store"
+room = "store"
+kind = { kind = "smoke_detector" }
+position = [5.0, 13.0]
+height = 2.75
+load_w = 0
+
+[[device]]
+id = "sd_utility"
+room = "utility"
+kind = { kind = "smoke_detector" }
+position = [7.0, 13.0]
+height = 2.75
+load_w = 0
+
+[[device]]
+id = "sd_dining"
+room = "dining"
+kind = { kind = "smoke_detector" }
+position = [13.4, 8.0]
+height = 2.75
+load_w = 0
+
+[[device]]
+id = "sd_hall_g"
+room = "hall_g"
+kind = { kind = "smoke_detector" }
+position = [9.4, 9.2]
+height = 2.75
+load_w = 0
+
+[[device]]
+id = "sd_master"
+room = "master"
+kind = { kind = "smoke_detector" }
+position = [6.0, 8.5]
+height = 2.75
+load_w = 0
+
+[[device]]
+id = "sd_bedroom_2"
+room = "bedroom_2"
+kind = { kind = "smoke_detector" }
+position = [6.0, 13.0]
+height = 2.75
+load_w = 0
+
+[[device]]
+id = "sd_bedroom_3"
+room = "bedroom_3"
+kind = { kind = "smoke_detector" }
+position = [13.4, 8.5]
+height = 2.75
+load_w = 0
+
+[[device]]
+id = "sd_hall_f"
+room = "hall_f"
+kind = { kind = "smoke_detector" }
+position = [9.4, 8.0]
+height = 2.75
+load_w = 0
+
+[[device]]
+id = "hd_kitchen"
+room = "kitchen"
+kind = { kind = "heat_detector" }
+position = [14.5, 12.5]
+height = 2.75
+load_w = 0
+
+[[device]]
+id = "mcp_entrance"
+room = "hall_g"
+kind = { kind = "manual_call_point" }
+position = [10.55, 6.3]
+height = 1.4
+load_w = 0
+
+[[device]]
+id = "snd_ground"
+room = "hall_g"
+kind = { kind = "sounder" }
+position = [8.4, 9.0]
+height = 2.4
+load_w = 0
+
+[[device]]
+id = "snd_first"
+room = "hall_f"
+kind = { kind = "sounder" }
+position = [8.4, 9.0]
+height = 2.4
+load_w = 0
+
+# Systems tell the routers what to connect. With route = "auto" Vastu builds the pipes,
+# ducts and cables, keeps them inside ceiling voids and shafts, sizes them and checks clashes.
+[[system]]
+id = "cold_water"
+kind = "cold_water"
+name = "Cold water from the roof tank"
+source = "tank_roof"
+route = "auto"
+
+[[system]]
+id = "drainage"
+kind = "drainage"
+name = "Soil and waste to the sewer chamber"
+source = "mh_sewer"
+route = "auto"
+
+[[system]]
+id = "power"
+kind = "power"
+name = "Sub-mains from the main board"
+source = "db_main"
+route = "auto"
+
+[[system]]
+id = "fire_alarm"
+kind = "fire_alarm"
+name = "Fire detection loop"
+source = "fire_panel"
+route = "auto"
+
+# Circuits: `board` and `way` pick the breaker, `devices` lists what it feeds. Detectors and
+# sounders are on the fire alarm loop, not on a power circuit.
+[[circuit]]
+id = "c_lights"
+board = "db_main"
+way = 1
+purpose = "lighting"
+protective_device_a = 10
+devices = ["l_living", "l_hall_g", "l_kitchen"]
+cable = { kind = "cable", cores = 3, csa_mm2 = 1.5 }
+
+[[circuit]]
+id = "c_sockets_ground"
+board = "db_main"
+way = 2
+purpose = "sockets"
+protective_device_a = 20
+devices = ["s_living_1", "s_living_2", "s_living_3", "s_living_4", "s_hall_g_1", "s_dining_1", "s_dining_2", "s_dining_3", "s_dining_4", "s_kitchen_1", "s_kitchen_2"]
+cable = { kind = "cable", cores = 3, csa_mm2 = 4 }
+
+[[circuit]]
+id = "c_sockets_first"
+board = "db_main"
+way = 3
+purpose = "sockets"
+protective_device_a = 20
+devices = ["s_master_1", "s_master_2", "s_master_3", "s_bedroom_2_1", "s_bedroom_2_2", "s_bedroom_2_3", "s_bedroom_3_1", "s_bedroom_3_2", "s_bedroom_3_3", "s_hall_f_1"]
+cable = { kind = "cable", cores = 3, csa_mm2 = 4 }
