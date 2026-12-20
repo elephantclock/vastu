@@ -53,7 +53,7 @@ impl Sketch<'_> {
     fn text(&mut self, x: f64, y: f64, h: f64, s: impl Into<String>, align: Align) {
         let at = self.pt(x, y);
         self.view
-            .push("E-ANNO-TEXT", text(at, h * self.mm, align, s));
+            .push("EL-ANNO-TEXT", text(at, h * self.mm, align, s));
     }
 
     fn rect(&mut self, layer: &str, x: f64, y: f64, w: f64, h: f64) {
@@ -77,7 +77,7 @@ fn board_column(s: &mut Sketch<'_>, x: f64, y: f64, board: &BoardData) -> f64 {
         board.circuits.len(),
         board.demand_a
     ));
-    s.rect("E-ONE-BOARD", x, y, COLUMN - 6.0, 14.0);
+    s.rect("EL-ONE-BOARD", x, y, COLUMN - 6.0, 14.0);
     for (i, l) in head.iter().enumerate() {
         s.text(
             x + 3.0,
@@ -89,7 +89,7 @@ fn board_column(s: &mut Sketch<'_>, x: f64, y: f64, board: &BoardData) -> f64 {
     }
     let top = y + 14.0;
     let last = top + 3.0 + PITCH * board.circuits.len() as f64;
-    s.line("E-ONE-BUS", (bus, top), (bus, last - PITCH * 0.5));
+    s.line("EL-ONE-BUS", (bus, top), (bus, last - PITCH * 0.5));
     for (i, c) in board.circuits.iter().enumerate() {
         let ry = top + 3.0 + PITCH * (i as f64 + 0.5);
         s.line("E-ONE", (bus, ry), (bus + 5.0, ry));
@@ -116,9 +116,9 @@ fn board_column(s: &mut Sketch<'_>, x: f64, y: f64, board: &BoardData) -> f64 {
 
 fn ensure_one_line_layers(view: &mut View) {
     ensure_layer(view, "E-ONE", 0.25, LineType::Continuous);
-    ensure_layer(view, "E-ONE-BUS", 0.5, LineType::Continuous);
-    ensure_layer(view, "E-ONE-BOARD", 0.35, LineType::Continuous);
-    ensure_layer(view, "E-ANNO-TEXT", 0.13, LineType::Continuous);
+    ensure_layer(view, "EL-ONE-BUS", 0.5, LineType::Continuous);
+    ensure_layer(view, "EL-ONE-BOARD", 0.35, LineType::Continuous);
+    ensure_layer(view, "EL-ANNO-TEXT", 0.13, LineType::Continuous);
 }
 
 fn board_rows(b: &BoardData) -> Table {
@@ -203,11 +203,11 @@ pub(crate) fn single_line(
         // Sub-main bus across all child boards, fed from the main board column.
         let n = shown.len();
         let first_child = shown.iter().position(|d| d.parent.is_some());
-        s.line("E-ONE-BUS", (8.0, y0 - 36.0), (8.0, y0));
+        s.line("EL-ONE-BUS", (8.0, y0 - 36.0), (8.0, y0));
         s.text(11.0, y0 - 30.0, TEXT, "Main incomer and meter", Align::Left);
         if let Some(fc) = first_child {
             let (x_a, x_b) = (8.0, COLUMN * (n - 1) as f64 + 8.0);
-            s.line("E-ONE-BUS", (x_a, bus_y), (x_b, bus_y));
+            s.line("EL-ONE-BUS", (x_a, bus_y), (x_b, bus_y));
             for (i, d) in shown.iter().enumerate().skip(fc) {
                 let x = COLUMN * i as f64 + 8.0;
                 s.line("E-ONE", (x, bus_y), (x, y0));
@@ -225,7 +225,7 @@ pub(crate) fn single_line(
             }
         }
     } else if let Some(d) = shown.first() {
-        s.line("E-ONE-BUS", (8.0, y0 - 36.0), (8.0, y0));
+        s.line("EL-ONE-BUS", (8.0, y0 - 36.0), (8.0, y0));
         let feed = match (&d.parent, &d.submain) {
             (Some(p), Some((cable, len))) => {
                 format!("Sub-main from {} : {cable}, {len:.0} m", p.to_uppercase())
@@ -335,7 +335,7 @@ pub(crate) fn riser_view(b: &Building, systems: &[&System], scale: u32) -> Resul
     let f = (340.0 / (zmax - zmin)).min(45.0);
     let mut view = View::default();
     ensure_layer(&mut view, "X-FFL", 0.13, LineType::Centre);
-    ensure_layer(&mut view, "E-ANNO-TEXT", 0.13, LineType::Continuous);
+    ensure_layer(&mut view, "EL-ANNO-TEXT", 0.13, LineType::Continuous);
     ensure_layer(&mut view, "X-LEAD", 0.09, LineType::Continuous);
     let mut s = Sketch {
         view: &mut view,
@@ -392,7 +392,7 @@ pub(crate) fn riser_view(b: &Building, systems: &[&System], scale: u32) -> Resul
                     let zm = (na.position[2] + nb.position[2]) / 2.0;
                     let at = s.pt(x - 1.2, yz(zm));
                     s.view.push(
-                        "E-ANNO-TEXT",
+                        "EL-ANNO-TEXT",
                         Shape::Text(Text {
                             at,
                             height: TEXT * mm,
