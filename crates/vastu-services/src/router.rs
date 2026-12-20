@@ -632,7 +632,15 @@ impl Router<'_> {
         if !self.gravity {
             for (v, x) in self.vertices.iter().enumerate() {
                 let p = &self.space.planes[x.plane];
-                z[v] = (p.hi - lane(self.kind)).max(p.lo);
+                // HVAC block (w22-hvac): ducts run on the centre line of the void so that
+                // the deepest duct that fits is as deep as the void.
+                let duct = matches!(self.kind, SystemKind::HvacSupply | SystemKind::HvacReturn)
+                    && p.kind == PlaneKind::Void;
+                z[v] = if duct {
+                    (p.hi + p.lo) / 2.0
+                } else {
+                    (p.hi - lane(self.kind)).max(p.lo)
+                };
             }
             return z;
         }

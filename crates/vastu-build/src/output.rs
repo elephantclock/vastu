@@ -444,6 +444,9 @@ impl BuildOutput {
                         "findings": vastu_services::check(b, &pack),
                         "report": vastu_services::report(b, &pack),
                     "networks": b.systems,
+                    // HVAC block (w22-hvac): loads, units, pairs, ducts.
+                    "hvac": vastu_services::hvac::present(b)
+                        .then(|| vastu_services::hvac::report(b, &pack)),
                     }))?,
                 )?
             }

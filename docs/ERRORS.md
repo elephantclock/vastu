@@ -312,6 +312,50 @@
 - Fix: Check the driver and adapter limits or use a smaller preview.
 - Example: `preview exceeds adapter limits`
 
+## E-HVC
+
+### E-HVC-001 — AC unit does not cover its zone
+
+- Cause: The indoor unit's cooling capacity is below the estimated peak cooling load of the rooms it serves. Loads use a simplified practice method and are preliminary.
+- Fix: Choose a larger indoor unit, split the zone, or reassign rooms to another unit.
+- Example: `ac_in_master 5.3 kW serves 6.1 kW`
+
+### E-HVC-002 — Outdoor unit capacity below its indoor units
+
+- Cause: The outdoor unit paired with indoor units has less cooling capacity than their total, or an indoor unit has no outdoor unit.
+- Fix: Add or enlarge an outdoor unit, or change the pairing.
+- Example: `ac_out_1 12.5 kW serves 14.1 kW`
+
+### E-HVC-003 — Outdoor unit placement
+
+- Cause: An outdoor unit is not on a roof, is closer than 1 m to the plot boundary (RAK-137), or stands outside the roof plant zone.
+- Fix: Move the unit to the roof plant zone, at least 1 m from the boundary.
+- Example: `ac_out_3 0.6 m from the boundary`
+
+### E-HVC-004 — Duct does not fit the ceiling void
+
+- Cause: A duct sized by velocity is deeper than the ceiling void or too flat to be practical.
+- Fix: Deepen the void, split the duct, add a unit or reduce the airflow.
+- Example: `segment s4 needs 700 x 150 mm in a 120 mm void`
+
+### E-HVC-005 — Air-conditioned room without terminals
+
+- Cause: A room served by an AC unit has no supply diffuser or no return grille.
+- Fix: Add a supply diffuser and a return grille to the room.
+- Example: `master_bedroom has no return grille`
+
+### E-HVC-006 — Extract fan missing or too small
+
+- Cause: Every bathroom and WC needs an extract fan of at least 24 L/s (50 cfm) and every kitchen one of at least 47 L/s (100 cfm) (GS-147, GS-148).
+- Fix: Add an extract fan device of the required rate to the room.
+- Example: `bath_2 has no extract fan`
+
+### E-HVC-007 — Condensate not drained to a trap
+
+- Cause: An indoor unit's condensate does not reach a floor-drain trap that discharges to the drainage system (RAK-188).
+- Fix: Connect the unit to the condensate system and give it a floor drain as source.
+- Example: `ac_in_foyer has no condensate route`
+
 ## E-IFC
 
 ### E-IFC-001 — Invalid IFC export input
@@ -887,6 +931,26 @@
 - Cause: The wall may collapse during cutting.
 - Fix: Increase wall thickness.
 - Example: `1 µm wall`
+
+## W-HVC
+
+### W-HVC-008 — Refrigerant line over the practice limit
+
+- Cause: A refrigerant line is longer, or its height difference larger, than the practice limits.
+- Fix: Move the outdoor unit nearer, or review the line sizes with the unit maker.
+- Example: `ac_in_master line 52 m`
+
+### W-HVC-009 — Whole-house load far from the Dubai benchmark
+
+- Cause: The whole-house cooling load per floor area differs strongly from the Dubai DX figure of 0.160 kW/m2 (SBE-069). A sanity warning only: the figure is for Dubai.
+- Fix: Check envelope, glazing and internal gain inputs.
+- Example: `0.31 kW/m2 against 0.160`
+
+### W-HVC-010 — Room not assigned to an indoor unit
+
+- Cause: An air-conditioned room has no indoor unit on its level to serve it.
+- Fix: Add an indoor unit on that level.
+- Example: `study has no unit on first`
 
 ## W-MAT
 

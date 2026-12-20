@@ -178,6 +178,8 @@ fn device_type(kind: &DeviceKind) -> &str {
         DeviceKind::ManualCallPoint => "Manual call point",
         DeviceKind::Sounder => "Sounder",
         DeviceKind::ExtractFan { .. } => "Extract fan",
+        DeviceKind::Diffuser { supply: true, .. } => "Supply diffuser",
+        DeviceKind::Diffuser { supply: false, .. } => "Return grille",
         DeviceKind::Thermostat => "Thermostat",
         DeviceKind::EmergencyLight => "Emergency light",
         DeviceKind::Other { name } => name,

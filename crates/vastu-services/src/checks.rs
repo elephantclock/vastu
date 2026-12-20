@@ -119,10 +119,19 @@ fn hits(a: P3, b: P3, lo: P3, hi: P3) -> bool {
 /// Run every network check on every system of the building.
 pub fn check(b: &Building, pack: &RulePack) -> Vec<Finding> {
     let mut out = Vec::new();
+    let mut space = None;
     if b.systems.iter().any(|s| s.auto) {
         // Void depths, as the router sees them (W-SVC-008).
-        crate::space::Space::new(b, b.structure.as_ref(), pack, &mut out);
+        space = Some(crate::space::Space::new(
+            b,
+            b.structure.as_ref(),
+            pack,
+            &mut out,
+        ));
     }
+    // --- HVAC block (w22-hvac) ---
+    out.extend(crate::hvac::check_with(b, pack, space.as_ref()));
+    // --- end HVAC block ---
     let obstacles = b.structure.as_ref().map(members).unwrap_or_default();
     let plot = b
         .site

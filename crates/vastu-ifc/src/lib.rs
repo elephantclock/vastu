@@ -1182,6 +1182,16 @@ impl<'a> Writer<'a> {
                 ManualCallPoint => ("IFCALARM", ".BREAKGLASSBUTTON.", "Manual call point".into()),
                 Sounder => ("IFCALARM", ".SIREN.", "Sounder".into()),
                 ExtractFan { .. } => ("IFCFAN", ".PROPELLORAXIAL.", "Extract fan".into()),
+                Diffuser { supply, .. } => (
+                    "IFCAIRTERMINAL",
+                    if *supply { ".DIFFUSER." } else { ".GRILLE." },
+                    if *supply {
+                        "Supply diffuser"
+                    } else {
+                        "Return grille"
+                    }
+                    .into(),
+                ),
                 Thermostat => ("IFCSENSOR", ".TEMPERATURESENSOR.", "Thermostat".into()),
                 EmergencyLight => (
                     "IFCLIGHTFIXTURE",

@@ -756,3 +756,245 @@ value = "ph120_cable"
 description = "PH 120 fire-resistant cable, segregated (DoE p55-56 EL-098, EL-099)"
 source = "practice, cf. DoE Wiring Regulations 2020 p55-56 EL-098, EL-099; not a code citation"
 status = "default"
+
+# --- HVAC block (w22-hvac): cooling loads, units, ducts. Practice values, preliminary. ---
+
+[values."hvac.indoor_c"]
+value = 24
+unit = "ratio"
+description = "Indoor design dry-bulb temperature (value in C)"
+source = "practice; not a code clause"
+status = "default"
+
+[values."hvac.outdoor_c"]
+value = 46
+unit = "ratio"
+description = "Outdoor design dry-bulb temperature (UAE summer, practice; Dubai sheets use similar) (value in C)"
+source = "practice; not a code clause"
+status = "default"
+
+[values."hvac.u_wall"]
+value = 0.45
+unit = "ratio"
+description = "U-value of the insulated external wall (200 block, 60 insulation), simplified (value in W/m2K)"
+source = "practice; not a code clause"
+status = "default"
+
+[values."hvac.u_roof"]
+value = 0.35
+unit = "ratio"
+description = "U-value of the insulated roof, simplified (value in W/m2K)"
+source = "practice; not a code clause"
+status = "default"
+
+[values."hvac.u_glass"]
+value = 2.4
+unit = "ratio"
+description = "U-value of double glazing, simplified (value in W/m2K)"
+source = "practice; not a code clause"
+status = "default"
+
+[values."hvac.shgc"]
+value = 0.35
+unit = "ratio"
+description = "Solar heat gain coefficient of the glazing, simplified"
+source = "practice; not a code clause"
+status = "default"
+
+[values."hvac.solar_north"]
+value = 120
+unit = "ratio"
+description = "Peak solar irradiance class on a north-facing glazing (orientation class, not a solar model) (value in W/m2)"
+source = "practice; not a code clause"
+status = "default"
+
+[values."hvac.solar_east"]
+value = 420
+unit = "ratio"
+description = "Peak solar irradiance class on east-facing glazing (value in W/m2)"
+source = "practice; not a code clause"
+status = "default"
+
+[values."hvac.solar_south"]
+value = 300
+unit = "ratio"
+description = "Peak solar irradiance class on south-facing glazing (value in W/m2)"
+source = "practice; not a code clause"
+status = "default"
+
+[values."hvac.solar_west"]
+value = 450
+unit = "ratio"
+description = "Peak solar irradiance class on west-facing glazing (value in W/m2)"
+source = "practice; not a code clause"
+status = "default"
+
+[values."hvac.dt_wall_extra"]
+value = 15
+unit = "ratio"
+description = "Extra equivalent temperature difference on external walls for solar and thermal mass (value in K)"
+source = "practice; not a code clause"
+status = "default"
+
+[values."hvac.dt_roof_extra"]
+value = 30
+unit = "ratio"
+description = "Extra equivalent temperature difference on exposed roofs for solar and thermal mass (value in K)"
+source = "practice; not a code clause"
+status = "default"
+
+[values."hvac.area_per_person"]
+value = 10
+unit = "m2"
+description = "Floor area per occupant for living spaces (bedrooms count 2, others at least 1)"
+source = "practice; not a code clause"
+status = "default"
+
+[values."hvac.person_w"]
+value = 120
+unit = "ratio"
+description = "Heat gain per occupant, sensible plus latent (value in W)"
+source = "practice; not a code clause"
+status = "default"
+
+[values."hvac.lighting_w_m2"]
+value = 10
+unit = "ratio"
+description = "Lighting heat gain (value in W/m2)"
+source = "practice; not a code clause"
+status = "default"
+
+[values."hvac.equipment_w_m2"]
+value = 10
+unit = "ratio"
+description = "Equipment heat gain, rooms in general (value in W/m2)"
+source = "practice; not a code clause"
+status = "default"
+
+[values."hvac.equipment_kitchen_w_m2"]
+value = 30
+unit = "ratio"
+description = "Equipment heat gain, kitchens (value in W/m2)"
+source = "practice; not a code clause"
+status = "default"
+
+[values."hvac.fresh_air_area_ls_m2"]
+value = 0.15
+unit = "ratio"
+description = "Fresh air per floor area, ASHRAE 62.2 style whole-house rate as cited for Dubai (value in L/s/m2)"
+source = "cited GS-147, GS-019 to GS-021 (rate paraphrased, practice); not a code clause"
+status = "default"
+
+[values."hvac.fresh_air_person_ls"]
+value = 3.5
+unit = "ratio"
+description = "Fresh air per occupant, ASHRAE 62.2 style (value in L/s)"
+source = "cited GS-147, GS-019 to GS-021 (rate paraphrased, practice); not a code clause"
+status = "default"
+
+[values."hvac.fresh_air_w_per_ls"]
+value = 48
+unit = "ratio"
+description = "Cooling load of one litre per second of outdoor air (sensible plus latent) (value in W per L/s)"
+source = "practice; not a code clause"
+status = "default"
+
+[values."hvac.safety_factor"]
+value = 1.15
+unit = "ratio"
+description = "Safety factor on the summed room load"
+source = "practice; not a code clause"
+status = "default"
+
+[values."hvac.benchmark_kw_m2"]
+value = 0.16
+unit = "ratio"
+description = "Dubai DX thermal load estimate per m2 of built-up area (sanity warning only, Dubai figure) (value in kW/m2)"
+source = "cited SBE-069 (Dubai); not a code clause"
+status = "default"
+
+[values."hvac.benchmark_tolerance"]
+value = 0.5
+unit = "ratio"
+description = "Whole-house load outside benchmark times (1 - x) to (1 + x) raises a warning"
+source = "practice; not a code clause"
+status = "default"
+
+[values."hvac.airflow_ls_per_kw"]
+value = 52
+unit = "ratio"
+description = "Supply airflow per kW of cooling (12 K supply difference, 75 % sensible) (value in L/s per kW)"
+source = "practice; not a code clause"
+status = "default"
+
+[values."hvac.velocity_main"]
+value = 4
+unit = "ratio"
+description = "Duct velocity in mains (value in m/s)"
+source = "practice; not a code clause"
+status = "default"
+
+[values."hvac.velocity_branch"]
+value = 3
+unit = "ratio"
+description = "Duct velocity in branches (value in m/s)"
+source = "practice; not a code clause"
+status = "default"
+
+[values."hvac.duct_aspect_max"]
+value = 8
+unit = "ratio"
+description = "Largest width to height of a rectangular duct before it is reported as not fitting"
+source = "practice; not a code clause"
+status = "default"
+
+[values."hvac.unit_boundary_clearance"]
+value = 1.0
+unit = "m"
+description = "Least distance from an outdoor unit to the plot boundary"
+source = "cited RAK-137, RAK-136 (RAK proxy); not a code clause"
+status = "default"
+
+[values."hvac.combination_max"]
+value = 1.0
+unit = "ratio"
+description = "Total indoor capacity per outdoor unit capacity (matched pairs)"
+source = "practice; not a code clause"
+status = "default"
+
+[values."hvac.refrigerant_length_max"]
+value = 50
+unit = "m"
+description = "Longest refrigerant line between an indoor and its outdoor unit"
+source = "practice; not a code clause"
+status = "default"
+
+[values."hvac.refrigerant_height_max"]
+value = 20
+unit = "m"
+description = "Largest height difference between indoor and outdoor unit"
+source = "practice; not a code clause"
+status = "default"
+
+[values."hvac.extract_bath_ls"]
+value = 24
+unit = "ratio"
+description = "Bathroom and WC extract (50 cfm) (value in L/s)"
+source = "cited GS-148 (Dubai, ASHRAE 62.2-2007); not a code clause"
+status = "default"
+
+[values."hvac.extract_kitchen_ls"]
+value = 47
+unit = "ratio"
+description = "Kitchen extract (100 cfm) (value in L/s)"
+source = "cited GS-148 (Dubai, ASHRAE 62.2-2007); not a code clause"
+status = "default"
+
+[values."hvac.infiltration_ach"]
+value = 0.5
+unit = "ratio"
+description = "Air changes per hour of infiltration, added to the outdoor air load (value in 1/h)"
+source = "practice; not a code clause"
+status = "default"
+
+# --- end HVAC block ---

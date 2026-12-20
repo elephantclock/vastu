@@ -145,7 +145,10 @@ pub(super) fn services(out: &mut Output, b: &Building) -> Result<()> {
                 });
                 // Slightly different sections per leg keep coincident corners of meeting
                 // legs apart, so every merged mesh stays a set of closed shells.
-                let k = 1.0 + 0.002 * (m.positions.len() / 8 % 5) as f64;
+                // (HVAC task: parallel line sets of one outdoor unit run on top of each other, so
+                // the factor is spread by the golden ratio and never repeats.)
+                let n = (m.positions.len() / 8) as f64;
+                let k = 1.0 + 0.02 * (n * 0.618_033_988_749_895).fract();
                 let size = [size[0] * k, size[1] * k];
                 prism(m, w[0], w[1], size, 0.45 * size[0].max(size[1]));
             }

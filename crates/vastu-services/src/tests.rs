@@ -14,7 +14,7 @@ fn level(id: &str, elevation: f64, height: f64) -> Level {
     }
 }
 
-fn pack() -> RulePack {
+pub(crate) fn pack() -> RulePack {
     RulePack {
         id: "p".into(),
         name: "p".into(),
@@ -26,7 +26,7 @@ fn pack() -> RulePack {
     }
 }
 
-fn system(id: &str, kind: SystemKind, source: &str, at: P3) -> System {
+pub(crate) fn system(id: &str, kind: SystemKind, source: &str, at: P3) -> System {
     System {
         id: id.into(),
         kind,
@@ -45,7 +45,7 @@ fn system(id: &str, kind: SystemKind, source: &str, at: P3) -> System {
 }
 
 /// Two storeys over a site level, a plumbing shaft, a roof tank and a buried chamber.
-fn house(purpose: ShaftPurpose) -> Building {
+pub(crate) fn house(purpose: ShaftPurpose) -> Building {
     let mut b = Building {
         levels: vec![
             level("site", 0.0, 2.0),
