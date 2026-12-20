@@ -42,6 +42,8 @@ const ENTRY: u32 = 300;
 const OVERLAP: u32 = 2000;
 /// Step inside the clearance to another service.
 const NEAR: u32 = 200;
+/// Extra cost accepted to meet the network at a clear cell.
+const DETOUR: u32 = 600;
 const NONE: u32 = u32::MAX;
 const DIRS: [(i64, i64); 4] = [(1, 0), (-1, 0), (0, 1), (0, -1)];
 
@@ -78,6 +80,9 @@ struct Router<'a> {
     prev: Vec<u32>,
     stamp: Vec<u32>,
     generation: u32,
+    /// Children per vertex, and whether an element hangs on it.
+    kids: Vec<u32>,
+    hung: Vec<bool>,
 }
 
 /// Route one auto system in place: replace its nodes (keeping the sources) and segments.
@@ -104,6 +109,8 @@ pub(crate) fn route(
         prev: vec![NONE; space.cells * 5],
         stamp: vec![0; space.cells * 5],
         generation: 0,
+        kids: Vec::new(),
+        hung: Vec::new(),
     };
     let mut sources: Vec<Node> = system
         .nodes
@@ -127,6 +134,7 @@ pub(crate) fn route(
                 let v = r
                     .vertex_at(plane, cell)
                     .unwrap_or_else(|| r.add(plane, cell, None, None));
+                r.hung[v] = true;
                 r.hangs.push(Hang {
                     vertex: v,
                     element: element.clone(),
@@ -208,14 +216,17 @@ pub(crate) fn route(
             }
         }
         match joined {
-            Some(v) => r.hangs.push(Hang {
-                vertex: v,
-                element: id.clone(),
-                at,
-                source: false,
-                soil,
-                chamber,
-            }),
+            Some(v) => {
+                r.hung[v] = true;
+                r.hangs.push(Hang {
+                    vertex: v,
+                    element: id.clone(),
+                    at,
+                    source: false,
+                    soil,
+                    chamber,
+                });
+            }
             None => unrouted.push(id.clone()),
         }
     }
@@ -344,7 +355,32 @@ impl Router<'_> {
             rise,
         });
         self.tree[self.space.planes[plane].offset + cell] = v as u32 + 1;
+        self.kids.push(0);
+        self.hung.push(false);
+        if let Some(q) = parent {
+            self.kids[q] += 1;
+        }
         v
+    }
+
+    /// The stretch of network from `v` up to the nearest branch, hang or source is clear of
+    /// other services (a branch at `v` would make it a segment of its own).
+    fn stretch_clear(&self, v: usize) -> bool {
+        let Some(m) = self.mask.as_ref() else {
+            return true;
+        };
+        let mut at = Some(v);
+        while let Some(u) = at {
+            let x = &self.vertices[u];
+            if m[self.space.planes[x.plane].offset + x.cell] & (E_X | E_Y | E_V) != 0 {
+                return false;
+            }
+            if u != v && (self.kids[u] > 1 || self.hung[u]) {
+                return true;
+            }
+            at = x.parent;
+        }
+        true
     }
 
     /// Plane and nearest free cell (preferring cells outside walls) for an element.
@@ -421,15 +457,30 @@ impl Router<'_> {
         self.prev[start] = NONE;
         heap.push(Reverse((0u32, start as u32)));
         let mut hit = None;
+        let mut fallback: Option<(u32, usize)> = None;
         let mut next = Vec::with_capacity(8);
         while let Some(Reverse((d, s))) = heap.pop() {
             let s = s as usize;
             if self.stamp[s] != g || self.dist[s] != d {
                 continue;
             }
-            if self.tree[s / 5] != 0 {
-                hit = Some(s);
+            if fallback.is_some_and(|(fd, _)| d > fd + DETOUR) {
                 break;
+            }
+            if self.tree[s / 5] != 0 {
+                // Coordination (w24-svc-coord): meet the network where it is clear of other
+                // services, if that costs little more. Where it is not clear it passes them
+                // only because it ends at a terminal they share, and a branch there would
+                // leave the run before the branch in conflict.
+                let clear = self.stretch_clear(self.tree[s / 5] as usize - 1);
+                if clear {
+                    hit = Some(s);
+                    break;
+                }
+                if fallback.is_none() {
+                    fallback = Some((d, s));
+                }
+                continue;
             }
             next.clear();
             self.moves(s, &mut next);
@@ -443,7 +494,7 @@ impl Router<'_> {
                 }
             }
         }
-        let mut s = hit?;
+        let mut s = hit.or(fallback.map(|(_, s)| s))?;
         let mut parent = self.tree[s / 5] as usize - 1;
         let mut child = self.prev[s];
         while child != NONE {
@@ -512,10 +563,10 @@ impl Router<'_> {
             if let Some(n) = target.cell(gi, gj)
                 && self.passable(q, n)
             {
-                let hit = self
-                    .mask
-                    .as_ref()
-                    .is_some_and(|m| m[target.offset + n] & E_V != 0);
+                // A riser passes every service between the two planes' lanes.
+                let hit = self.mask.as_ref().is_some_and(|m| {
+                    m[target.offset + n] & E_V != 0 || m[p.offset + c] & E_V != 0
+                });
                 out.push((
                     (target.offset + n) * 5 + 4,
                     cost + if hit { OVERLAP } else { 0 },
