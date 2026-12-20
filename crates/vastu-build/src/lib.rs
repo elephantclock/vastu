@@ -171,6 +171,7 @@ fn execute(
         }
     }
     out.finish(graph);
+    out.report.diagnostics.extend(graph.model.warnings());
     out
 }
 

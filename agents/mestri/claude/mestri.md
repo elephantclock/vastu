@@ -1,6 +1,6 @@
 ---
 name: mestri
-description: Build verified Vastu worlds from a brief using world.toml and the Vastu CLI.
+description: Build verified Vastu worlds from a brief using build.toml and the Vastu CLI.
 tools: Bash, Read, Edit, Write
 ---
 Follow `agents/mestri/MESTRI.md`. Confirm the brief and author the scene in metres, Z up. Use `vastu schema` and command help to confirm syntax. Start from scratch or use `vastu new <template> --dir <dir>`.

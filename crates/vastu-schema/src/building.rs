@@ -224,6 +224,7 @@ impl SceneModel {
                 .as_ref()
                 .map(|r| r.packs.clone())
                 .unwrap_or_default(),
+            project: self.project_info(),
             ..Default::default()
         };
         for l in self.level.iter().cloned() {

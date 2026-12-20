@@ -10,7 +10,7 @@ impl World {
             std::env::temp_dir().join(format!("vastu-cli-replay-{case}-{}", std::process::id()));
         fs::create_dir(&path).unwrap();
         fs::write(
-            path.join("world.toml"),
+            path.join("build.toml"),
             "
 world.name = 'replay-cli'
 world.seed = 10

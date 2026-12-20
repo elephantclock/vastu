@@ -352,7 +352,7 @@ impl SceneModel {
         };
         let authored = |source: Option<String>, status: Option<ValueStatus>| {
             (
-                source.unwrap_or_else(|| "world.toml".into()),
+                source.unwrap_or_else(|| "build.toml".into()),
                 status.map_or(bim::ValueStatus::Assumed, Into::into),
             )
         };
@@ -384,7 +384,7 @@ impl SceneModel {
             if let Some(v) = value {
                 *slot = bim::DesignValue::new(
                     positive("structural", "structural", field, v)?,
-                    "world.toml",
+                    "build.toml",
                     bim::ValueStatus::Assumed,
                 );
             }
@@ -400,7 +400,7 @@ impl SceneModel {
                 ));
             }
             st.loads.superimposed_dead =
-                bim::DesignValue::new(v, "world.toml", bim::ValueStatus::Assumed);
+                bim::DesignValue::new(v, "build.toml", bim::ValueStatus::Assumed);
         }
         for l in settings.live {
             if !nonneg(l.kn_m2) {

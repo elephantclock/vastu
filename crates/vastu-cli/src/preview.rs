@@ -401,7 +401,7 @@ mod tests {
                 std::env::temp_dir().join(format!("vastu-proposal-{label}-{}", std::process::id()));
             fs::create_dir(&root).unwrap();
             fs::write(
-                root.join("world.toml"),
+                root.join("build.toml"),
                 r#"
                 world.name = "CPU proposal"
                 structure = [{id="box", kind="box", size=[3, 2, 4]}]
@@ -416,7 +416,7 @@ mod tests {
         }
 
         fn preview(&self, args: &[&str]) -> Value {
-            let source = self.0.join("world.toml");
+            let source = self.0.join("build.toml");
             let cli = crate::Cli::try_parse_from(
                 [
                     "vastu",

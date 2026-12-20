@@ -12,12 +12,19 @@ use vastu_worker::{WorkerError, documents};
 
 /// Printed when no date is given. Fixed so output never depends on the clock.
 const DEFAULT_DATE: &str = "2026-01-01";
-const REVISION: &str = "A";
 
 #[derive(clap::Args)]
 pub(super) struct Options {
-    #[arg(long, default_value = "world.toml")]
-    world: String,
+    /// Path to the build file. Default: build.toml in the current directory.
+    #[arg(
+        short = 'f',
+        long = "file",
+        alias = "world",
+        value_name = "PATH",
+        default_value = "",
+        hide_default_value = true
+    )]
+    pub(crate) world: String,
     /// Output directory, relative to the world directory.
     #[arg(long, default_value = ".vastu/worker")]
     out: PathBuf,
@@ -70,8 +77,9 @@ pub(super) fn run(o: Options) -> Report {
             format!("unsupported format '{bad}', choose pdf, csv or xlsx"),
         );
     }
-    let date = o.date.as_deref().unwrap_or(DEFAULT_DATE);
-    if !valid_date(date) {
+    if let Some(date) = o.date.as_deref()
+        && !valid_date(date)
+    {
         return usage("worker", format!("invalid date '{date}', use YYYY-MM-DD"));
     }
     let model = match read_model(&o.world) {
@@ -94,6 +102,14 @@ pub(super) fn run(o: Options) -> Report {
             vec![worker_problem(&o.world, &WorkerError::NoStructure)],
         );
     };
+    // Date: --date, else the project date from the world file, else the fixed default.
+    let date = o
+        .date
+        .as_deref()
+        .or(building.project.date.as_deref())
+        .unwrap_or(DEFAULT_DATE);
+    let revision = building.project.revision_id();
+    let header = building.header_lines(Some(date));
     let docs = match documents(&building) {
         Ok(d) => d,
         Err(e) => return Report::new("worker", json!({}), vec![worker_problem(&o.world, &e)]),
@@ -141,15 +157,18 @@ pub(super) fn run(o: Options) -> Report {
                 for t in tables {
                     write(
                         &format!("{}.csv", t.file),
-                        vastu_worker::csv(t).into_bytes(),
+                        vastu_worker::csv_with_header(t, &header).into_bytes(),
                     )?;
                 }
             }
             if formats.iter().any(|f| f == "xlsx") {
-                write(&format!("{stem}.xlsx"), vastu_worker::xlsx(tables))?;
+                write(
+                    &format!("{stem}.xlsx"),
+                    vastu_worker::xlsx_with_header(tables, &header),
+                )?;
             }
             if formats.iter().any(|f| f == "pdf") {
-                let bytes = vastu_worker::pdf(&building, date, REVISION, pages).map_err(wp)?;
+                let bytes = vastu_worker::pdf(&building, date, revision, pages).map_err(wp)?;
                 write(&format!("{stem}.pdf"), bytes)?;
             }
         }

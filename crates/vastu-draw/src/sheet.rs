@@ -7,6 +7,12 @@ use crate::writers::{self, Map};
 use crate::{DrawError, ScheduleKind, elevation, invalid, plan, schedule, section, site_plan};
 
 const MARGIN: f64 = 8.0;
+/// Most recent revisions listed in a title block.
+const REVISION_ROWS: usize = 4;
+/// Longest revision note printed, in characters.
+const NOTE_CHARS: usize = 60;
+/// Horizontal offsets in millimetres of the id, date and note columns.
+const REVISION_COLUMNS: [f64; 3] = [0.0, 12.0, 34.0];
 
 /// ISO 216 paper sizes.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -79,6 +85,11 @@ pub struct SheetInfo {
     pub date: String,
     /// Revision printed on the sheet.
     pub revision: String,
+    /// Design status printed on the sheet, e.g. `Preliminary`. Empty prints nothing.
+    pub status: String,
+    /// Issue history `(id, date, note)`, oldest first, printed as a small table in the title
+    /// block (the latest few rows when there are many).
+    pub revisions: Vec<(String, String, String)>,
     /// Rule notes, printed in caller-supplied order.
     pub unverified_rules: Vec<String>,
     /// Extra notes printed under the mandatory engineering note, e.g. a design status.
@@ -221,6 +232,13 @@ impl Sheet {
             orientation: Orientation::Landscape,
             date: date.into(),
             revision: revision.into(),
+            status: building.project.status.label().into(),
+            revisions: building
+                .project
+                .revisions
+                .iter()
+                .map(|r| (r.id.clone(), r.date.clone(), r.note.clone()))
+                .collect(),
             unverified_rules: unverified_rules.to_vec(),
             notes: Vec::new(),
         };
@@ -283,6 +301,11 @@ impl Sheet {
         let max = w - 2.0 * MARGIN - 8.0;
         let mut lines = Vec::new();
         let mut row = |value: &str, text_height, pitch| -> Result<(), DrawError> {
+            // A tab-separated table row is placed by column, not wrapped.
+            if value.contains('\t') {
+                lines.push((value.into(), text_height, pitch));
+                return Ok(());
+            }
             for line in
                 wrap(value, max, text_height).ok_or_else(|| self.layout_error("title block"))?
             {
@@ -306,14 +329,31 @@ impl Sheet {
             })
             .collect::<Vec<_>>()
             .join(", ");
+        let status = if info.status.is_empty() {
+            String::new()
+        } else {
+            format!("   |   {}", info.status)
+        };
         row(
             &format!(
-                "{}   |   Scale {}   |   {:?}   |   {}   |   Rev {}",
+                "{}   |   Scale {}   |   {:?}   |   {}   |   Rev {}{status}",
                 info.id, scales, info.paper, info.date, info.revision
             ),
             2.2,
             4.4,
         )?;
+        if !info.revisions.is_empty() {
+            // Columns are separated by tabs and placed at fixed offsets below.
+            let skipped = info.revisions.len().saturating_sub(REVISION_ROWS);
+            row("Revisions", 2.0, 3.7)?;
+            if skipped > 0 {
+                row(&format!("({skipped} earlier not shown)"), 1.85, 3.4)?;
+            }
+            for (id, date, note) in info.revisions.iter().skip(skipped) {
+                let note: String = note.chars().take(NOTE_CHARS).collect();
+                row(&format!("{id}\t{date}\t{note}"), 1.85, 3.4)?;
+            }
+        }
         row(
             "Not for construction: requires review and stamp by a licensed engineer",
             2.0,
@@ -336,7 +376,16 @@ impl Sheet {
         let mut y = top - 1.0;
         for (line, height, pitch) in lines {
             y -= pitch;
-            view.push(label, text([MARGIN + 4.0, y], height, Align::Left, line));
+            if line.contains('\t') {
+                for (cell, dx) in line.split('\t').zip(REVISION_COLUMNS) {
+                    view.push(
+                        label,
+                        text([MARGIN + 4.0 + dx, y], height, Align::Left, cell),
+                    );
+                }
+            } else {
+                view.push(label, text([MARGIN + 4.0, y], height, Align::Left, line));
+            }
         }
         Ok((view, top))
     }

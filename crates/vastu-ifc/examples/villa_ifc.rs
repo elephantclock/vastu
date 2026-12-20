@@ -1,4 +1,4 @@
-//! Builds `examples/villa/world.toml` and writes `target/ifc-smoke/villa.ifc`.
+//! Builds `examples/villa/build.toml` and writes `target/ifc-smoke/villa.ifc`.
 //! Run with `cargo run -p vastu-ifc --example villa_ifc [-- out.ifc]`.
 
 use std::{fs, path::PathBuf};
@@ -7,7 +7,7 @@ use vastu_ifc::{IfcOptions, write_ifc};
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
-    let world = root.join("examples/villa/world.toml");
+    let world = root.join("examples/villa/build.toml");
     let out = std::env::args()
         .nth(1)
         .map_or_else(|| root.join("target/ifc-smoke/villa.ifc"), PathBuf::from);

@@ -169,14 +169,20 @@
 ### E-ENV-001 — Cannot read world
 
 - Cause: The input file is inaccessible.
-- Fix: Check --world and file permissions.
-- Example: `Missing world.toml`
+- Fix: Check --file and file permissions.
+- Example: `Missing build.toml`
 
 ### E-ENV-002 — Output unavailable
 
 - Cause: The build or preview could not write an output or create workers.
 - Fix: Check permissions, free space and the requested worker count.
 - Example: `Unwritable .vastu/out`
+
+### E-ENV-003 — No build file found
+
+- Cause: No --file was given and the current directory has neither build.toml nor the old name world.toml.
+- Fix: Run from the directory that holds build.toml, pass --file <PATH>, or create one with vastu new.
+- Example: `vastu build in an empty directory`
 
 ### E-ENV-REPLAY-IO — Cannot publish replay output
 
@@ -388,6 +394,38 @@
 - Fix: Check the destination and available disk space.
 - Example: `preview.png cannot be written`
 
+## E-PROJECT
+
+### E-PROJECT-001 — Invalid project status
+
+- Cause: The status must be preliminary, for-review or for-permit.
+- Fix: Use preliminary, for-review or for-permit.
+- Example: `status = 'draft'`
+
+### E-PROJECT-002 — Construction issue not supported
+
+- Cause: Issue for construction needs a licensed engineer's review and stamp, which is outside Vastu.
+- Fix: Use for-permit at most. Have a licensed engineer issue the construction set.
+- Example: `status = 'for-construction'`
+
+### E-PROJECT-003 — Invalid date
+
+- Cause: Project and revision dates are written YYYY-MM-DD and must be real calendar days.
+- Fix: Write the date as YYYY-MM-DD, for example 2026-12-20.
+- Example: `date = '20/12/2026'`
+
+### E-PROJECT-004 — Duplicate or empty revision id
+
+- Cause: Every [[revision]] needs a unique, non-empty id.
+- Fix: Give each revision its own id such as A, B, C.
+- Example: `Two revisions with id = 'A'`
+
+### E-PROJECT-005 — Unknown project revision
+
+- Cause: [project].revision must match the id of a [[revision]] when revisions are listed.
+- Fix: Add a [[revision]] with that id or correct [project].revision.
+- Example: `revision = 'C' with only A and B listed`
+
 ## E-RENDER
 
 ### E-RENDER-001 — Invalid render input
@@ -564,6 +602,12 @@
 - Fix: Check the code or run vastu --help.
 - Example: `vastu explain X`
 
+### E-SCHEMA-017 — Unsupported file format
+
+- Cause: The file's top-level format number is not one this Vastu reads. Format 1 is current; a missing format means 1.
+- Fix: If the file needs a newer format, update Vastu. Otherwise set format = 1 or remove the key.
+- Example: `format = 2`
+
 ## E-SERVE
 
 ### E-SERVE-IO — Local viewer I/O failure
@@ -674,12 +718,12 @@
 
 - Cause: The watcher could not check a source path for changes.
 - Fix: Check file permissions and parent directories.
-- Example: `world.toml cannot be stat'ed`
+- Example: `build.toml cannot be stat'ed`
 
 ### E-WATCH-PATH — Watch list is empty
 
 - Cause: The watcher received no source paths.
-- Fix: Provide a world file with --world.
+- Fix: Provide a build file with --file.
 - Example: `watch with no world file`
 
 ## E-WORKER
@@ -734,6 +778,20 @@
 - Fix: Supply a readable PNG or JPEG under the asset root.
 - Example: `Missing brick.png`
 
+## W-FILE
+
+### W-FILE-001 — Old file name
+
+- Cause: The world file is named world.toml, the old name. Vastu still reads it.
+- Fix: Rename world.toml to build.toml.
+- Example: `world.toml next to no build.toml`
+
+### W-FILE-002 — Two world files
+
+- Cause: Both build.toml and world.toml exist. Vastu uses build.toml and ignores world.toml.
+- Fix: Delete or rename world.toml so only build.toml remains.
+- Example: `build.toml and world.toml in one directory`
+
 ## W-FLOAT
 
 ### W-FLOAT-001 — Floating node
@@ -757,6 +815,14 @@
 - Cause: A material texture is missing and the factor fallback is used.
 - Fix: Install the map under the library root to enable it.
 - Example: `white_marble/basecolor.png missing`
+
+## W-PROJECT
+
+### W-PROJECT-001 — Project and world names differ
+
+- Cause: [project].name and [world].name are both set and differ. Drawings and exports use [project].name.
+- Fix: Remove [world].name or make the two names equal.
+- Example: `project name 'Dar Al Yasmin', world name 'villa'`
 
 ## W-RENDER
 

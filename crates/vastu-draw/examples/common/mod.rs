@@ -117,6 +117,8 @@ pub fn emit(
             orientation: Orientation::Landscape,
             date: date.into(),
             revision: revision.into(),
+            status: String::new(),
+            revisions: vec![],
             unverified_rules: notes,
             notes: vec![],
         },

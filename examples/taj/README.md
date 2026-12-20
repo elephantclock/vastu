@@ -38,7 +38,7 @@ These commands require the viewer and server crates. This checkout returns
 
 ## What the checks prove
 
-| Assertions in world.toml | Expected result |
+| Assertions in build.toml | Expected result |
 | --- | --- |
 | 1 | The northeast tower measures 39.4152 m from its base to the tip of its scaled cap, including the 32 m shaft. |
 | 2–3 | The onion dome reaches 64 m above the level pad. Its gold finial reaches 73 m. |

@@ -55,10 +55,10 @@
 |---|---|
 | **Form** | A versioned operating guide (`agents/mestri/MESTRI.md`) + a Claude Code subagent/skill definition (`agents/mestri/claude/`) + an `AGENTS.md` section for other agents. It is instructions and conventions, **not a model**. |
 | **Job** | Turn a person's request ("Taj Mahal at golden hour by the river") into a verified, beautiful, shareable world, using only `vastu` commands and the scene format. |
-| **Loop** | 1 clarify (dimensions, references, style) → 2 `vastu new`/edit `world.toml` → 3 `vastu build` → 4 `vastu check` → 5 `vastu preview` (inspect contact sheet) → 6 fix from diagnostics/patches → repeat 3–6 until green → 7 propose references (`--propose-refs`) for human approval → 8 `vastu share` / `export` → 9 report (checks, measurements, links). |
+| **Loop** | 1 clarify (dimensions, references, style) → 2 `vastu new`/edit `build.toml` → 3 `vastu build` → 4 `vastu check` → 5 `vastu preview` (inspect contact sheet) → 6 fix from diagnostics/patches → repeat 3–6 until green → 7 propose references (`--propose-refs`) for human approval → 8 `vastu share` / `export` → 9 report (checks, measurements, links). |
 | **Inputs it relies on** | `vastu schema`, `vastu explain <code>`, JSON diagnostics with JSON Patch fixes, `vastu measure`, contact sheets, optional paired visual QA plugin. |
 | **Guardrails** | Never approves or overwrites reference frames; never relaxes budgets or tolerances to make checks pass; never uses AI for structural geometry or inscriptions; cites sources for real-world dimensions and states which are estimated; stops and asks when a request conflicts with checks. |
-| **Deliverable** | `world.toml` + check report + contact sheet + share file/export + a short summary of what was built, measured and assumed. |
+| **Deliverable** | `build.toml` + check report + contact sheet + share file/export + a short summary of what was built, measured and assumed. |
 | **Success metric** | Builds green within N iterations; zero human-reported "looks wrong" issues that checks should have caught (each becomes a new known-bad fixture). |
 
 Distinct from Mestri: the **development swarm** in §16 builds Vastu itself. Mestri *uses* Vastu.
@@ -82,11 +82,11 @@ Distinct from Mestri: the **development swarm** in §16 builds Vastu itself. Mes
 
 ### 5.1 Hero flow (the launch demo)
 ```bash
-vastu new taj --template mughal_garden     # scaffolds world.toml, refs/, MESTRI.md pointer
+vastu new taj --template mughal_garden     # scaffolds build.toml, refs/, MESTRI.md pointer
 cd taj
 vastu watch &                              # builds, serves the viewer, rebuilds on save
 vastu view                                 # opens the browser: walk / fly / orbit
-# agent edits world.toml: dome height 24 -> 30; the viewer updates live
+# agent edits build.toml: dome height 24 -> 30; the viewer updates live
 vastu measure dome                         # {"id":"dome","top_m":70.30,...}
 vastu check                                # JSON report, exit code 0/1
 vastu replay --out build.mp4               # timelapse of the world assembling
@@ -134,7 +134,7 @@ vastu export --format glb --out taj.glb    # to Unreal / Godot / Blender
  "checks":[
   {"id":"bounds.finial.top","kind":"bounds","target":73.0,"actual":73.0,"tol":0.01,"pass":true},
   {"id":"boolean.mausoleum","kind":"boolean","pass":false,"code":"W-BOOL-001",
-   "node":"mausoleum/openings[2]","source":"world.toml:41:3",
+   "node":"mausoleum/openings[2]","source":"build.toml:41:3",
    "message":"cutter removes no material: it lies inside the wall volume",
    "fix":{"explain":"move the opening outward so it crosses the wall face",
           "patch":[{"op":"replace","path":"/structure/0/openings/2/depth_start","value":-1.0}]}},
@@ -143,9 +143,10 @@ vastu export --format glb --out taj.glb    # to Unreal / Godot / Blender
  "timing_ms":{"check":410}}
 ```
 
-## 7. Scene format (`world.toml`)
+## 7. Scene format (`build.toml`)
 
 ### 7.1 Conventions
+- **File:** `build.toml`, starting with `format = 1`. The optional `[project]` and `[[revision]]` tables carry the project name, revision, status and dates (see BUILDINGS.md section 2.0).
 - **Units:** metres; angles in degrees; colours in sRGB hex or linear RGB triples.
 - **Frame:** right-handed, **Z up**, +Y north. Exporters convert to glTF (Y up) and Unreal (cm, left-handed) and record the conversion.
 - **IDs:** every node has a unique `id` (`[a-z0-9_]+`), used by checks, errors, measure and live reload.
@@ -217,7 +218,7 @@ See Appendix A (the Taj Mahal acceptance world).
 vastu/
 ├── crates/
 │   ├── vastu-core       ids, units, errors/codes, JSON report types, hashing (blake3), determinism utils
-│   ├── vastu-schema     serde model of world.toml, JSON Schema (schemars), validation, includes/prefabs
+│   ├── vastu-schema     serde model of build.toml, JSON Schema (schemars), validation, includes/prefabs
 │   ├── vastu-geom       mesh type, primitives, lathe/sweep/prism, arches, modifiers, booleans (csgrs), UVs, normals
 │   ├── vastu-terrain    heightfields, noise, pads, rivers/banks, terrain meshing + LOD
 │   ├── vastu-veg        procedural trees (space colonisation), leaf cards, impostors, scatter
@@ -240,7 +241,7 @@ vastu/
 
 ### 8.2 Data flow
 ```
-world.toml ──parse/validate──► SceneModel ──plan──► BuildGraph (nodes: terrain, structure, scatter, material, look)
+build.toml ──parse/validate──► SceneModel ──plan──► BuildGraph (nodes: terrain, structure, scatter, material, look)
       │                                               │  each node: inputs hash → cached output (mesh/texture/scene chunk)
       │                                               ▼
       │                                       Built world (.vastu/out): meshes (+LOD), materials, instances, scene.json
@@ -357,7 +358,7 @@ world.toml ──parse/validate──► SceneModel ──plan──► BuildGra
 
 ### 10.1 Diagnostic structure
 ```json
-{"code":"E-SCHEMA-004","severity":"error","node":"dome","source":"world.toml:58:9",
+{"code":"E-SCHEMA-004","severity":"error","node":"dome","source":"build.toml:58:9",
  "message":"profile 'onion' needs max_radius > 0","fix":{"explain":"set max_radius","patch":[...]},
  "docs":"vastu explain E-SCHEMA-004"}
 ```

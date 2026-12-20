@@ -2,10 +2,26 @@
 # Plot 30 x 25 m, origin at the south-west plot corner, +y north, street to the south.
 # Finished plot level 0.00; road -0.15; villa FFL +0.90; majlis annex +0.30; service block +0.15.
 # Generated layout: rooms sit on wall centrelines; partitions are 200 block + plaster (0.23 m).
+format = 1
 include = ["site.toml", "interiors.toml", "services.toml"]
 
+[project]
+name     = "Dar Al Yasmin"
+revision = "B"
+status   = "for-review"
+date     = "2026-12-20"
+
+[[revision]]
+id   = "A"
+date = "2026-12-19"
+note = "First issue"
+
+[[revision]]
+id   = "B"
+date = "2026-12-20"
+note = "Structure added"
+
 [world]
-name = "Dar Al Yasmin"
 look = "midday"
 seed = 18
 

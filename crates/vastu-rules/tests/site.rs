@@ -7,7 +7,7 @@ use vastu_schema::validate;
 
 fn villa() -> vastu_bim::Building {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-    let file = root.join("examples/villa/world.toml");
+    let file = root.join("examples/villa/build.toml");
     let model = validate(file.to_str().unwrap(), &fs::read_to_string(&file).unwrap()).unwrap();
     let dir = std::env::temp_dir().join(format!("vastu-rules-site-test-{}", std::process::id()));
     build(plan(&model, &dir), BuildOptions::default())

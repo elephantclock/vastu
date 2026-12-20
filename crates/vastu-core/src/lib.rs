@@ -226,7 +226,7 @@ codes! {
     IMAGE: "E-IMAGE-001", "Image mismatch", "Difference exceeds the allowed limit.", "Front view changed", "Inspect the camera and scene changes.";
     GPU_UNAVAILABLE: "E-GPU-001", "GPU adapter unavailable", "The headless renderer could not find a GPU adapter.", "vastu preview --backend gpu", "Use vastu preview --backend cpu, or enable Metal, Vulkan or DX12 on the rendering host.";
     CPU_FALLBACK: "W-RENDER-CPU", "CPU preview fallback", "Automatic backend selection uses the CPU when a GPU adapter is unavailable.", "vastu preview --backend auto", "Use --backend cpu to select software rendering explicitly. If rendering is slow, try --size 800x450.";
-    IO: "E-ENV-001", "Cannot read world", "The input file is inaccessible.", "Missing world.toml", "Check --world and file permissions.";
+    IO: "E-ENV-001", "Cannot read world", "The input file is inaccessible.", "Missing build.toml", "Check --file and file permissions.";
     INTERNAL: "E-INTERNAL-001", "Internal error", "A compiler invariant failed.", "Invalid node index", "Report the input and compiler version.";
     BUILD_ARCH: "E-BUILD-001", "Unsupported structure", "The selected backend cannot construct this kind.", "kind = 'group'", "Choose a supported structure kind or expand the group into individual structures.";
     BUILD_PREFAB: "E-BUILD-002", "Prefab expansion failed", "Prefab arguments or dimensions could not be evaluated.", "height = 'h/0'", "Check prefab declarations, numeric arguments and divisors.";
@@ -307,8 +307,8 @@ codes! {
     VSCN_FORMAT: "E-VSCN-001", "Unsupported viewer data", "Scene or patch bytes could not be encoded or decoded.", "viewer receives an unknown VSCN version", "Regenerate data with a compatible Vastu viewer.";
     VSCN_INVALID: "E-VSCN-002", "Invalid viewer scene", "The scene contains data or references the viewer cannot render.", "scene references a missing mesh", "Correct the scene data or references.";
     VSCN_TEXTURE: "E-VSCN-003", "Unreadable viewer texture", "The viewer could not load or convert a texture.", "texture.png is corrupt", "Supply a readable PNG or JPEG under the asset root.";
-    WATCH_IO: "E-WATCH-IO", "Cannot inspect watched path", "The watcher could not check a source path for changes.", "world.toml cannot be stat'ed", "Check file permissions and parent directories.";
-    WATCH_PATH: "E-WATCH-PATH", "Watch list is empty", "The watcher received no source paths.", "watch with no world file", "Provide a world file with --world.";
+    WATCH_IO: "E-WATCH-IO", "Cannot inspect watched path", "The watcher could not check a source path for changes.", "build.toml cannot be stat'ed", "Check file permissions and parent directories.";
+    WATCH_PATH: "E-WATCH-PATH", "Watch list is empty", "The watcher received no source paths.", "watch with no world file", "Provide a build file with --file.";
     BOOL_PENDING: "W-BOOL-000", "Openings pending", "The current backend records openings without changing the mesh.", "openings = [{kind='rect', ...}]", "Install a boolean backend to cut openings.";
     CACHE: "W-CACHE-001", "Unusable cache entry", "A cache entry failed validation or could not be saved.", "A truncated .bin file", "Rebuild with a writable cache directory.";
     EXPORT_TEXTURE: "W-EXPORT-001", "Texture skipped", "The exporter could not embed the specified texture.", "Missing brick.png", "Supply a readable PNG or JPEG under the asset root.";
@@ -324,6 +324,16 @@ codes! {
     STRUCT_DESIGN: "E-STRUCT-001", "Structure cannot be designed", "The preliminary structural designer cannot lay out or check the structure.", "[structural] auto = true with no slab over any room", "Add [site] soil data and slabs over the rooms, or author the members explicitly.";
     STRUCT_CHECK: "W-STRUCT-001", "Structural check exceeded", "A preliminary structural check is over its limit or a member is unsupported. Results are preliminary and need a licensed structural engineer.", "footing bearing 180 kPa > 150 kPa", "Enlarge or add the member, adjust the layout, or confirm the design with a licensed structural engineer.";
     MODIFIERS: "W-BUILD-001", "Unapplied modifiers", "The selected backend cannot apply the requested modifiers.", "mirror=['x']", "Remove unsupported decoration or model it as separate geometry.";
+    FORMAT: "E-SCHEMA-017", "Unsupported file format", "The file's top-level format number is not one this Vastu reads. Format 1 is current; a missing format means 1.", "format = 2", "If the file needs a newer format, update Vastu. Otherwise set format = 1 or remove the key.";
+    NO_BUILD_FILE: "E-ENV-003", "No build file found", "No --file was given and the current directory has neither build.toml nor the old name world.toml.", "vastu build in an empty directory", "Run from the directory that holds build.toml, pass --file <PATH>, or create one with vastu new.";
+    FILE_OLD_NAME: "W-FILE-001", "Old file name", "The world file is named world.toml, the old name. Vastu still reads it.", "world.toml next to no build.toml", "Rename world.toml to build.toml.";
+    FILE_BOTH: "W-FILE-002", "Two world files", "Both build.toml and world.toml exist. Vastu uses build.toml and ignores world.toml.", "build.toml and world.toml in one directory", "Delete or rename world.toml so only build.toml remains.";
+    PROJECT_STATUS: "E-PROJECT-001", "Invalid project status", "The status must be preliminary, for-review or for-permit.", "status = 'draft'", "Use preliminary, for-review or for-permit.";
+    PROJECT_CONSTRUCTION: "E-PROJECT-002", "Construction issue not supported", "Issue for construction needs a licensed engineer's review and stamp, which is outside Vastu.", "status = 'for-construction'", "Use for-permit at most. Have a licensed engineer issue the construction set.";
+    PROJECT_DATE: "E-PROJECT-003", "Invalid date", "Project and revision dates are written YYYY-MM-DD and must be real calendar days.", "date = '20/12/2026'", "Write the date as YYYY-MM-DD, for example 2026-12-20.";
+    PROJECT_REVISION_DUP: "E-PROJECT-004", "Duplicate or empty revision id", "Every [[revision]] needs a unique, non-empty id.", "Two revisions with id = 'A'", "Give each revision its own id such as A, B, C.";
+    PROJECT_REVISION_UNKNOWN: "E-PROJECT-005", "Unknown project revision", "[project].revision must match the id of a [[revision]] when revisions are listed.", "revision = 'C' with only A and B listed", "Add a [[revision]] with that id or correct [project].revision.";
+    PROJECT_NAME: "W-PROJECT-001", "Project and world names differ", "[project].name and [world].name are both set and differ. Drawings and exports use [project].name.", "project name 'Dar Al Yasmin', world name 'villa'", "Remove [world].name or make the two names equal.";
 }
 
 /// Lowercase BLAKE3-256 content digest using the upstream Rust reference implementation.

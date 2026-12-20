@@ -46,6 +46,9 @@ pub struct BoqItem {
 pub struct Boq {
     pub items: Vec<BoqItem>,
     pub notes: Vec<String>,
+    /// Project, revision, status, date and issue history from the world file. Written as
+    /// `PROJECT` rows below the items in CSV and as rows above the table in XLSX.
+    pub header: Vec<String>,
 }
 
 const SECTIONS: [&str; 13] = [
@@ -432,7 +435,11 @@ pub fn quantities(b: &Building) -> Boq {
     if b.structure.is_some() {
         notes.extend(structural::notes());
     }
-    Boq { items, notes }
+    Boq {
+        items,
+        notes,
+        header: b.header_lines(None),
+    }
 }
 
 fn csv_field(s: &str) -> String {
@@ -460,6 +467,9 @@ pub fn to_csv(boq: &Boq) -> String {
     for n in &boq.notes {
         out += &format!("NOTE,,{},,,\n", csv_field(n));
     }
+    for h in &boq.header {
+        out += &format!("PROJECT,,{},,,\n", csv_field(h));
+    }
     out
 }
 
@@ -486,7 +496,20 @@ fn sheet_xml(boq: &Boq) -> String {
             xml_escape(s)
         )
     };
-    let mut r = 1;
+    let mut r = 0;
+    for line in &boq.header {
+        r += 1;
+        x += &format!(
+            "<row r=\"{r}\">{}{}</row>",
+            text(r, 0, "PROJECT"),
+            text(r, 2, line)
+        );
+    }
+    if !boq.header.is_empty() {
+        r += 1;
+        x += &format!("<row r=\"{r}\"/>");
+    }
+    r += 1;
     x += &format!("<row r=\"{r}\">");
     for (c, h) in [
         "ref",

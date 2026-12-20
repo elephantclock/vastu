@@ -228,7 +228,8 @@ fn xlsx_opens_with_python_zipfile() {
         String::from_utf8_lossy(&out.stderr)
     );
     let rows: usize = String::from_utf8_lossy(&out.stdout).trim().parse().unwrap();
-    assert_eq!(rows, 1 + q.items.len() + q.notes.len());
+    // Header rows, one blank row, the column heading, items and notes.
+    assert_eq!(rows, q.header.len() + 1 + 1 + q.items.len() + q.notes.len());
     let _ = std::fs::remove_dir_all(&dir);
 }
 
@@ -414,7 +415,7 @@ fn no_structure_adds_no_structural_sections() {
 fn villa_structure_totals_are_plausible() {
     use std::fs;
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-    let file = root.join("examples/villa/world.toml");
+    let file = root.join("examples/villa/build.toml");
     let model = vastu_schema::validate(file.to_str().unwrap(), &fs::read_to_string(&file).unwrap())
         .unwrap();
     let cache = std::env::temp_dir().join(format!("vastu-boq-villa-t-{}", std::process::id()));
@@ -503,4 +504,40 @@ fn villa_structure_totals_are_plausible() {
     assert!((80.0..150.0).contains(&ratio), "steel {ratio} kg/m3");
     assert_eq!(to_csv(&q), to_csv(&quantities(&b)));
     let _ = fs::remove_dir_all(cache);
+}
+
+#[test]
+fn header_carries_project_revision_status_and_date() {
+    let mut b = small();
+    b.name = "Dar".into();
+    b.project = vastu_bim::Project {
+        revision: Some("B".into()),
+        status: vastu_bim::ProjectStatus::ForReview,
+        date: Some("2026-12-20".into()),
+        revisions: vec![vastu_bim::Revision {
+            id: "B".into(),
+            date: "2026-12-20".into(),
+            note: "Structure added".into(),
+        }],
+    };
+    let q = quantities(&b);
+    assert_eq!(
+        q.header,
+        [
+            "Project: Dar",
+            "Revision: B",
+            "Status: For review",
+            "Date: 2026-12-20",
+            "Issue B: 2026-12-20: Structure added"
+        ]
+    );
+    let csv = to_csv(&q);
+    assert!(csv.starts_with("ref,section,description,unit,quantity,source_ids\n"));
+    assert!(csv.contains("PROJECT,,Revision: B,,,\n"));
+    assert!(csv.contains("PROJECT,,Status: For review,,,\n"));
+    let sheet = sheet_xml(&q);
+    assert!(sheet.starts_with(
+        "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n<worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><sheetData><row r=\"1\"><c r=\"A1\" t=\"inlineStr\"><is><t xml:space=\"preserve\">PROJECT</t></is></c><c r=\"C1\""
+    ));
+    assert!(sheet.contains("Status: For review"));
 }

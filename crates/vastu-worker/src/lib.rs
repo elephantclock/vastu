@@ -13,8 +13,8 @@ mod setout;
 
 pub use bbs::{BarRow, Bbs, cut_length, cut_length_exact, unit_weight};
 pub use export::{
-    Cell, Page, TableDoc, bbs_pages, bbs_tables, csv, pdf, pour_pages, pour_tables, setout_pages,
-    setout_tables, xlsx,
+    Cell, Page, TableDoc, bbs_pages, bbs_tables, csv, csv_with_header, pdf, pour_pages,
+    pour_tables, setout_pages, setout_tables, xlsx, xlsx_with_header,
 };
 pub use pours::{Check, Pour, PourVolume, pours};
 pub use setout::{SettingOut, setting_out};

@@ -18,7 +18,7 @@ This is a fictional caravanserai. The court dimensions, room counts and gateway 
 
 ## Files
 
-[World](world.toml) and [check report](check.json). The build wrote `.vastu/out/world.glb`. Preview produced zero PNGs.
+[World](build.toml) and [check report](check.json). The build wrote `.vastu/out/world.glb`. Preview produced zero PNGs.
 
 ## Iterations
 

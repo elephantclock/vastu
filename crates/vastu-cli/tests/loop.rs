@@ -29,7 +29,7 @@ impl World {
     fn new(name: &str, source: &str) -> Self {
         let dir = std::env::temp_dir().join(format!("vastu-loop-{name}-{}", std::process::id()));
         fs::create_dir(&dir).unwrap();
-        fs::write(dir.join("world.toml"), source).unwrap();
+        fs::write(dir.join("build.toml"), source).unwrap();
         Self(dir)
     }
 
@@ -113,7 +113,7 @@ fn architecture_loop() {
     let glb = w.run(&["export", "--out", "mini.glb"], 0);
     assert_eq!(glb["totals"]["built"], 0);
     assert!(fs::read(w.0.join("mini.glb")).unwrap().starts_with(b"glTF"));
-    fs::write(w.0.join("world.toml"), SMALL.replace("5.4", "6.4")).unwrap();
+    fs::write(w.0.join("build.toml"), SMALL.replace("5.4", "6.4")).unwrap();
     let bad = w.run(&["check"], 4);
     let failed = &bad["checks"][3];
     assert!(
@@ -123,9 +123,9 @@ fn architecture_loop() {
             .contains("Check the finial.")
     );
     let line = SMALL.lines().position(|l| l.starts_with("expr=")).unwrap() + 1;
-    assert_eq!(failed["source"], format!("world.toml:{line}:6"));
+    assert_eq!(failed["source"], format!("build.toml:{line}:6"));
     fs::write(
-        w.0.join("world.toml"),
+        w.0.join("build.toml"),
         SMALL.replace("columns=6", "columns=2"),
     )
     .unwrap();
@@ -136,7 +136,7 @@ fn architecture_loop() {
 fn measure_reports_array_placements_openings_and_check_coverage() {
     let caravanserai = World::new(
         "caravanserai-measure",
-        include_str!("../../../examples/mestri/caravanserai/world.toml"),
+        include_str!("../../../examples/mestri/caravanserai/build.toml"),
     );
     let partitions = caravanserai.run(&["measure", "north_divisions"], 0);
     assert_eq!(partitions["placements"].as_array().unwrap().len(), 6);
@@ -157,7 +157,7 @@ fn measure_reports_array_placements_openings_and_check_coverage() {
 
     let gate = World::new(
         "lahori-gate-measure",
-        include_str!("../../../examples/mestri/lahori-gate/world.toml"),
+        include_str!("../../../examples/mestri/lahori-gate/build.toml"),
     );
     let passage = gate.run(&["measure", "passage"], 0);
     assert!((passage["clear_width"].as_f64().unwrap() - 7.0).abs() < 1e-9);
@@ -217,7 +217,7 @@ fn preview_or_explicit_no_adapter() {
 fn taj_acceptance() {
     let mut hash = None;
     for jobs in ["1", "8"] {
-        let w = World::new(jobs, include_str!("../../../examples/taj/world.toml"));
+        let w = World::new(jobs, include_str!("../../../examples/taj/build.toml"));
         fs::write(
             w.0.join("garden.toml"),
             include_str!("../../../examples/taj/garden.toml"),

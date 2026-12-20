@@ -534,6 +534,12 @@ fn csv_field(s: &str) -> String {
 
 /// CSV text of one table, with disclaimers as NOTE rows at the end.
 pub fn csv(d: &TableDoc) -> String {
+    csv_with_header(d, &[])
+}
+
+/// Like [`csv`], with the project header lines (see `Building::header_lines`) as `PROJECT`
+/// rows after the NOTE rows, so the column heading stays on the first line.
+pub fn csv_with_header(d: &TableDoc, header: &[String]) -> String {
     let mut out = d
         .columns
         .iter()
@@ -551,6 +557,9 @@ pub fn csv(d: &TableDoc) -> String {
     }
     for note in notes() {
         out += &format!("NOTE,{}\n", csv_field(&note));
+    }
+    for line in header {
+        out += &format!("PROJECT,{}\n", csv_field(line));
     }
     out
 }
@@ -575,7 +584,7 @@ fn col_name(i: usize) -> String {
     s
 }
 
-fn sheet_xml(d: &TableDoc) -> String {
+fn sheet_xml(d: &TableDoc, header: &[String]) -> String {
     let text = |r: usize, c: usize, v: &str| {
         format!(
             "<c r=\"{}{}\" t=\"inlineStr\"><is><t>{}</t></is></c>",
@@ -587,7 +596,20 @@ fn sheet_xml(d: &TableDoc) -> String {
     let mut x = String::from(
         "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n<worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><sheetData>",
     );
-    let mut r = 1;
+    let mut r = 0;
+    for line in header {
+        r += 1;
+        x += &format!(
+            "<row r=\"{r}\">{}{}</row>",
+            text(r, 0, "PROJECT"),
+            text(r, 1, line)
+        );
+    }
+    if !header.is_empty() {
+        r += 1;
+        x += &format!("<row r=\"{r}\"/>");
+    }
+    r += 1;
     x += &format!("<row r=\"{r}\">");
     for (c, h) in d.columns.iter().enumerate() {
         x += &text(r, c, h);
@@ -685,6 +707,12 @@ fn zip_stored(files: &[(String, Vec<u8>)]) -> Vec<u8> {
 
 /// A workbook with one sheet per table. Disclaimers are NOTE rows at the end of each sheet.
 pub fn xlsx(tables: &[TableDoc]) -> Vec<u8> {
+    xlsx_with_header(tables, &[])
+}
+
+/// Like [`xlsx`], with the project header lines (see `Building::header_lines`) as rows above
+/// the column headings of every sheet.
+pub fn xlsx_with_header(tables: &[TableDoc], header: &[String]) -> Vec<u8> {
     let head = "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n";
     let mut ct = format!(
         "{head}<Types xmlns=\"http://schemas.openxmlformats.org/package/2006/content-types\"><Default Extension=\"rels\" ContentType=\"application/vnd.openxmlformats-package.relationships+xml\"/><Default Extension=\"xml\" ContentType=\"application/xml\"/><Override PartName=\"/xl/workbook.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml\"/>"
@@ -710,7 +738,7 @@ pub fn xlsx(tables: &[TableDoc]) -> Vec<u8> {
         );
         files.push((
             format!("xl/worksheets/sheet{k}.xml"),
-            sheet_xml(d).into_bytes(),
+            sheet_xml(d, header).into_bytes(),
         ));
     }
     ct += "</Types>";
@@ -807,6 +835,13 @@ pub fn pdf(
             orientation: Orientation::Landscape,
             date: date.into(),
             revision: revision.into(),
+            status: b.project.status.label().into(),
+            revisions: b
+                .project
+                .revisions
+                .iter()
+                .map(|r| (r.id.clone(), r.date.clone(), r.note.clone()))
+                .collect(),
             unverified_rules: Vec::new(),
             notes: vec![PRELIMINARY_NOTE.into()],
         };

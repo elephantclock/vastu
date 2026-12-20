@@ -237,7 +237,7 @@ The example now follows this brief. It was rebuilt from the earlier 18 × 14 m G
   - 57 final circuits.
 - **Drawings:** 17 sheets.
 
-**Rule-pack run** (`vastu check --world examples/villa/world.toml`): **393 pass, 0 fail, 0 not applicable**. Of these, 154 are from `generic` and 239 from `uae-ad-villa`. The 28 geometry assertions pass, and `--strict-rules` passes. All rule results are advisory; the UAE values remain `unverified`.
+**Rule-pack run** (`vastu check --file examples/villa/build.toml`): **393 pass, 0 fail, 0 not applicable**. Of these, 154 are from `generic` and 239 from `uae-ad-villa`. The 28 geometry assertions pass, and `--strict-rules` passes. All rule results are advisory; the UAE values remain `unverified`.
 
 **Still manual or outside the engine** (see section 6):
 - plot coverage and setbacks;
@@ -824,7 +824,7 @@ The `vastu-bim` contract today holds one `Building`: levels, wall types, walls, 
 A sketch in Rust-like pseudocode, following `vastu-bim` conventions: metres unless the name says otherwise, ids are snake_case, `BTreeMap` and `Vec` give deterministic order, and serde uses snake_case with `kind` tags. These need lead approval before they go into `vastu-bim` (docs/BUILDINGS.md). The top level becomes a `Project`, so compounds and communities later hold many sites and buildings.
 
 ```rust
-/// New top level. A world.toml with only building tables still loads as one Project
+/// New top level. A build.toml with only building tables still loads as one Project
 /// with one Building, so existing worlds keep working.
 pub struct Project {
     pub id: Id,

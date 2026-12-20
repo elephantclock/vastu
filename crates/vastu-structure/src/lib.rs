@@ -110,7 +110,7 @@ pub fn design(b: &Building, input: &Structure) -> Result<(Structure, Vec<Finding
         st.footings = input.footings.clone();
         explicit_supports(&mut st);
         notes.push(
-            "Members are authored in world.toml; the designer checks them without resizing.".into(),
+            "Members are authored in build.toml; the designer checks them without resizing.".into(),
         );
     }
     // Column-line nodes (wall junctions); sized columns may sit slightly off them.

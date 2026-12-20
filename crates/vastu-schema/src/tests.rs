@@ -89,7 +89,7 @@ structure = [
     {id="s",kind="sweep",profile=[[0,0],[0,1],[1,1]],points3=[[1,0,2],[3,0,2]],closed=false},
 ]
 "#;
-    let scene = validate("world.toml", input).unwrap();
+    let scene = validate("build.toml", input).unwrap();
     assert_eq!(
         scene
             .structure
@@ -150,7 +150,7 @@ structure = [
   {id="b",use="pair",params={s=3,x=5}},
 ]
 "#;
-    let scene = validate("world.toml", text).unwrap();
+    let scene = validate("build.toml", text).unwrap();
     let Structure::Use(instance) = &scene.structure[0] else {
         panic!()
     };
@@ -178,7 +178,7 @@ structure = [
         }
     ));
     for expr in ["1/0", "1 2", "s +", "missing", "(s", "1e999", "s#"] {
-        let scene = validate("world.toml", &text.replace("3.7*s", expr)).unwrap();
+        let scene = validate("build.toml", &text.replace("3.7*s", expr)).unwrap();
         let Structure::Use(i) = &scene.structure[0] else {
             panic!()
         };
@@ -188,7 +188,7 @@ structure = [
         text.replace("size=", "szie="),
         text.replace("pair\", params=[\"s\",\"x", "pair\", params=[\"s\",\"s"),
     ] {
-        assert!(validate("world.toml", &bad).is_err());
+        assert!(validate("build.toml", &bad).is_err());
     }
 }
 
@@ -197,7 +197,7 @@ fn includes_merge_before_validation_and_keep_file_coordinates() {
     use std::fs;
     let dir = std::env::temp_dir().join(format!("vastu-schema-includes-{}", std::process::id()));
     fs::create_dir_all(dir.join("parts")).unwrap();
-    let file = dir.join("world.toml");
+    let file = dir.join("build.toml");
     let part = dir.join("parts/a.toml");
     let nested = dir.join("parts/b.toml");
     let text = "include=['parts/a.toml']\nworld.name='w'\npath=[{id='p',points=[[0,0],[1,1]]}]";
@@ -213,7 +213,7 @@ fn includes_merge_before_validation_and_keep_file_coordinates() {
     for (bad, line, col) in [
         (good.replace("size", "szie"), 4, 1),
         (good.replace("1,2", "1,-2"), 4, 9),
-        ("include=['../world.toml']".into(), 1, 10),
+        ("include=['../build.toml']".into(), 1, 10),
     ] {
         fs::write(&nested, bad).unwrap();
         let ValidationError::Invalid(ds) = read().unwrap_err();
@@ -245,12 +245,12 @@ fn includes_merge_before_validation_and_keep_file_coordinates() {
 #[test]
 fn assertion_locations_and_tolerance() {
     let text = "world.name='w'\n[checks]\nassert=['top(a) == 0']\n[[assert]]\nexpr='top(b) == 1'\ntolerance=0.0\nmessage='Check height.'";
-    let model = validate("world.toml", text).unwrap();
+    let model = validate("build.toml", text).unwrap();
     assert_eq!(model.sources["assert:0"].line, 5);
     assert_eq!(model.sources["checks.assert:0"].line, 3);
     assert_eq!(model.assert[0].tolerance, Some(0.));
     let ValidationError::Invalid(ds) =
-        validate("world.toml", &text.replace("0.0", "-0.1")).unwrap_err();
+        validate("build.toml", &text.replace("0.0", "-0.1")).unwrap_err();
     assert_eq!(ds[0].source.as_ref().unwrap().line, 6);
     assert_eq!(ds[0].code, "E-SCHEMA-004");
 }
@@ -304,7 +304,7 @@ fn published_look_alternatives_match_validation() {
         let text = format!("world={{name='w', origin={{lat=0,lon=0}}}}\nlook={{{values}}}");
         assert_eq!(
             accepts(look, &keys),
-            validate("world.toml", &text).is_ok(),
+            validate("build.toml", &text).is_ok(),
             "{text}"
         );
     }
@@ -318,7 +318,7 @@ fn group_validation_reports_cycles_and_reused_children() {
         r#"[{id="a",kind="group",children=["b"],transform={scale=[1,0,1]}},{id="b",kind="box",size=[1,1,1]}]"#,
     ] {
         let error = validate(
-            "world.toml",
+            "build.toml",
             &format!("world.name='w'\nstructure={structure}"),
         )
         .unwrap_err();
@@ -326,5 +326,217 @@ fn group_validation_reports_cycles_and_reused_children() {
         assert_eq!(diagnostics[0].code, "E-SCHEMA-008");
         assert!(diagnostics[0].fix.is_some());
         assert!(diagnostics[0].source.is_some());
+    }
+}
+
+fn errors(text: &str) -> Vec<vastu_core::Diagnostic> {
+    let ValidationError::Invalid(d) = validate("build.toml", text).unwrap_err();
+    d
+}
+
+#[test]
+fn format_is_optional_and_only_one_is_readable() {
+    assert!(validate("build.toml", "world.name='w'").is_ok());
+    assert!(validate("build.toml", "format = 1\nworld.name='w'").is_ok());
+    for (text, hint) in [
+        (
+            "format = 2",
+            "this file needs format 2; this Vastu reads format 1. Update Vastu.",
+        ),
+        ("format = 99", "this file needs format 99;"),
+        ("format = 0", "format 0 is not valid"),
+        ("format = -1", "format -1 is not valid"),
+        ("format = 'one'", "whole number"),
+        ("format = 1.5", "whole number"),
+    ] {
+        let d = errors(&format!("{text}\nworld.name='w'"));
+        assert_eq!(d.len(), 1, "{text}");
+        assert_eq!(d[0].code, "E-SCHEMA-017", "{text}");
+        assert!(d[0].message.contains(hint), "{text}: {}", d[0].message);
+        assert!(d[0].fix.is_some() && d[0].source.as_ref().unwrap().line == 1);
+    }
+    // A newer file that also uses unknown tables still gets the format answer first.
+    let d = errors("format = 2\nworld.name='w'\n[[future_table]]\nx = 1");
+    assert_eq!(d[0].code, "E-SCHEMA-017");
+}
+
+const PROJECT: &str = "format = 1
+[project]
+name = 'Dar'
+revision = 'B'
+status = 'for-review'
+date = '2026-12-20'
+[[revision]]
+id = 'A'
+date = '2026-12-19'
+note = 'First issue'
+[[revision]]
+id = 'B'
+date = '2026-12-20'
+note = 'Structure added'
+";
+
+#[test]
+fn project_and_revisions_are_read() {
+    let scene = validate("build.toml", PROJECT).unwrap();
+    assert_eq!(scene.world.name, "Dar");
+    let p = scene.project_info();
+    assert_eq!(p.revision_id(), "B");
+    assert_eq!(p.status, vastu_bim::ProjectStatus::ForReview);
+    assert_eq!(p.date.as_deref(), Some("2026-12-20"));
+    let notes: Vec<_> = p.revisions.iter().map(|r| r.note.as_str()).collect();
+    assert_eq!(notes, ["First issue", "Structure added"]);
+    assert!(scene.warnings().is_empty());
+}
+
+#[test]
+fn project_defaults_are_deterministic() {
+    let p = validate("build.toml", "world.name='w'")
+        .unwrap()
+        .project_info();
+    assert_eq!(p, vastu_bim::Project::default());
+    assert_eq!(p.revision_id(), "A");
+    assert_eq!(p.status, vastu_bim::ProjectStatus::Preliminary);
+    assert_eq!(p.date, None);
+    // The date follows the current revision when only revisions are listed.
+    let text = "world.name='w'\n[[revision]]\nid='A'\ndate='2026-01-02'\n[[revision]]\nid='B'\ndate='2026-03-04'\n";
+    let p = validate("build.toml", text).unwrap().project_info();
+    assert_eq!(
+        (p.revision_id(), p.date.as_deref()),
+        ("B", Some("2026-03-04"))
+    );
+    let text = format!("{text}[project]\nrevision='A'\n");
+    let p = validate("build.toml", &text).unwrap().project_info();
+    assert_eq!(
+        (p.revision_id(), p.date.as_deref()),
+        ("A", Some("2026-01-02"))
+    );
+}
+
+#[test]
+fn project_name_replaces_world_name_and_conflicts_warn() {
+    let only_world = validate("build.toml", "world.name='w'").unwrap();
+    assert_eq!(only_world.world.name, "w");
+    let only_project = validate("build.toml", "[project]\nname='Villa'\n[world]\nseed=1").unwrap();
+    assert_eq!(only_project.world.name, "Villa");
+    assert!(only_project.warnings().is_empty());
+    let same = validate("build.toml", "[project]\nname='V'\n[world]\nname='V'").unwrap();
+    assert!(same.warnings().is_empty());
+    let both = validate("build.toml", "[project]\nname='Villa'\n[world]\nname='old'").unwrap();
+    assert_eq!(both.world.name, "Villa");
+    let w = both.warnings();
+    assert_eq!(w.len(), 1);
+    assert_eq!(w[0].code, "W-PROJECT-001");
+    assert_eq!(w[0].source.as_ref().unwrap().line, 4);
+    assert!(w[0].fix.is_some());
+    // Neither name is an error.
+    let d = errors("[world]\nseed=1");
+    assert_eq!(d[0].code, "E-SCHEMA-009");
+}
+
+#[test]
+fn project_validation_errors_have_codes_locations_and_hints() {
+    let swap = |from: &str, to: &str| PROJECT.replacen(from, to, 1);
+    let cases = [
+        (swap("'for-review'", "'draft'"), "E-PROJECT-001", 5),
+        (
+            swap("'for-review'", "'for-construction'"),
+            "E-PROJECT-002",
+            5,
+        ),
+        (swap("'for-review'", "'construction'"), "E-PROJECT-002", 5),
+        (swap("'for-review'", "'ifc'"), "E-PROJECT-002", 5),
+        (
+            swap("'for-review'", "'issued-for-construction'"),
+            "E-PROJECT-002",
+            5,
+        ),
+        (
+            swap("date = '2026-12-20'\n[[", "date = '20/12/2026'\n[["),
+            "E-PROJECT-003",
+            6,
+        ),
+        (swap("'2026-12-19'", "'2026-02-30'"), "E-PROJECT-003", 9),
+        (swap("'2026-12-19'", "'2026-1-9'"), "E-PROJECT-003", 9),
+        (swap("id = 'B'", "id = 'A'"), "E-PROJECT-004", 12),
+        (swap("id = 'A'", "id = ''"), "E-PROJECT-004", 8),
+        (swap("revision = 'B'", "revision = 'C'"), "E-PROJECT-005", 4),
+    ];
+    for (text, code, line) in cases {
+        let d = errors(&text);
+        let hit: Vec<_> = d.iter().filter(|d| d.code == code).collect();
+        assert_eq!(hit.len(), 1, "{code}: {d:?}");
+        assert_eq!(hit[0].source.as_ref().unwrap().line, line, "{code}");
+        assert!(hit[0].fix.is_some(), "{code}");
+    }
+    let d = errors(&swap("'for-review'", "'for-construction'"));
+    assert!(
+        d[0].message.contains("licensed engineer"),
+        "{}",
+        d[0].message
+    );
+    // A project revision need not be listed when no revisions exist.
+    assert!(validate("build.toml", "world.name='w'\n[project]\nrevision='Z'").is_ok());
+    // The revision id may be any text, including upper case, without tripping the id rule.
+    assert!(
+        validate(
+            "build.toml",
+            "world.name='w'\n[[revision]]\nid='P01'\ndate='2026-01-01'"
+        )
+        .is_ok()
+    );
+}
+
+#[test]
+fn building_carries_the_project() {
+    let text = format!("{PROJECT}[[level]]\nid='l0'\nelevation=0\nheight=3\n");
+    let b = validate("build.toml", &text)
+        .unwrap()
+        .building()
+        .unwrap()
+        .unwrap();
+    assert_eq!(b.name, "Dar");
+    assert_eq!(b.project.revision_id(), "B");
+    assert_eq!(b.project.revisions.len(), 2);
+    let lines = b.header_lines(None);
+    assert_eq!(
+        lines[..4],
+        [
+            "Project: Dar",
+            "Revision: B",
+            "Status: For review",
+            "Date: 2026-12-20"
+        ]
+    );
+}
+
+#[test]
+fn published_schema_documents_format_project_and_revision() {
+    let schema = schema();
+    let props = &schema.as_value()["properties"];
+    assert_eq!(props["format"]["minimum"], 1);
+    let defs = &schema.as_value()["$defs"];
+    let keys = |name: &str| {
+        let mut k: Vec<_> = defs[name]["properties"]
+            .as_object()
+            .unwrap()
+            .keys()
+            .cloned()
+            .collect();
+        k.sort();
+        k
+    };
+    assert_eq!(keys("Project"), ["date", "name", "revision", "status"]);
+    assert_eq!(keys("Revision"), ["date", "id", "note"]);
+    assert_eq!(props["revision"]["type"], "array");
+    // `[world].name` is no longer required: `[project].name` may carry the name.
+    assert!(
+        !defs["World"]["required"]
+            .as_array()
+            .is_some_and(|r| r.contains(&"name".into()))
+    );
+    // Serde accepts exactly what the schema lists.
+    for field in ["format", "project", "revision"] {
+        assert!(props.get(field).is_some(), "{field}");
     }
 }

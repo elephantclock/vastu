@@ -87,11 +87,12 @@ pub fn write_ifc(building: &Building, opts: &IfcOptions) -> Result<String> {
     w.run(opts)?;
     let data = w.s.finish();
     let header = format!(
-        "ISO-10303-21;\nHEADER;\nFILE_DESCRIPTION(({},{}),'2;1');\n\
+        "ISO-10303-21;\nHEADER;\nFILE_DESCRIPTION(({},{},{}),'2;1');\n\
          FILE_NAME({},{},({}),({}),'vastu-ifc {}','Vastu','');\n\
          FILE_SCHEMA(('IFC4'));\nENDSEC;\nDATA;\n",
         string("ViewDefinition [DesignTransferView_V1.0]"),
         string(NOT_FOR_CONSTRUCTION),
+        string(&issue_line(building)),
         string(&opts.file_name),
         string(&opts.timestamp),
         string(&opts.author),
@@ -99,6 +100,17 @@ pub fn write_ifc(building: &Building, opts: &IfcOptions) -> Result<String> {
         env!("CARGO_PKG_VERSION"),
     );
     Ok(format!("{header}{data}ENDSEC;\nEND-ISO-10303-21;\n"))
+}
+
+/// `Revision B, for-review, 2026-12-20`: the issue state recorded in the header and in the
+/// IfcProject description. The date comes from the world file, never the clock.
+fn issue_line(b: &Building) -> String {
+    let p = &b.project;
+    let mut line = format!("Revision {}, {}", p.revision_id(), p.status.as_str());
+    if let Some(date) = &p.date {
+        line += &format!(", {date}");
+    }
+    line
 }
 
 /// Shared geometry entities.
@@ -434,7 +446,7 @@ impl<'a> Writer<'a> {
             &format!(
                 "{g},$,{},{},$,{},$,({model}),{units}",
                 string(project_name),
-                string(NOT_FOR_CONSTRUCTION),
+                string(&format!("{}. {NOT_FOR_CONSTRUCTION}", issue_line(b))),
                 string(&b.name),
             ),
         );

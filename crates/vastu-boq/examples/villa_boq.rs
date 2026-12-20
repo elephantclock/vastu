@@ -1,10 +1,10 @@
-//! Builds examples/villa/world.toml and writes target/boq-smoke/villa.csv and villa.xlsx.
+//! Builds examples/villa/build.toml and writes target/boq-smoke/villa.csv and villa.xlsx.
 use std::{fs, path::Path};
 use vastu_build::{BuildOptions, build, plan};
 
 fn main() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-    let file = root.join("examples/villa/world.toml");
+    let file = root.join("examples/villa/build.toml");
     let model = vastu_schema::validate(file.to_str().unwrap(), &fs::read_to_string(&file).unwrap())
         .expect("villa validates");
     let graph = plan(&model, std::env::temp_dir().join("vastu-boq-villa"));

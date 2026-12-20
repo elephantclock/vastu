@@ -7,7 +7,7 @@ use vastu_schema::validate;
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-    let file = root.join("examples/villa/world.toml");
+    let file = root.join("examples/villa/build.toml");
     let model = validate(file.to_str().unwrap(), &fs::read_to_string(&file)?)
         .map_err(|e| format!("villa does not validate: {e:?}"))?;
     let dir = std::env::temp_dir().join(format!("vastu-rules-villa-{}", std::process::id()));
