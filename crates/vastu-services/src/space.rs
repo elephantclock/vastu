@@ -308,7 +308,7 @@ impl Space {
                 if hi - lo < 0.1 {
                     findings.push(Finding::new(
                         &vastu_core::SVC_VOID,
-                        "",
+                        "*",
                         &l.id,
                         format!(
                             "ceiling void of level {} is {:.2} m deep between the ceiling at {:.2} m and the beam soffits at {:.2} m",

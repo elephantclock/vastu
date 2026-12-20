@@ -271,3 +271,70 @@ fn checks_find_loops_falls_structure_and_plot() {
         assert!(codes.contains(&code), "{code} missing from {codes:?}");
     }
 }
+
+#[test]
+fn checks_find_joined_sources_and_shallow_voids() {
+    let mut b = house(ShaftPurpose::Plumbing);
+    // Two sources in one part of an explicit network (W-SVC-007).
+    b.systems.push(System {
+        id: "y".into(),
+        kind: SystemKind::Drainage,
+        name: "y".into(),
+        nodes: vec![
+            Node {
+                id: "ic".into(),
+                position: [6.0, 1.0, -1.0],
+                kind: NodeKind::Source {
+                    element: "ic".into(),
+                },
+            },
+            Node {
+                id: "tank".into(),
+                position: [6.0, 3.0, -0.9],
+                kind: NodeKind::Source {
+                    element: "tank".into(),
+                },
+            },
+        ],
+        segments: vec![Segment {
+            id: "s1".into(),
+            from: "ic".into(),
+            to: "tank".into(),
+            route: vec![],
+            size: None,
+            material: "upvc".into(),
+        }],
+        auto: false,
+        terminals: vec![],
+    });
+    // A downstand beam over the ground floor reaching the ceiling (W-SVC-008).
+    b.structure = Some(Structure {
+        beams: vec![Beam {
+            id: "bm".into(),
+            kind: BeamKind::Floor,
+            level: "f".into(),
+            start: [0.0, 1.5],
+            end: [4.0, 1.5],
+            top: 3.5,
+            b: 0.25,
+            h: 0.5,
+            supports: vec![],
+        }],
+        ..Default::default()
+    });
+    let f = check(&b, &pack());
+    assert!(
+        f.iter().any(|x| x.code == "W-SVC-007" && x.system == "y"),
+        "{f:?}"
+    );
+    assert!(
+        f.iter().any(|x| x.code == "W-SVC-008" && x.element == "g"),
+        "{f:?}"
+    );
+    assert!(
+        design(&b, b.structure.as_ref(), &pack())
+            .findings
+            .iter()
+            .any(|x| x.code == "W-SVC-008")
+    );
+}
