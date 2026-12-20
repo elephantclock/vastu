@@ -83,7 +83,7 @@ const WATCH_PATH: Code = code(
     "E-WATCH-PATH",
     "Watch list is empty",
     "The watcher received no source paths.",
-    "Provide a world file with --world.",
+    "Provide a world file with --file.",
 );
 const BROWSER: Code = code(
     "W-VIEW-OPEN",
@@ -106,7 +106,7 @@ const fn code(
         code,
         title,
         explanation,
-        example: "vastu view --world world.toml",
+        example: "vastu view --file build.toml",
         fix_hint,
     }
 }

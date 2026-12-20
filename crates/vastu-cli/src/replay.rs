@@ -16,9 +16,16 @@ use crate::{preview, read_model, viewer};
 #[derive(clap::Args)]
 #[command(group(ArgGroup::new("replay_output").required(true).args(["out", "frames"])))]
 pub(super) struct Options {
-    /// World source to compile.
-    #[arg(long, default_value = "world.toml")]
-    world: String,
+    /// Path to the build file. Default: build.toml in the current directory.
+    #[arg(
+        short = 'f',
+        long = "file",
+        alias = "world",
+        value_name = "PATH",
+        default_value = "",
+        hide_default_value = true
+    )]
+    pub(crate) world: String,
     /// Write a standalone offline HTML replay.
     #[arg(long, value_name = "FILE.html")]
     out: Option<PathBuf>,

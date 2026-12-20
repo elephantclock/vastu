@@ -74,7 +74,7 @@ impl CutBackend for NoCuts {
 
 pub(crate) fn uncut() -> Diagnostic {
     diag::NO_BOOL.diagnostic(
-        "world.toml",
+        "build.toml",
         "",
         None,
         "the selected backend left openings uncut".into(),
@@ -160,7 +160,7 @@ pub(crate) fn material<'a>(
         let nearest = materials.keys().min_by_key(|k| strsim::levenshtein(key, k));
         let suggestion = nearest.map_or(String::new(), |k| format!(", did you mean '{k}'?"));
         diag::MATERIAL.diagnostic(
-            "world.toml",
+            "build.toml",
             "",
             Some(id),
             format!("unknown material '{key}'{suggestion}"),
@@ -177,7 +177,7 @@ impl StructureBackend for GeometryBackend {
                 geom::GeomError::TooFewPoints => diag::POINTS,
                 geom::GeomError::InvalidParameter { .. } => diag::PARAMETER,
             };
-            code.diagnostic("world.toml", "", Some(s.id()), e.to_string())
+            code.diagnostic("build.toml", "", Some(s.id()), e.to_string())
         };
         let mut mesh = match s {
             Structure::Box { size, .. } => geom::boxed(*size, [0.; 3], 0.),
@@ -203,7 +203,7 @@ impl StructureBackend for GeometryBackend {
             } => sweep(ctx, profile, path.as_ref(), points3.as_ref(), *closed),
             _ => {
                 return Err(diag::ARCH.diagnostic(
-                    "world.toml",
+                    "build.toml",
                     "",
                     Some(s.id()),
                     format!("kind '{}' is unsupported by this backend", s.kind()),

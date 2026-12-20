@@ -18,7 +18,7 @@ This is a fictional baoli. The pool width, 24 m rim opening and 4 m descent are 
 
 ## Files
 
-[World](world.toml) and [check report](check.json). The build wrote `.vastu/out/world.glb`. Preview produced zero PNGs.
+[World](build.toml) and [check report](check.json). The build wrote `.vastu/out/world.glb`. Preview produced zero PNGs.
 
 ## Iterations
 

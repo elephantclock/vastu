@@ -264,6 +264,34 @@ pub fn validate(file: &str, text: &str) -> Result<SceneModel, ValidationError> {
     };
     field.walk(&mut all);
     all.sort_by_key(|f| f.value.span().start);
+    // Read the format number first: a file from a newer Vastu may fail to decode below, and
+    // "update Vastu" is the useful answer then.
+    if let Some(value) = doc.get_ref().get("format") {
+        let at = value.span().start;
+        match i64::deserialize(toml::de::ValueDeserializer::from(value.clone())) {
+            Ok(n) => {
+                if let Some(message) = project::format_problem(n) {
+                    return Err(ValidationError::Invalid(vec![source.diagnostic(
+                        code::FORMAT,
+                        at,
+                        None,
+                        message,
+                    )]));
+                }
+            }
+            Err(_) => {
+                return Err(ValidationError::Invalid(vec![source.diagnostic(
+                    code::FORMAT,
+                    at,
+                    None,
+                    format!(
+                        "format must be a whole number; this Vastu reads format {}",
+                        project::FORMAT
+                    ),
+                )]));
+            }
+        }
+    }
     let mut scene = SceneModel::deserialize(toml::Deserializer::from(doc))
         .map_err(|e| decode_error(&source, &all, e))?;
     let mut errors = vec![];

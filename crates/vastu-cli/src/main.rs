@@ -61,16 +61,24 @@ enum Command {
     /// Report the environment: version, OS, CPU threads.
     #[command(alias = "env", after_help = "Example: vastu doctor --json")]
     Doctor,
-    /// Print the JSON Schema for world.toml.
+    /// Print the JSON Schema for build.toml.
     #[command(alias = "json-schema", after_help = "Example: vastu schema --json")]
     Schema,
     /// Check the world without building geometry.
     #[command(
         alias = "check-input",
-        after_help = "Example: vastu validate --world world.toml"
+        after_help = "Example: vastu validate --file build.toml"
     )]
     Validate {
-        #[arg(long, default_value = "world.toml")]
+        /// Path to the build file. Default: build.toml in the current directory.
+        #[arg(
+            short = 'f',
+            long = "file",
+            alias = "world",
+            value_name = "PATH",
+            default_value = "",
+            hide_default_value = true
+        )]
         world: String,
     },
     /// Compile the world, write the scene manifest, replay log and GLB.
@@ -79,7 +87,15 @@ enum Command {
         after_help = "Example: vastu build --jobs 4 --profile"
     )]
     Build {
-        #[arg(long, default_value = "world.toml")]
+        /// Path to the build file. Default: build.toml in the current directory.
+        #[arg(
+            short = 'f',
+            long = "file",
+            alias = "world",
+            value_name = "PATH",
+            default_value = "",
+            hide_default_value = true
+        )]
         world: String,
         /// Maximum number of parallel workers.
         #[arg(long)]
@@ -97,7 +113,15 @@ enum Command {
         after_help = "Example: vastu export --format glb --out world.glb\nExample: vastu export --format ifc --out villa.ifc"
     )]
     Export {
-        #[arg(long, default_value = "world.toml")]
+        /// Path to the build file. Default: build.toml in the current directory.
+        #[arg(
+            short = 'f',
+            long = "file",
+            alias = "world",
+            value_name = "PATH",
+            default_value = "",
+            hide_default_value = true
+        )]
         world: String,
         #[arg(long, default_value = "glb")]
         format: String,
@@ -108,10 +132,18 @@ enum Command {
     /// Verify dimensions, solid topology, budgets and additional assertions.
     #[command(
         alias = "verify",
-        after_help = "Example: vastu check --assert 'top(dome) == 64'\nExample: vastu check --world examples/villa/world.toml --strict-rules"
+        after_help = "Example: vastu check --assert 'top(dome) == 64'\nExample: vastu check --file examples/villa/build.toml --strict-rules"
     )]
     Check {
-        #[arg(long, default_value = "world.toml")]
+        /// Path to the build file. Default: build.toml in the current directory.
+        #[arg(
+            short = 'f',
+            long = "file",
+            alias = "world",
+            value_name = "PATH",
+            default_value = "",
+            hide_default_value = true
+        )]
         world: String,
         /// A verification expression or file of expressions, one per line.
         #[arg(long = "assert")]
@@ -123,13 +155,21 @@ enum Command {
     /// Write the bill of quantities as CSV and XLSX (estimates, not for tender).
     #[command(
         alias = "quantities",
-        after_help = "Example: vastu boq --world examples/villa/world.toml --format csv,xlsx"
+        after_help = "Example: vastu boq --file examples/villa/build.toml --format csv,xlsx"
     )]
     Boq(rules::BoqOptions),
     /// Measure a node or the distance between two nodes or [x,y,z] points.
     #[command(alias = "inspect", after_help = "Example: vastu measure dome")]
     Measure {
-        #[arg(long, default_value = "world.toml")]
+        /// Path to the build file. Default: build.toml in the current directory.
+        #[arg(
+            short = 'f',
+            long = "file",
+            alias = "world",
+            value_name = "PATH",
+            default_value = "",
+            hide_default_value = true
+        )]
         world: String,
         a: String,
         b: Option<String>,
@@ -140,7 +180,15 @@ enum Command {
         after_help = "Example: vastu preview --camera front --size 1280x720"
     )]
     Preview {
-        #[arg(long, default_value = "world.toml")]
+        /// Path to the build file. Default: build.toml in the current directory.
+        #[arg(
+            short = 'f',
+            long = "file",
+            alias = "world",
+            value_name = "PATH",
+            default_value = "",
+            hide_default_value = true
+        )]
         world: String,
         #[command(flatten)]
         options: preview::Options,
@@ -148,12 +196,12 @@ enum Command {
     /// Draw plans, sections, elevations and schedules as PDF, SVG and DXF sheets.
     #[command(
         alias = "sheets",
-        after_help = "Example: vastu drawings --world examples/villa/world.toml --format pdf,svg --sheet A-101"
+        after_help = "Example: vastu drawings --file examples/villa/build.toml --format pdf,svg --sheet A-101"
     )]
     Drawings(drawings::Options),
     /// Write site-worker documents: bar bending schedule, pour cards and setting-out.
     #[command(
-        after_help = "Example: vastu worker --world examples/villa/world.toml --format pdf,csv,xlsx"
+        after_help = "Example: vastu worker --file examples/villa/build.toml --format pdf,csv,xlsx"
     )]
     Worker(worker::Options),
     /// Start the local viewer.
@@ -165,7 +213,15 @@ enum Command {
     /// Write a self-contained HTML viewer.
     #[command(alias = "bundle", after_help = "Example: vastu share --out world.html")]
     Share {
-        #[arg(long, default_value = "world.toml")]
+        /// Path to the build file. Default: build.toml in the current directory.
+        #[arg(
+            short = 'f',
+            long = "file",
+            alias = "world",
+            value_name = "PATH",
+            default_value = "",
+            hide_default_value = true
+        )]
         world: String,
         #[arg(long)]
         out: PathBuf,
@@ -201,8 +257,16 @@ enum Command {
 
 #[derive(clap::Args)]
 struct ViewOptions {
-    #[arg(long, default_value = "world.toml")]
-    world: String,
+    /// Path to the build file. Default: build.toml in the current directory.
+    #[arg(
+        short = 'f',
+        long = "file",
+        alias = "world",
+        value_name = "PATH",
+        default_value = "",
+        hide_default_value = true
+    )]
+    pub(crate) world: String,
     #[arg(long)]
     open: bool,
     #[arg(long)]
@@ -223,7 +287,114 @@ fn doctor() -> serde_json::Value {
     })
 }
 
-fn run(command: Command) -> Report {
+impl Command {
+    /// The build-file argument of every command that reads one.
+    fn file_mut(&mut self) -> Option<&mut String> {
+        match self {
+            Self::Validate { world }
+            | Self::Build { world, .. }
+            | Self::Export { world, .. }
+            | Self::Check { world, .. }
+            | Self::Measure { world, .. }
+            | Self::Preview { world, .. }
+            | Self::Share { world, .. } => Some(world),
+            Self::View(o) | Self::Watch(o) => Some(&mut o.world),
+            Self::Boq(o) => Some(&mut o.world),
+            Self::Drawings(o) => Some(&mut o.world),
+            Self::Worker(o) => Some(&mut o.world),
+            Self::Replay(o) => Some(&mut o.world),
+            Self::New { .. }
+            | Self::Doctor
+            | Self::Schema
+            | Self::Explain { .. }
+            | Self::Help { .. } => None,
+        }
+    }
+}
+
+/// The old file name, still read when no build.toml exists.
+const OLD_FILE: &str = "world.toml";
+const BUILD_FILE: &str = "build.toml";
+
+/// Pick the build file. An explicit `--file` is used as given. Otherwise `build.toml` in the
+/// current directory; the old `world.toml` is accepted with a warning. Returns the path and the
+/// warnings to attach to the report.
+fn resolve_file(
+    explicit: &str,
+    dir: &Path,
+) -> Result<(String, Vec<core::Diagnostic>), Box<core::Diagnostic>> {
+    if !explicit.is_empty() {
+        return Ok((explicit.to_owned(), vec![]));
+    }
+    let new = dir.join(BUILD_FILE).is_file();
+    let old = dir.join(OLD_FILE).is_file();
+    match (new, old) {
+        (true, false) => Ok((BUILD_FILE.into(), vec![])),
+        (true, true) => Ok((
+            BUILD_FILE.into(),
+            vec![core::FILE_BOTH.diagnostic(
+                OLD_FILE,
+                "",
+                None,
+                "both build.toml and world.toml exist; using build.toml and ignoring world.toml. Delete or rename world.toml".into(),
+            )],
+        )),
+        (false, true) => Ok((
+            OLD_FILE.into(),
+            vec![core::FILE_OLD_NAME.diagnostic(
+                OLD_FILE,
+                "",
+                None,
+                "world.toml is the old name; rename it to build.toml".into(),
+            )],
+        )),
+        (false, false) => Err(Box::new(core::NO_BUILD_FILE.diagnostic(
+            BUILD_FILE,
+            "",
+            None,
+            "no build.toml in the current directory (and no world.toml); pass --file <PATH>, run from the folder that holds build.toml, or create one with vastu new".into(),
+        ))),
+    }
+}
+
+fn run(mut command: Command) -> Report {
+    let mut warnings = vec![];
+    if let Some(file) = command.file_mut() {
+        match resolve_file(file, Path::new(".")) {
+            Ok((path, found)) => {
+                *file = path;
+                warnings = found;
+            }
+            Err(d) => {
+                let name = match &command {
+                    Command::Validate { .. } => "validate",
+                    Command::Build { .. } => "build",
+                    Command::Export { .. } => "export",
+                    Command::Check { .. } => "check",
+                    Command::Measure { .. } => "measure",
+                    Command::Preview { .. } => "preview",
+                    Command::Share { .. } => "share",
+                    Command::View(_) => "view",
+                    Command::Watch(_) => "watch",
+                    Command::Boq(_) => "boq",
+                    Command::Drawings(_) => "drawings",
+                    Command::Worker(_) => "worker",
+                    Command::Replay(_) => "replay",
+                    _ => "vastu",
+                };
+                return Report::new(name, json!({}), vec![*d]);
+            }
+        }
+    }
+    for w in &warnings {
+        eprintln!("warning: {} {}", w.code, w.message);
+    }
+    let mut report = run_command(command);
+    report.diagnostics.splice(0..0, warnings);
+    report
+}
+
+fn run_command(command: Command) -> Report {
     // Keep module-local registries linked for callers that use those modules directly;
     // the user-facing explain index is the complete core registry below.
     let _ = (new::CODES, viewer::CODES, replay::CODES);

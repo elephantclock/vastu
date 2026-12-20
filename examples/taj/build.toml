@@ -1,4 +1,5 @@
 # Metres, north along +Y. The garden axis is x = 0.
+format = 1
 include = ["garden.toml"]
 
 [world]

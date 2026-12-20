@@ -390,7 +390,7 @@ fn invalid_input_is_reported_with_code() {
 fn villa_exports_cleanly() {
     use std::{fs, path::Path};
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-    let file = root.join("examples/villa/world.toml");
+    let file = root.join("examples/villa/build.toml");
     let model = vastu_schema::validate(file.to_str().unwrap(), &fs::read_to_string(&file).unwrap())
         .unwrap();
     let cache = std::env::temp_dir().join(format!("vastu-ifc-villa-{}", std::process::id()));

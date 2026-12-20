@@ -1449,7 +1449,7 @@ fn class_name(c: ElementClass) -> &'static str {
     }
 }
 
-/// snake_case name of a room use, as written in `world.toml`.
+/// snake_case name of a room use, as written in `build.toml`.
 pub fn use_name(u: &RoomUse) -> String {
     match u {
         RoomUse::Entrance => "entrance",

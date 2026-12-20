@@ -25,7 +25,7 @@ impl World {
             std::env::temp_dir().join(format!("vastu-cli-viewer-{name}-{}", std::process::id()));
         fs::create_dir(&dir).unwrap();
         let world = Self(dir);
-        world.write("world.toml", sources);
+        world.write("build.toml", sources);
         world
     }
 
@@ -334,12 +334,12 @@ fn watch_patches_only_changed_node_and_keeps_last_good_scene_on_error() {
     assert!(!scene.scene.meshes.contains_key("b"));
 
     let updated = SMALL.replace("[2,2,2]", "[4,2,2]");
-    world.write("world.toml", &updated);
+    world.write("build.toml", &updated);
     get_patch(&mut socket, &mut scene, "5", "a");
     assert_eq!(read_report(&running.stderr)["changed_nodes"], json!(["a"]));
     assert_eq!(scene.scene.meshes["a"].bounds().size(), [4., 2., 2.]);
 
-    world.write("world.toml", &updated.replace("'viewer'", "'renamed'"));
+    world.write("build.toml", &updated.replace("'viewer'", "'renamed'"));
     assert_eq!(socket.read().unwrap(), Message::Text("reload".into()));
     assert_eq!(read_report(&running.stderr)["ok"], true);
     assert_eq!(

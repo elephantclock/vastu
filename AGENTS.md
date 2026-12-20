@@ -15,7 +15,7 @@ Read this file fully before changing anything. The design is in `docs/DESIGN.md`
 3. **Interfaces are owned.** `crates/vastu-core` and `crates/vastu-schema` public APIs change only with maintainer approval (label `interface-change`).
 4. **Determinism.** No wall-clock time, OS randomness or `HashMap` iteration order in build outputs. Seeds come from the world seed + node id.
 5. **Never fail silently.** Every user-visible failure gets an error code (`E-*`/`W-*`), a location, a message, a fix hint and a test.
-6. **JSON contract.** Commands print exactly one JSON document to stdout (`schema_version`, `command`, `ok`, …). Logs go to stderr.
+6. **JSON contract.** Commands print exactly one JSON document to stdout (`schema_version`, `command`, `ok`, …). Logs go to stderr. The build file is `build.toml` (`--file`); keep the `"world"` key in JSON output as it is.
 7. **Don't** edit approved references (`refs/approved/`), relax budgets or tolerances, or disable tests to make CI pass.
 8. **No secrets, no network** in builds or tests.
 

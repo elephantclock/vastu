@@ -12,7 +12,7 @@ body:
     validations: { required: true }
   - type: textarea
     id: repro
-    attributes: { label: Minimal world.toml / steps to reproduce, render: toml }
+    attributes: { label: Minimal build.toml / steps to reproduce, render: toml }
   - type: input
     id: env
     attributes: { label: Environment, description: "vastu doctor --json output, OS, GPU" }

@@ -1,5 +1,5 @@
 //! The generic and UAE (Abu Dhabi villa) packs against the reference villa
-//! (`examples/villa/world.toml`, VILLA-SPEC section 2).
+//! (`examples/villa/build.toml`, VILLA-SPEC section 2).
 
 use std::{collections::BTreeSet, fs, path::Path};
 use vastu_build::{BuildOptions, build, plan};
@@ -9,7 +9,7 @@ use vastu_schema::validate;
 #[test]
 fn villa_passes_generic_and_uae_packs() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-    let file = root.join("examples/villa/world.toml");
+    let file = root.join("examples/villa/build.toml");
     let model = validate(file.to_str().unwrap(), &fs::read_to_string(&file).unwrap()).unwrap();
     let dir = std::env::temp_dir().join(format!("vastu-rules-villa-test-{}", std::process::id()));
     let out = build(plan(&model, &dir), BuildOptions::default());

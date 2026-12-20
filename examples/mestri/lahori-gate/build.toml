@@ -1,5 +1,7 @@
 # A simplified west-facing approach. This schematic uses estimated
 # dimensions. See REPORT.md for sources and historical scope.
+format = 1
+
 [world]
 name = "Lahori Gate approach"
 seed = 81

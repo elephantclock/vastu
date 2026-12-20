@@ -21,12 +21,12 @@ rules.packs=["generic"]
 fn round_trip_all_villa_tables_and_bim_defaults() {
     let file = concat!(
         env!("CARGO_MANIFEST_DIR"),
-        "/../../examples/villa/world.toml"
+        "/../../examples/villa/build.toml"
     );
     let mut scene = validate(file, &std::fs::read_to_string(file).unwrap()).unwrap();
     scene.include.clear(); // validate already merged the included files
     let serialized = toml::to_string(&scene).unwrap();
-    let again = validate("world.toml", &serialized).unwrap();
+    let again = validate("build.toml", &serialized).unwrap();
     let b = scene.building().unwrap().unwrap();
     assert_eq!(b, again.building().unwrap().unwrap());
     assert_eq!(b.sheets[0].id, "A-100");

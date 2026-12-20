@@ -31,7 +31,7 @@ Vastu is an open engineering compiler for construction. An AI agent describes a 
 
 ## One text file in, a construction package out
 
-A building is a `world.toml` file: levels, wall types, walls, doors, fixtures, sheets. It reads like a schedule and diffs like code. Excerpt from [`examples/villa/world.toml`](examples/villa/world.toml):
+A building is a `build.toml` file: levels, wall types, walls, doors, fixtures, sheets. It reads like a schedule and diffs like code. Excerpt from [`examples/villa/build.toml`](examples/villa/build.toml):
 
 ```toml
 [[wall]]

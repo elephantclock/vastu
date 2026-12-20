@@ -134,7 +134,7 @@ fn location(model: &SceneModel, key: &str) -> Location {
         .or_else(|| model.sources.get("world"))
         .cloned()
         .unwrap_or(Location {
-            file: "world.toml".into(),
+            file: "build.toml".into(),
             line: 1,
             col: 1,
         })
@@ -375,7 +375,7 @@ pub(super) fn check(input: Compiled<'_>, args: Vec<String>, strict_rules: bool) 
                 json!({}),
                 vec![problem(
                     e.code(),
-                    "world.toml",
+                    "build.toml",
                     None,
                     e,
                     "Repair the scene geometry.",

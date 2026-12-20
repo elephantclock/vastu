@@ -16,7 +16,7 @@ pub(crate) struct Architecture<'a>(pub &'a SceneModel);
 pub(crate) struct Booleans;
 
 fn invalid(message: impl ToString) -> Diag {
-    diag::INVALID_ARCH.diagnostic("world.toml", "", None, message.to_string())
+    diag::INVALID_ARCH.diagnostic("build.toml", "", None, message.to_string())
 }
 
 fn face(value: &str, rotation: f64) -> Result<arch::FaceSel, Diag> {
@@ -463,12 +463,12 @@ impl CutBackend for Booleans {
                     .collect::<Vec<_>>()
                     .join(", "),
             };
-            boolean_code(&e).diagnostic("world.toml", "", None, format!("{ids}: {e}"))
+            boolean_code(&e).diagnostic("build.toml", "", None, format!("{ids}: {e}"))
         })?;
         let diagnostics = out
             .diagnostics
             .into_iter()
-            .map(|d| core::NO_CUT.diagnostic("world.toml", "", d.cutter.as_deref(), d.message))
+            .map(|d| core::NO_CUT.diagnostic("build.toml", "", d.cutter.as_deref(), d.message))
             .collect();
         Ok((out.mesh, diagnostics))
     }

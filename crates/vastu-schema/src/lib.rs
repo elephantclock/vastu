@@ -7,10 +7,12 @@ mod document;
 mod group;
 mod look;
 mod prefab;
+mod project;
 mod validate;
 pub use group::{GroupError, group_parents};
 pub use look::{LookError, SolarInput, solar_input};
 pub use prefab::PrefabError;
+pub use project::FORMAT;
 pub use validate::{ValidationError, validate};
 
 /// JSON Schema for the complete world document.
@@ -42,6 +44,8 @@ macro_rules! tables {
 pub mod building;
 tables! {
     SceneModel {
+        /// File format number. Missing means 1, the only format this Vastu reads.
+        #[serde(default, skip_serializing)] #[schemars(range(min = 1))] format: Option<i64>,
         world: World, look: Option<Look>, terrain: Option<Terrain>, checks: Option<Checks>,
         #[serde(default)] path: Vec<Path>, #[serde(default)] structure: Vec<Structure>,
         #[serde(default)] scatter: Vec<Scatter>, #[serde(default)] material: Vec<Material>,

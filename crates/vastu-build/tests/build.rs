@@ -4,7 +4,7 @@ use vastu_build::*;
 use vastu_mesh::Mesh;
 use vastu_schema::{Structure, validate};
 
-const WORLD: &str = include_str!("world.toml");
+const WORLD: &str = include_str!("build.toml");
 const BOX: &str = "world.name='w'\n[[structure]]\nid='part'\nkind='box'\nsize=[2,3,4]\n";
 
 struct World(PathBuf);
@@ -16,7 +16,7 @@ impl World {
     }
 
     fn graph(&self, text: &str) -> BuildGraph {
-        plan(validate("world.toml", text).unwrap(), &self.0)
+        plan(validate("build.toml", text).unwrap(), &self.0)
     }
 
     fn build(&self, text: &str) -> BuildOutput {
@@ -305,7 +305,7 @@ look={date="2026-03-21",time="17:30",utc_offset_hours=5.5,exposure=2}
 material=[{id="custom",base_color="#8080ff",metallic=0.3,roughness=0.4,tile_m=1,base_color_texture="map.png",double_sided=true}]
 structure=[{id="p",kind="box",size=[1,2,3],material="custom"}]
 "##;
-    let model = validate("world.toml", text).unwrap();
+    let model = validate("build.toml", text).unwrap();
     let run = || build(plan_with_assets(&model, &w.0, "textures"), opts(2));
     let out = run();
     success(&out);
@@ -688,7 +688,7 @@ fn invalid_look_has_the_same_code_in_schema_and_build() {
     ] {
         let text = format!("world.name='w'\nlook={{{look}}}");
         let vastu_schema::ValidationError::Invalid(diagnostics) =
-            validate("world.toml", &text).unwrap_err();
+            validate("build.toml", &text).unwrap_err();
         assert_eq!(diagnostics[0].code, code);
         let unchecked: vastu_schema::SceneModel = serde_json::from_value(serde_json::json!({
             "world":{"name":"w"}, "look":typed
@@ -771,7 +771,7 @@ structure = [{id="shaft", kind="tower", sides=8, base_radius=5, top_radius=4,
     );
     assert_eq!(out.scene.meshes["shaft/cap/dome"].bounds().max[2], 24.);
     assert!(out.scene.meshes.values().all(vastu_geom::is_watertight));
-    assert!(validate("world.toml", &input.replace("sides=8", "sides=2")).is_err());
+    assert!(validate("build.toml", &input.replace("sides=8", "sides=2")).is_err());
 }
 
 #[test]

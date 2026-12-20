@@ -5,7 +5,7 @@ Thank you for helping build Vastu. This project is designed so that **people wor
 ## Ways to help
 - **Code:** pick an issue (below).
 - **Design:** comment on [`docs/DESIGN.md`](docs/DESIGN.md) via issues or Discussions; propose changes with an RFC (`docs/rfcs/`).
-- **Test worlds:** write `world.toml` scenes that break things (once M1 lands); they become regression fixtures.
+- **Test worlds:** write `build.toml` scenes that break things (once M1 lands); they become regression fixtures.
 - **Hardware:** run the GPU/phone test suite on devices we don't have (NVIDIA/AMD GPUs, Android/iOS phones).
 - **Reference art:** approve or critique "beautiful by default" reference frames.
 

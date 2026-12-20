@@ -340,7 +340,7 @@ array = {count = 2, spacing = 12}
 #[test]
 fn round_trip_build_log_and_reconstruct_repeated_openings() {
     let scratch = Scratch::new("events");
-    let model = vastu_schema::validate("world.toml", OPENING_WORLD).unwrap();
+    let model = vastu_schema::validate("build.toml", OPENING_WORLD).unwrap();
     let output = build(
         plan(&model, &scratch.0),
         BuildOptions {

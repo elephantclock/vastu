@@ -37,31 +37,31 @@ const TEMPLATES: &[Template] = &[
     Template {
         name: "courtyard-house",
         description: "A shaded courtyard house with a fountain, trees, doors and windows.",
-        world: include_str!("../../../templates/courtyard-house/world.toml"),
+        world: include_str!("../../../templates/courtyard-house/build.toml"),
         readme: include_str!("../../../templates/courtyard-house/README.md"),
     },
     Template {
         name: "hill-fort",
         description: "A compact hill fort with path-following crenellated walls and towers.",
-        world: include_str!("../../../templates/hill-fort/world.toml"),
+        world: include_str!("../../../templates/hill-fort/build.toml"),
         readme: include_str!("../../../templates/hill-fort/README.md"),
     },
     Template {
         name: "pavilion-garden",
         description: "An octagonal domed pavilion in four garden quarters beside water.",
-        world: include_str!("../../../templates/pavilion-garden/world.toml"),
+        world: include_str!("../../../templates/pavilion-garden/build.toml"),
         readme: include_str!("../../../templates/pavilion-garden/README.md"),
     },
     Template {
         name: "river-village",
         description: "A riverside village of parameterised cottages, trees and open ground.",
-        world: include_str!("../../../templates/river-village/world.toml"),
+        world: include_str!("../../../templates/river-village/build.toml"),
         readme: include_str!("../../../templates/river-village/README.md"),
     },
     Template {
         name: "minaret",
         description: "A small, readable tower study with two balconies and a cap.",
-        world: include_str!("../../../templates/minaret/world.toml"),
+        world: include_str!("../../../templates/minaret/build.toml"),
         readme: include_str!("../../../templates/minaret/README.md"),
     },
 ];
@@ -139,7 +139,7 @@ pub(super) fn run(
         }
     };
     let files = [
-        ("world.toml", world),
+        ("build.toml", world),
         ("README.md", template.readme.to_owned()),
     ];
     for (relative, contents) in &files {

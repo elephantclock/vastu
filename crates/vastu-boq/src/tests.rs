@@ -414,7 +414,7 @@ fn no_structure_adds_no_structural_sections() {
 fn villa_structure_totals_are_plausible() {
     use std::fs;
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-    let file = root.join("examples/villa/world.toml");
+    let file = root.join("examples/villa/build.toml");
     let model = vastu_schema::validate(file.to_str().unwrap(), &fs::read_to_string(&file).unwrap())
         .unwrap();
     let cache = std::env::temp_dir().join(format!("vastu-boq-villa-t-{}", std::process::id()));

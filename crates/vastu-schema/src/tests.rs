@@ -89,7 +89,7 @@ structure = [
     {id="s",kind="sweep",profile=[[0,0],[0,1],[1,1]],points3=[[1,0,2],[3,0,2]],closed=false},
 ]
 "#;
-    let scene = validate("world.toml", input).unwrap();
+    let scene = validate("build.toml", input).unwrap();
     assert_eq!(
         scene
             .structure
@@ -150,7 +150,7 @@ structure = [
   {id="b",use="pair",params={s=3,x=5}},
 ]
 "#;
-    let scene = validate("world.toml", text).unwrap();
+    let scene = validate("build.toml", text).unwrap();
     let Structure::Use(instance) = &scene.structure[0] else {
         panic!()
     };
@@ -178,7 +178,7 @@ structure = [
         }
     ));
     for expr in ["1/0", "1 2", "s +", "missing", "(s", "1e999", "s#"] {
-        let scene = validate("world.toml", &text.replace("3.7*s", expr)).unwrap();
+        let scene = validate("build.toml", &text.replace("3.7*s", expr)).unwrap();
         let Structure::Use(i) = &scene.structure[0] else {
             panic!()
         };
@@ -188,7 +188,7 @@ structure = [
         text.replace("size=", "szie="),
         text.replace("pair\", params=[\"s\",\"x", "pair\", params=[\"s\",\"s"),
     ] {
-        assert!(validate("world.toml", &bad).is_err());
+        assert!(validate("build.toml", &bad).is_err());
     }
 }
 
@@ -197,7 +197,7 @@ fn includes_merge_before_validation_and_keep_file_coordinates() {
     use std::fs;
     let dir = std::env::temp_dir().join(format!("vastu-schema-includes-{}", std::process::id()));
     fs::create_dir_all(dir.join("parts")).unwrap();
-    let file = dir.join("world.toml");
+    let file = dir.join("build.toml");
     let part = dir.join("parts/a.toml");
     let nested = dir.join("parts/b.toml");
     let text = "include=['parts/a.toml']\nworld.name='w'\npath=[{id='p',points=[[0,0],[1,1]]}]";
@@ -213,7 +213,7 @@ fn includes_merge_before_validation_and_keep_file_coordinates() {
     for (bad, line, col) in [
         (good.replace("size", "szie"), 4, 1),
         (good.replace("1,2", "1,-2"), 4, 9),
-        ("include=['../world.toml']".into(), 1, 10),
+        ("include=['../build.toml']".into(), 1, 10),
     ] {
         fs::write(&nested, bad).unwrap();
         let ValidationError::Invalid(ds) = read().unwrap_err();
@@ -245,12 +245,12 @@ fn includes_merge_before_validation_and_keep_file_coordinates() {
 #[test]
 fn assertion_locations_and_tolerance() {
     let text = "world.name='w'\n[checks]\nassert=['top(a) == 0']\n[[assert]]\nexpr='top(b) == 1'\ntolerance=0.0\nmessage='Check height.'";
-    let model = validate("world.toml", text).unwrap();
+    let model = validate("build.toml", text).unwrap();
     assert_eq!(model.sources["assert:0"].line, 5);
     assert_eq!(model.sources["checks.assert:0"].line, 3);
     assert_eq!(model.assert[0].tolerance, Some(0.));
     let ValidationError::Invalid(ds) =
-        validate("world.toml", &text.replace("0.0", "-0.1")).unwrap_err();
+        validate("build.toml", &text.replace("0.0", "-0.1")).unwrap_err();
     assert_eq!(ds[0].source.as_ref().unwrap().line, 6);
     assert_eq!(ds[0].code, "E-SCHEMA-004");
 }
@@ -304,7 +304,7 @@ fn published_look_alternatives_match_validation() {
         let text = format!("world={{name='w', origin={{lat=0,lon=0}}}}\nlook={{{values}}}");
         assert_eq!(
             accepts(look, &keys),
-            validate("world.toml", &text).is_ok(),
+            validate("build.toml", &text).is_ok(),
             "{text}"
         );
     }
@@ -318,7 +318,7 @@ fn group_validation_reports_cycles_and_reused_children() {
         r#"[{id="a",kind="group",children=["b"],transform={scale=[1,0,1]}},{id="b",kind="box",size=[1,1,1]}]"#,
     ] {
         let error = validate(
-            "world.toml",
+            "build.toml",
             &format!("world.name='w'\nstructure={structure}"),
         )
         .unwrap_err();
@@ -327,4 +327,43 @@ fn group_validation_reports_cycles_and_reused_children() {
         assert!(diagnostics[0].fix.is_some());
         assert!(diagnostics[0].source.is_some());
     }
+}
+
+fn errors(text: &str) -> Vec<vastu_core::Diagnostic> {
+    let ValidationError::Invalid(d) = validate("build.toml", text).unwrap_err();
+    d
+}
+
+#[test]
+fn format_is_optional_and_only_one_is_readable() {
+    assert!(validate("build.toml", "world.name='w'").is_ok());
+    assert!(validate("build.toml", "format = 1\nworld.name='w'").is_ok());
+    for (text, hint) in [
+        (
+            "format = 2",
+            "this file needs format 2; this Vastu reads format 1. Update Vastu.",
+        ),
+        ("format = 99", "this file needs format 99;"),
+        ("format = 0", "format 0 is not valid"),
+        ("format = -1", "format -1 is not valid"),
+        ("format = 'one'", "whole number"),
+        ("format = 1.5", "whole number"),
+    ] {
+        let d = errors(&format!("{text}\nworld.name='w'"));
+        assert_eq!(d.len(), 1, "{text}");
+        assert_eq!(d[0].code, "E-SCHEMA-017", "{text}");
+        assert!(d[0].message.contains(hint), "{text}: {}", d[0].message);
+        assert!(d[0].fix.is_some() && d[0].source.as_ref().unwrap().line == 1);
+    }
+    // A newer file that also uses unknown tables still gets the format answer first.
+    let d = errors("format = 2\nworld.name='w'\n[[future_table]]\nx = 1");
+    assert_eq!(d[0].code, "E-SCHEMA-017");
+}
+
+#[test]
+fn published_schema_documents_format() {
+    let schema = schema();
+    let props = &schema.as_value()["properties"];
+    assert_eq!(props["format"]["minimum"], 1);
+    assert!(props.get("format").is_some());
 }

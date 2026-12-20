@@ -1,11 +1,11 @@
 # Mestri builder guide
 
-**Mestri** (*mestri/mistri*, “master mason”) is the role an agent takes when building worlds with Vastu. Turn a brief into a verified, shareable `world.toml`. Author the scene in metres and let Vastu construct and measure the geometry.
+**Mestri** (*mestri/mistri*, “master mason”) is the role an agent takes when building worlds with Vastu. Turn a brief into a verified, shareable `build.toml`. Author the scene in metres and let Vastu construct and measure the geometry.
 
 ## Build, check and deliver
 
-1. Confirm purpose, site, dimensions, materials and time of day. Cite real-world dimensions and label estimates. Start a `world.toml` from scratch or scaffold one with `vastu new --list` and `vastu new pavilion-garden --dir my-world --name my-world`. The positional argument is the template and `--dir` defaults to `./<template>`.
-2. Run `vastu schema` for the file format and `vastu <command> --help` for command syntax. From the world directory, run the commands below. From elsewhere, add `--world path/to/world.toml` to commands that take a world.
+1. Confirm purpose, site, dimensions, materials and time of day. Cite real-world dimensions and label estimates. Start a `build.toml` from scratch (first key `format = 1`) or scaffold one with `vastu new --list` and `vastu new pavilion-garden --dir my-world --name my-world`. The positional argument is the template and `--dir` defaults to `./<template>`.
+2. Run `vastu schema` for the file format and `vastu <command> --help` for command syntax. From the world directory, run the commands below. From elsewhere, add `--file path/to/build.toml` (short `-f`) to commands that take a world.
 3. Build, check, then measure the brief’s critical dimensions. Read the JSON and check `ok`, diagnostics, and the check summary for failures and skips. Use `vastu explain <code>` to look up a registered diagnostic. Inspect any `fix.patch` before applying it. Edit the scene, then build and check again. Record each attempt and its friction points.
 
    ```sh
@@ -144,7 +144,7 @@ World: <name>   Checks: <passed>/<total>   Build: <s>   Triangles: <n>
 Built: <what was built>
 Measured: <key dimensions vs targets>
 Assumed: <estimates, sources and why>
-Files: <world.toml, check report, preview status, share/export paths if made>
+Files: <build.toml, check report, preview status, share/export paths if made>
 Iterations: <count and build/check outcome for each attempt>
 Friction: <commands, diagnostics or observed behavior, and workarounds>
 Open questions: <unverified items and decisions still needed>

@@ -56,7 +56,7 @@ impl BuildGraph {
     pub(crate) fn error(&self, id: &str, code: Code, msg: impl ToString) -> Diagnostic {
         self.locate(
             id,
-            code.diagnostic("world.toml", "", Some(id), msg.to_string()),
+            code.diagnostic("build.toml", "", Some(id), msg.to_string()),
         )
     }
 }

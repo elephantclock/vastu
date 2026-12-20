@@ -33,7 +33,8 @@ fn commands() {
 #[test]
 fn default_path_and_malformed_arguments() {
     let d = &run(&["validate"], 4)["diagnostics"][0];
-    assert_eq!(d["source"]["file"], "world.toml");
+    assert_eq!(d["code"], "E-ENV-003");
+    assert_eq!(d["source"]["file"], "build.toml");
     let out = Command::new(env!("CARGO_BIN_EXE_vastu"))
         .args(["--json", "explain"])
         .output()
@@ -48,13 +49,13 @@ fn build_and_export_use_the_world_root_and_json_contract() {
     use std::fs;
     let dir = std::env::temp_dir().join(format!("vastu-cli-build-{}", std::process::id()));
     fs::create_dir_all(dir.join("garden")).unwrap();
-    let world = dir.join("garden/world.toml");
+    let world = dir.join("garden/build.toml");
     let source = "world.name='garden'\n[[structure]]\nid='base'\nkind='box'\nsize=[3,4,5]";
     fs::write(&world, source).unwrap();
     let invoke = |verb: &str, args: &[&str], status: i32| {
         let out = Command::new(env!("CARGO_BIN_EXE_vastu"))
             .current_dir(&dir)
-            .args([verb, "--world", "garden/world.toml"])
+            .args([verb, "--world", "garden/build.toml"])
             .args(args)
             .output()
             .unwrap();
@@ -210,7 +211,7 @@ mod drawings {
 
     #[test]
     fn villa_sheet_set_is_complete_and_deterministic() {
-        let world = villa().join("world.toml");
+        let world = villa().join("build.toml");
         let (a, b) = (".vastu/drawings-test-a", ".vastu/drawings-test-b");
         let (status, one) = drawings(&world, a, &[]);
         assert_eq!(status, 0, "{one}");
@@ -254,7 +255,7 @@ mod drawings {
 
     #[test]
     fn villa_worker_documents_are_deterministic() {
-        let world = villa().join("world.toml");
+        let world = villa().join("build.toml");
         let run = |out: &str| {
             let o = Command::new(env!("CARGO_BIN_EXE_vastu"))
                 .args(["worker", "--json", "--world"])
@@ -289,7 +290,7 @@ mod drawings {
     fn worker_on_a_world_without_structure_is_a_coded_error() {
         let dir = std::env::temp_dir().join(format!("vastu-cli-worker-{}", std::process::id()));
         fs::create_dir_all(&dir).unwrap();
-        let world = dir.join("world.toml");
+        let world = dir.join("build.toml");
         fs::write(
             &world,
             "world.name='garden'\n[[structure]]\nid='base'\nkind='box'\nsize=[3,4,5]",
@@ -310,7 +311,7 @@ mod drawings {
     fn world_without_a_building_is_a_coded_error() {
         let dir = std::env::temp_dir().join(format!("vastu-cli-draw-{}", std::process::id()));
         fs::create_dir_all(&dir).unwrap();
-        let world = dir.join("world.toml");
+        let world = dir.join("build.toml");
         fs::write(
             &world,
             "world.name='garden'\n[[structure]]\nid='base'\nkind='box'\nsize=[3,4,5]",
@@ -335,7 +336,7 @@ mod drawings {
 
     #[test]
     fn villa_check_passes_both_packs_and_strict_holds() {
-        let world = villa().join("world.toml");
+        let world = villa().join("build.toml");
         let w = world.to_str().unwrap();
         // Every rule passes, so strict mode holds too: the annex, service block and
         // utility block are accessory buildings ([[site.building]]) under the AD accessory
@@ -356,7 +357,7 @@ mod drawings {
         // A bathroom without fixtures fails the generic WC and basin checks.
         let dir = std::env::temp_dir().join(format!("vastu-cli-rules-{}", std::process::id()));
         fs::create_dir_all(&dir).unwrap();
-        let world = dir.join("world.toml");
+        let world = dir.join("build.toml");
         fs::write(
             &world,
             r#"world.name = "Bath"
@@ -387,7 +388,7 @@ room = [{id="bath", name="Bath", level="g", use="bathroom", boundary=[[0,0],[3,0
     fn boq_writes_deterministic_files_and_errors_without_building() {
         let base = std::env::temp_dir().join(format!("vastu-cli-boq-{}", std::process::id()));
         let _ = fs::remove_dir_all(&base);
-        let world = villa().join("world.toml");
+        let world = villa().join("build.toml");
         let mut hashes = Vec::new();
         for run in ["a", "b"] {
             let out = base.join(run);
@@ -411,7 +412,7 @@ room = [{id="bath", name="Bath", level="g", use="bathroom", boundary=[[0,0],[3,0
         assert_eq!(hashes[0], hashes[1]);
         let dir = base.join("garden");
         fs::create_dir_all(&dir).unwrap();
-        let w = dir.join("world.toml");
+        let w = dir.join("build.toml");
         fs::write(
             &w,
             "world.name='garden'\n[[structure]]\nid='base'\nkind='box'\nsize=[3,4,5]",
@@ -427,7 +428,7 @@ room = [{id="bath", name="Bath", level="g", use="bathroom", boundary=[[0,0],[3,0
     fn export_ifc_writes_deterministic_ifc4_and_errors_without_building() {
         let base = std::env::temp_dir().join(format!("vastu-cli-ifc-{}", std::process::id()));
         let _ = fs::remove_dir_all(&base);
-        let world = villa().join("world.toml");
+        let world = villa().join("build.toml");
         let mut texts = Vec::new();
         for run in ["a", "b"] {
             let out = base.join(run).join("villa.ifc");
@@ -451,7 +452,7 @@ room = [{id="bath", name="Bath", level="g", use="bathroom", boundary=[[0,0],[3,0
         assert_eq!(texts[0], texts[1]);
         let dir = base.join("garden");
         fs::create_dir_all(&dir).unwrap();
-        let w = dir.join("world.toml");
+        let w = dir.join("build.toml");
         fs::write(
             &w,
             "world.name='garden'\n[[structure]]\nid='base'\nkind='box'\nsize=[3,4,5]",

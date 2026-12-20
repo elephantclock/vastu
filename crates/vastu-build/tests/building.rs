@@ -5,7 +5,7 @@ use vastu_verify::{ChecksSpec, MeasurementScope, check_watertight_parts, run_che
 
 #[test]
 fn villa_checks_and_cached_replay() {
-    let file = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/villa/world.toml");
+    let file = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/villa/build.toml");
     let model = validate(file.to_str().unwrap(), &fs::read_to_string(&file).unwrap()).unwrap();
     let dir = std::env::temp_dir().join(format!("vastu-villa-test-{}", std::process::id()));
     let graph = plan(&model, &dir);
@@ -65,7 +65,7 @@ fn villa_checks_and_cached_replay() {
 /// VILLA-SPEC 3.5/3.6 preliminary frame: complete load path, spans and bearing within limits.
 #[test]
 fn villa_structure_is_complete_and_within_limits() {
-    let file = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/villa/world.toml");
+    let file = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/villa/build.toml");
     let model = validate(file.to_str().unwrap(), &fs::read_to_string(&file).unwrap()).unwrap();
     let dir = std::env::temp_dir().join(format!("vastu-villa-structure-{}", std::process::id()));
     let out = build(plan(&model, &dir), BuildOptions::default());
@@ -238,8 +238,8 @@ fn hash(world: &str, tag: &str) -> String {
 
 #[test]
 fn villa_is_deterministic_across_cold_builds() {
-    let a = hash("examples/villa/world.toml", "a");
-    assert_eq!(a, hash("examples/villa/world.toml", "b"));
+    let a = hash("examples/villa/build.toml", "a");
+    assert_eq!(a, hash("examples/villa/build.toml", "b"));
 }
 
 /// Hashes recorded from main before the building work; worlds without buildings must not move.
@@ -247,27 +247,27 @@ fn villa_is_deterministic_across_cold_builds() {
 fn existing_worlds_keep_their_output_hash() {
     for (world, expected) in [
         (
-            "examples/taj/world.toml",
+            "examples/taj/build.toml",
             "59544894a43ed14b49e828353e61e3f7dbf84c87bb91efd64876bd23d53ee5a6",
         ),
         (
-            "templates/courtyard-house/world.toml",
+            "templates/courtyard-house/build.toml",
             "92bef8d0cedcfa4d4f061d8c17727bd9fd6b419ee3de0f5ea57232328f7722d6",
         ),
         (
-            "templates/hill-fort/world.toml",
+            "templates/hill-fort/build.toml",
             "3349c993eeb95553a5947050f40845f3ad68d48f7425944ab22d082c8d8f6346",
         ),
         (
-            "templates/minaret/world.toml",
+            "templates/minaret/build.toml",
             "9d0262c2e3eded520a0d2200e64b82af8db7e25b3bc451c3f0e5d5b352488817",
         ),
         (
-            "templates/pavilion-garden/world.toml",
+            "templates/pavilion-garden/build.toml",
             "036dcf8fe98fa5a2c51b06127eb6b915a48cbe94cd1c72b27c07318f14703661",
         ),
         (
-            "templates/river-village/world.toml",
+            "templates/river-village/build.toml",
             "638ee26c22336905416cf27082af48d7bfe0c5e72930358e1ec5da1e1b5048ea",
         ),
     ] {

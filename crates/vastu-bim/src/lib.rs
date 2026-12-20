@@ -1,7 +1,7 @@
 //! Building information model (BIM) for Vastu: the shared contract of the buildings track.
 //!
 //! Everything that produces or reads a building uses these types: the building compiler
-//! (`world.toml` → model → geometry), drawings (plans, sections, elevations, MEP layouts),
+//! (`build.toml` → model → geometry), drawings (plans, sections, elevations, MEP layouts),
 //! IFC / DXF / PDF writers, the bill of quantities, services sizing and the rule checks.
 //! See `docs/BUILDINGS.md`.
 //!
@@ -108,7 +108,7 @@ impl WallType {
 }
 
 /// A straight wall segment on a level, described by its centreline.
-/// Polyline walls in `world.toml` expand to one `Wall` per segment with ids `<id>_<n>` (n from 1).
+/// Polyline walls in `build.toml` expand to one `Wall` per segment with ids `<id>_<n>` (n from 1).
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Wall {
     pub id: Id,

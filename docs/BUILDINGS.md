@@ -1,6 +1,6 @@
 # Buildings with engineering plans (track design)
 
-**Goal:** an agent or a person describes a home or building in `world.toml`, and Vastu produces a realistic 3D model **and** coordinated engineering deliverables: architectural drawings, plumbing and drainage, electrical, HVAC, schedules, quantities, IFC and DXF. Every rule is checked and every number is traceable.
+**Goal:** an agent or a person describes a home or building in `build.toml`, and Vastu produces a realistic 3D model **and** coordinated engineering deliverables: architectural drawings, plumbing and drainage, electrical, HVAC, schedules, quantities, IFC and DXF. Every rule is checked and every number is traceable.
 
 > **Engineering responsibility.** Vastu produces design and coordination drawings and proves them against the rule packs you choose. Drawings used for permits or construction must be reviewed and stamped by a licensed engineer in the relevant jurisdiction. Vastu never claims code compliance for a rule whose status is not `verified`.
 
@@ -19,7 +19,7 @@ Phases A and B are built. Phases C to E are not started.
 Commands, run from a world folder such as `examples/villa/`:
 
 ```bash
-vastu drawings [--world] [--out .vastu/drawings] [--format pdf,svg,dxf] [--sheet ID] [--date]
+vastu drawings [--file PATH] [--out .vastu/drawings] [--format pdf,svg,dxf] [--sheet ID] [--date]
 vastu export --format ifc [--out villa.ifc]
 vastu boq [--format csv,xlsx]
 vastu check [--strict-rules]
@@ -30,7 +30,7 @@ Next: C (plumbing and drainage), then D (electrical) and E (HVAC, clashes, full 
 ## 1. Pipeline
 
 ```
-world.toml ──► vastu-schema (parse, validate, spans)
+build.toml ──► vastu-schema (parse, validate, spans)
            ──► vastu-bim::Building (semantic model)
                  ├─► building compiler ─► vastu_mesh::Scene (realistic 3D: layered walls, slabs, glass, frames)
                  ├─► services: route + size networks (plumbing, drainage, power, lighting, HVAC)
@@ -43,9 +43,19 @@ world.toml ──► vastu-schema (parse, validate, spans)
 
 Commands: `vastu build` and `vastu check` as today, plus `vastu drawings [--format pdf,svg,dxf] [--sheet id]`, `vastu export --format ifc`, and `vastu boq [--format csv,xlsx]`.
 
-## 2. `world.toml` syntax (buildings)
+## 2. `build.toml` syntax (buildings)
 
 All lengths are in metres. Plan points are `[x, y]`. Ids are snake_case.
+
+### 2.0 File header: format
+
+Every file starts with the format number. It is optional (missing means 1); a number above 1 is an error telling you to update Vastu, and a number below 1 is also an error.
+
+```toml
+format = 1
+```
+
+- The file is named `build.toml`; commands take `--file <PATH>` (short `-f`) to name another. The old name `world.toml` still works when no `build.toml` exists and prints `W-FILE-001`; `--world` stays as a hidden alias.
 
 ```toml
 [[level]]

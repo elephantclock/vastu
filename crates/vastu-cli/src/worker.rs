@@ -16,8 +16,16 @@ const REVISION: &str = "A";
 
 #[derive(clap::Args)]
 pub(super) struct Options {
-    #[arg(long, default_value = "world.toml")]
-    world: String,
+    /// Path to the build file. Default: build.toml in the current directory.
+    #[arg(
+        short = 'f',
+        long = "file",
+        alias = "world",
+        value_name = "PATH",
+        default_value = "",
+        hide_default_value = true
+    )]
+    pub(crate) world: String,
     /// Output directory, relative to the world directory.
     #[arg(long, default_value = ".vastu/worker")]
     out: PathBuf,
