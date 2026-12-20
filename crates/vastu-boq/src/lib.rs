@@ -119,6 +119,17 @@ fn device_name(d: &Device) -> String {
         DeviceKind::ManualCallPoint => "Manual call point".into(),
         DeviceKind::Sounder => "Fire alarm sounder".into(),
         DeviceKind::ExtractFan { litres_per_s } => format!("Extract fan {litres_per_s} L/s"),
+        DeviceKind::Diffuser {
+            supply,
+            litres_per_s,
+        } => format!(
+            "{} {litres_per_s} L/s",
+            if *supply {
+                "Supply diffuser"
+            } else {
+                "Return grille"
+            }
+        ),
         DeviceKind::Thermostat => "Thermostat".into(),
         DeviceKind::EmergencyLight => "Emergency luminaire".into(),
         DeviceKind::Other { name } => format!("Device: {name}"),

@@ -543,6 +543,14 @@ pub enum DeviceKind {
     Thermostat,
     /// Self-contained emergency luminaire.
     EmergencyLight,
+    // --- HVAC block (w22-hvac) ---
+    /// Air terminal on a ducted AC zone: a supply diffuser (`supply = true`) or a return
+    /// grille (`supply = false`). `litres_per_s` is its design airflow.
+    Diffuser {
+        supply: bool,
+        litres_per_s: f64,
+    },
+    // --- end HVAC block ---
     Other {
         name: String,
     },

@@ -155,6 +155,7 @@ tagged! {
     DeviceKind { Socket { amps: u32, gangs: u32 }, Switch { gangs: u32, two_way: bool },
         Light { watts: f64 }, Isolator { amps: u32 }, DataPoint, SmokeDetector, HeatDetector,
         ManualCallPoint, Sounder, ExtractFan { litres_per_s: f64 }, Thermostat, EmergencyLight,
+        Diffuser { supply: bool, litres_per_s: f64 },
         Other { name: String } }
     EquipmentKind { DistributionBoard { ways: u32, main_rating_a: u32 }, Meter, WaterTank { litres: f64 },
         Pump { kw: f64 }, WaterHeater { litres: f64, kw: f64 }, AcIndoor { cooling_kw: f64 },
