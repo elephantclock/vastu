@@ -129,7 +129,13 @@ pub(crate) fn route(
         }
     }
     // Nearest-source first; drainage chambers before fixtures so branches meet at them.
-    let mut order: Vec<(u8, u64, &Id, Id, P3)> = Vec::new();
+    // Plumbing and drainage (RAK-193): foul drainage joins the ground floor first, so no
+    // ground-floor branch can hang below the foot of an upper stack.
+    let lowest = terminals
+        .iter()
+        .filter_map(|t| connection_point(b, t, kind).map(|(_, at)| at[2]))
+        .fold(f64::INFINITY, f64::min);
+    let mut order: Vec<(u8, u8, u64, &Id, Id, P3)> = Vec::new();
     for t in terminals {
         let Some((level, at)) = connection_point(b, t, kind) else {
             unrouted.push(t.clone());
@@ -151,11 +157,12 @@ pub(crate) fn route(
         } else {
             u64::MAX
         };
-        order.push((u8::from(!chamber), d, t, level, at));
+        let upper = kind == SystemKind::Drainage && at[2] > lowest + 2.0;
+        order.push((u8::from(!chamber), u8::from(upper), d, t, level, at));
     }
-    order.sort_by(|a, c| (a.0, a.1, a.2).cmp(&(c.0, c.1, c.2)));
+    order.sort_by(|a, c| (a.0, a.1, a.2, a.3).cmp(&(c.0, c.1, c.2, c.3)));
     let mut terminal_nodes = Vec::new();
-    for (chamber, _, id, level, at) in order {
+    for (chamber, _, _, id, level, at) in order {
         let chamber = chamber == 0;
         terminal_nodes.push(Node {
             id: id.clone(),

@@ -442,7 +442,8 @@ impl BuildOutput {
                         "note": vastu_services::NOT_FOR_CONSTRUCTION,
                         "systems": vastu_services::checks::summary(b),
                         "findings": vastu_services::check(b, &pack),
-                        "networks": b.systems,
+                        "report": vastu_services::report(b, &pack),
+                    "networks": b.systems,
                     }))?,
                 )?
             }

@@ -299,7 +299,8 @@ fn villa_services_are_routed_and_pass_network_checks() {
         assert!(routed, "{s:?}");
     }
     let by = |id: &str| summary.iter().find(|s| s.system == id).unwrap();
-    assert_eq!(by("drainage").terminals, 46);
+    // 46 fixtures and 3 chambers, plus 15 inspection chambers added for RAK-194 (w22).
+    assert_eq!(by("drainage").terminals, 61);
     assert_eq!(by("power").terminals, 4);
     assert_eq!(by("fire_alarm").terminals, 31);
     // Risers run in the declared shafts.
@@ -317,5 +318,24 @@ fn villa_services_are_routed_and_pass_network_checks() {
     );
     let findings = vastu_services::check(b, &vastu_rules::generic_pack());
     assert!(findings.is_empty(), "{findings:?}");
+    // Plumbing and drainage (w22): every pipe of the water, drainage, vent, rainwater and
+    // condensate networks is sized, and the report carries chamber levels.
+    for s in &b.systems {
+        use vastu_bim::SystemKind::*;
+        if matches!(
+            s.kind,
+            ColdWater | HotWater | Drainage | Vent | Rainwater | Condensate
+        ) {
+            assert!(
+                s.segments.iter().all(|g| g.size.is_some()),
+                "{} has unsized segments",
+                s.id
+            );
+        }
+    }
+    let report = vastu_services::report(b, &vastu_rules::generic_pack());
+    let drainage = &report["drainage"][0];
+    assert!(drainage["chambers"].as_array().unwrap().len() >= 3);
+    assert!(drainage["missing_chambers"].as_array().unwrap().is_empty());
     fs::remove_dir_all(dir).ok();
 }

@@ -28,6 +28,7 @@ pub mod electrical;
 pub mod fire;
 pub mod hvac;
 pub mod plumbing;
+mod plumbing_net;
 pub mod router;
 mod space;
 
@@ -98,7 +99,23 @@ pub fn design(
         let list = assigned.get(&system.id).cloned().unwrap_or_default();
         router::route(building, &space, pack, system, &list, &mut out.findings);
     }
+    // Pipe sizes of the auto systems (plumbing and drainage, w22).
+    let sized = plumbing::analyse(building, &out.systems, pack);
+    plumbing::apply_sizes(&mut out.systems, &sized);
+    let sized = drainage::analyse(building, &out.systems, pack);
+    plumbing::apply_sizes(&mut out.systems, &sized);
     out
+}
+
+/// Plumbing and drainage report block for `services.json`: sizes, design flows, pump and
+/// booster duties, chamber levels and proposals. Preliminary, not for construction.
+pub fn report(building: &Building, pack: &RulePack) -> serde_json::Value {
+    serde_json::json!({
+        "status": PRELIMINARY,
+        "note": NOT_FOR_CONSTRUCTION,
+        "plumbing": plumbing::analyse(building, &building.systems, pack).report,
+        "drainage": drainage::analyse(building, &building.systems, pack).report,
+    })
 }
 
 /// [`design`] in place: replace the building's systems with the routed ones.
@@ -149,3 +166,5 @@ pub fn must_be_tree(kind: SystemKind) -> bool {
 
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod tests_plumbing;

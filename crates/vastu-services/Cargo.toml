@@ -12,3 +12,4 @@ vastu-bim = { path = "../vastu-bim" }
 vastu-core = { path = "../vastu-core" }
 vastu-math = { path = "../vastu-math" }
 serde = { workspace = true }
+serde_json = { workspace = true }
