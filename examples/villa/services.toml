@@ -1246,7 +1246,7 @@ load_w = 200
 id = "s_formal_living_4"
 room = "formal_living"
 kind = { kind = "socket", amps = 13, gangs = 2 }
-position = [5.94, 11.014]
+position = [6.23, 11.014]
 height = 0.45
 load_w = 200
 
@@ -1334,7 +1334,7 @@ load_w = 100
 id = "l_parents_lobby_1"
 room = "parents_lobby"
 kind = { kind = "light", watts = 18 }
-position = [15.6, 9.95]
+position = [16.1, 9.45]
 height = 2.965
 load_w = 100
 
@@ -1342,7 +1342,7 @@ load_w = 100
 id = "sd_parents_lobby"
 room = "parents_lobby"
 kind = { kind = "smoke_detector" }
-position = [16.05, 10.4]
+position = [16.55, 9.9]
 height = 2.953
 load_w = 0
 
@@ -1422,7 +1422,7 @@ load_w = 200
 id = "dp_parents_bedroom"
 room = "parents_bedroom"
 kind = { kind = "data_point" }
-position = [17.926, 11.014]
+position = [17.57, 11.014]
 height = 0.45
 load_w = 0
 
@@ -1430,7 +1430,7 @@ load_w = 0
 id = "tv_parents_bedroom"
 room = "parents_bedroom"
 kind = { kind = "other", name = "tv_outlet" }
-position = [17.926, 11.014]
+position = [17.57, 11.014]
 height = 1.2
 load_w = 0
 
@@ -1534,7 +1534,7 @@ load_w = 100
 id = "l_maid_room_1"
 room = "maid_room"
 kind = { kind = "light", watts = 18 }
-position = [21.032, 12.75]
+position = [20.532, 12.25]
 height = 2.765
 load_w = 100
 
@@ -1582,7 +1582,7 @@ load_w = 0
 id = "l_family_living_1"
 room = "family_living"
 kind = { kind = "light", watts = 18 }
-position = [4.884, 15.774]
+position = [5.384, 16.274]
 height = 2.965
 load_w = 100
 
@@ -1590,7 +1590,7 @@ load_w = 100
 id = "l_family_living_2"
 room = "family_living"
 kind = { kind = "light", watts = 18 }
-position = [4.884, 18.391]
+position = [5.384, 17.891]
 height = 2.965
 load_w = 100
 
@@ -1598,7 +1598,7 @@ load_w = 100
 id = "l_family_living_3"
 room = "family_living"
 kind = { kind = "light", watts = 18 }
-position = [8.051, 15.774]
+position = [7.551, 16.274]
 height = 2.965
 load_w = 100
 
@@ -1630,7 +1630,7 @@ load_w = 200
 id = "s_family_living_2"
 room = "family_living"
 kind = { kind = "socket", amps = 13, gangs = 2 }
-position = [5.412, 14.486]
+position = [5.53, 14.486]
 height = 0.45
 load_w = 200
 
@@ -2030,7 +2030,7 @@ load_w = 100
 id = "l_dressing_3_1"
 room = "dressing_3"
 kind = { kind = "light", watts = 18 }
-position = [14.025, 10.15]
+position = [13.525, 10.65]
 height = 2.665
 load_w = 100
 
@@ -2038,7 +2038,7 @@ load_w = 100
 id = "sd_dressing_3"
 room = "dressing_3"
 kind = { kind = "smoke_detector" }
-position = [14.475, 10.6]
+position = [14.975, 10.1]
 height = 2.653
 load_w = 0
 
@@ -2062,7 +2062,7 @@ load_w = 100
 id = "l_dressing_4_1"
 room = "dressing_4"
 kind = { kind = "light", watts = 18 }
-position = [16.575, 10.15]
+position = [16.075, 10.65]
 height = 2.665
 load_w = 100
 
@@ -2070,7 +2070,7 @@ load_w = 100
 id = "sd_dressing_4"
 room = "dressing_4"
 kind = { kind = "smoke_detector" }
-position = [17.025, 10.6]
+position = [17.525, 10.1]
 height = 2.653
 load_w = 0
 
@@ -2214,7 +2214,7 @@ load_w = 0
 id = "s_hall_f_1"
 room = "hall_f"
 kind = { kind = "socket", amps = 13, gangs = 2 }
-position = [8.01, 11.286]
+position = [7.87, 11.286]
 height = 0.45
 load_w = 200
 
@@ -2278,7 +2278,7 @@ load_w = 100
 id = "l_family_lounge_1"
 room = "family_lounge"
 kind = { kind = "light", watts = 18 }
-position = [4.884, 15.774]
+position = [5.384, 16.274]
 height = 2.765
 load_w = 100
 
@@ -2286,7 +2286,7 @@ load_w = 100
 id = "l_family_lounge_2"
 room = "family_lounge"
 kind = { kind = "light", watts = 18 }
-position = [4.884, 18.391]
+position = [5.384, 17.891]
 height = 2.765
 load_w = 100
 
@@ -2294,7 +2294,7 @@ load_w = 100
 id = "l_family_lounge_3"
 room = "family_lounge"
 kind = { kind = "light", watts = 18 }
-position = [8.051, 15.774]
+position = [7.551, 16.274]
 height = 2.765
 load_w = 100
 
@@ -2486,7 +2486,7 @@ load_w = 0
 id = "l_majlis_1"
 room = "majlis"
 kind = { kind = "light", watts = 18 }
-position = [1.834, 2.25]
+position = [2.334, 2.75]
 height = 3.165
 load_w = 100
 
@@ -2494,7 +2494,7 @@ load_w = 100
 id = "l_majlis_2"
 room = "majlis"
 kind = { kind = "light", watts = 18 }
-position = [4.901, 2.25]
+position = [4.401, 1.75]
 height = 3.165
 load_w = 100
 
@@ -2606,7 +2606,7 @@ load_w = 200
 id = "l_driver_room_1"
 room = "driver_room"
 kind = { kind = "light", watts = 18 }
-position = [28, 7.918]
+position = [27.5, 8.418]
 height = 2.765
 load_w = 100
 
@@ -2766,7 +2766,7 @@ load_w = 0
 id = "sw_formal_living"
 room = "formal_living"
 kind = { kind = "switch", gangs = 2, two_way = false }
-position = [9.45, 6.286]
+position = [9.32, 6.286]
 height = 1.3
 load_w = 0
 
@@ -2894,7 +2894,7 @@ load_w = 0
 id = "sw_bath_2"
 room = "bedroom_2"
 kind = { kind = "switch", gangs = 2, two_way = false }
-position = [5.22, 11.014]
+position = [4.97, 11.014]
 height = 1.3
 load_w = 0
 

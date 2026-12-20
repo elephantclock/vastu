@@ -149,6 +149,21 @@ pub fn design(
         SystemKind::Power,
         &circuit_elements,
     );
+    // Indoor units connect each system at its own point (ducts, refrigerant, condensate).
+    for s in out.systems.iter_mut().filter(|s| s.auto) {
+        let kind = s.kind;
+        for n in &mut s.nodes {
+            if let vastu_bim::NodeKind::Source { element } = &n.kind
+                && building
+                    .equipment
+                    .iter()
+                    .any(|e| &e.id == element && hvac::is_indoor_unit(&e.kind))
+                && let Some((_, at)) = connection_point(building, element, kind)
+            {
+                n.position = at;
+            }
+        }
+    }
     let mut order: Vec<usize> = (0..out.systems.len())
         .filter(|&i| out.systems[i].auto)
         .collect();

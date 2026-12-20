@@ -64,11 +64,15 @@ fn elevation(b: &Building, level: &str) -> Option<f64> {
 /// Offset of the supply (+x) and return (-x) duct spigots from the centre of a ducted indoor
 /// unit, in its own frame, metres (practice).
 pub const AHU_SPIGOT: f64 = 0.35;
+/// Offset of the refrigerant (+y) and condensate (-y) connections of an indoor unit, in its
+/// own frame, metres (practice).
+pub const AHU_PIPES: f64 = 0.15;
 
 /// Level and absolute position where `id` connects to a system of `kind`. Fixtures use their
 /// explicit connection for that kind, else the practice heights in [`plumbing`] (drainage
 /// and vents connect at floor level); devices and equipment connect at their own position,
-/// or at an explicit equipment connection, or (ducted indoor units) at [`AHU_SPIGOT`].
+/// or at an explicit equipment connection, or (indoor units) at [`AHU_SPIGOT`] and
+/// [`AHU_PIPES`].
 pub fn connection_point(b: &Building, id: &str, kind: SystemKind) -> Option<(Id, P3)> {
     if let Some(f) = b.fixtures.iter().find(|f| f.id == id) {
         let level = &b.rooms.iter().find(|r| r.id == f.room)?.level;
@@ -104,6 +108,12 @@ pub fn connection_point(b: &Building, id: &str, kind: SystemKind) -> Option<(Id,
                 }
                 (vastu_bim::EquipmentKind::AcIndoor { .. }, SystemKind::HvacReturn) => {
                     Some((-AHU_SPIGOT, 0.0, z0 + z))
+                }
+                (vastu_bim::EquipmentKind::AcIndoor { .. }, SystemKind::Refrigerant) => {
+                    Some((0.0, AHU_PIPES, z0 + z))
+                }
+                (vastu_bim::EquipmentKind::AcIndoor { .. }, SystemKind::Condensate) => {
+                    Some((0.0, -AHU_PIPES, z0 + z))
                 }
                 _ => None,
             },

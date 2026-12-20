@@ -352,6 +352,31 @@ impl Router<'_> {
         let plane = self.space.plane_for(b, level, [at[0], at[1]], self.kind);
         let p = &self.space.planes[plane];
         let (gi, gj) = (space::lattice(at[0]), space::lattice(at[1]));
+        // Coordination (w24-svc-coord): a cell within 0.3 m where the run would not overlap
+        // another service is preferred, since the drop to the element starts there.
+        if let Some(m) = &self.mask {
+            let mut clear: Option<(i64, usize)> = None;
+            for dj in -3..=3i64 {
+                for di in -3..=3i64 {
+                    let Some(c) = p.cell(gi + di, gj + dj) else {
+                        continue;
+                    };
+                    if !self.passable(plane, c)
+                        || p.cells[c] & (WALL_X | WALL_Y | WALL_ANY) != 0
+                        || m[p.offset + c] & (E_X | E_Y | E_V) != 0
+                    {
+                        continue;
+                    }
+                    let key = (di * di + dj * dj, c);
+                    if clear.is_none_or(|b| key < b) {
+                        clear = Some(key);
+                    }
+                }
+            }
+            if let Some((_, c)) = clear {
+                return Some((plane, c));
+            }
+        }
         let mut best: Option<(bool, i64, usize)> = None;
         for r in 0..=10i64 {
             for dj in -r..=r {
@@ -462,6 +487,10 @@ impl Router<'_> {
             }
             if heading < 4 && heading != d {
                 cost += BEND;
+            }
+            // Shaft cells are kept for risers: running across a shaft costs extra.
+            if f & SHAFT != 0 && here & SHAFT != 0 {
+                cost += NEAR;
             }
             if let Some(m) = &self.mask {
                 let bits = m[p.offset + n];

@@ -1,7 +1,7 @@
 //! Shared occupancy for coordinated routing (w24-svc-coord).
 //!
 //! Systems are routed one at a time in a fixed priority order ([`priority`]: gravity
-//! drainage first since it has the least freedom, then ducts, large pipes, small pipes,
+//! drainage and its vents first since they have the least freedom, then ducts, large pipes, small pipes,
 //! refrigerant and cables; ties by id). Every routed system is written into an
 //! [`Occupancy`]: its legs swept at their sized section, sampled every 50 mm, with their
 //! z range. Systems not routed yet are present as their drops (a vertical column at every
@@ -17,7 +17,7 @@
 //! reachable; the clash check reports what remains.
 
 use crate::clash::{Class, class, section};
-use crate::space::{CELL, Plane, PlaneKind, Space, lattice, members};
+use crate::space::{CELL, Plane, PlaneKind, SHAFT, Space, lattice, members};
 use std::collections::{BTreeMap, BTreeSet};
 use vastu_bim::{Building, Id, NodeKind, P2, P3, RulePack, Structure, System, SystemKind};
 
@@ -32,9 +32,12 @@ pub(crate) const W_Y: u8 = 8;
 /// A vertical run through this cell would overlap another service or a column.
 pub(crate) const E_V: u8 = 16;
 
-/// Distance from a shared element within which runs that meet there are not compared
-/// (the clash check exempts the two segments that end at it), metres.
+/// Distance from a shared terminal within which runs that end there are not compared with
+/// the run joining it (the clash check exempts the two segments that end at it), metres.
 const SHARED: f64 = 0.6;
+/// The same near a source the system leaves from (the run starts at its own connection
+/// point, which may differ from where others meet the element), metres.
+const SHARED_SOURCE: f64 = 0.3;
 /// Sample spacing of horizontal legs, metres.
 const SAMPLE: f64 = 0.05;
 const NONE: u32 = u32::MAX;
@@ -47,9 +50,9 @@ pub(crate) fn priority(kind: SystemKind) -> u8 {
         Drainage => 0,
         Rainwater => 1,
         Condensate => 2,
-        HvacSupply => 3,
-        HvacReturn => 4,
-        Vent => 5,
+        Vent => 3,
+        HvacSupply => 4,
+        HvacReturn => 5,
         ColdWater => 6,
         HotWater => 7,
         Refrigerant => 8,
@@ -100,7 +103,7 @@ pub(crate) struct Profile {
     /// Elements the system connects (its sources and terminals).
     pub elements: Vec<Id>,
     /// Its sources and where it connects to them: runs meeting there are not compared
-    /// within [`SHARED`] of that point.
+    /// within [`SHARED_SOURCE`] of that point.
     pub sources: Vec<(Id, P2)>,
 }
 
@@ -299,12 +302,22 @@ impl Occupancy {
             let at_source = e.ends.iter().any(|k| {
                 sources
                     .get(k)
-                    .is_some_and(|p| (p[0] - e.x).hypot(p[1] - e.y) < SHARED)
+                    .is_some_and(|p| (p[0] - e.x).hypot(p[1] - e.y) < SHARED_SOURCE)
             });
             if at_source {
                 continue;
             }
-            let shared = e.ends.iter().any(|&k| k != NONE && own.contains(&k));
+            // Exempt while joining a terminal only near that terminal.
+            let mut ends = [NONE, NONE];
+            for (slot, &k) in ends.iter_mut().zip(&e.ends) {
+                if k != NONE && own.contains(&k) {
+                    let p = self.at[k as usize];
+                    if (p[0] - e.x).hypot(p[1] - e.y) < SHARED {
+                        *slot = k;
+                    }
+                }
+            }
+            let shared = ends.iter().any(|&k| k != NONE);
             let base = if e.duct || pduct {
                 self.clr_duct
             } else {
@@ -373,9 +386,28 @@ impl Occupancy {
                             shared_cells
                                 .entry(p.offset + c)
                                 .or_default()
-                                .push((e.ends, bits));
+                                .push((ends, bits));
                         } else {
                             mask[p.offset + c] |= bits;
+                        }
+                    }
+                }
+            }
+        }
+        // Ducts keep their sweep off the shafts, which the pipes and cables rise in later.
+        if pduct {
+            let k = ((prof.r + self.clr_duct) / CELL).ceil() as i64;
+            for p in &space.planes {
+                for c in 0..p.cells.len() {
+                    if p.cells[c] & SHAFT == 0 {
+                        continue;
+                    }
+                    let (gi, gj) = p.global(c);
+                    for dj in -k..=k {
+                        for di in -k..=k {
+                            if let Some(n) = p.cell(gi + di, gj + dj) {
+                                mask[p.offset + n] |= E_X | E_Y;
+                            }
                         }
                     }
                 }

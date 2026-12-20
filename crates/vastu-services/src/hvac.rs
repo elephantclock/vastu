@@ -512,22 +512,12 @@ pub(crate) fn route_groups(
     mask: Option<&crate::occupancy::Mask>,
     findings: &mut Vec<Finding>,
 ) {
-    let mut sources: Vec<_> = system
+    let sources: Vec<_> = system
         .nodes
         .iter()
         .filter(|n| matches!(n.kind, NodeKind::Source { .. }))
         .cloned()
         .collect();
-    // Coordination (w24-svc-coord): ducts start at the unit's own supply or return spigot.
-    if matches!(system.kind, SystemKind::HvacSupply | SystemKind::HvacReturn) {
-        for n in &mut sources {
-            if let NodeKind::Source { element } = &n.kind
-                && let Some((_, at)) = crate::connection_point(b, element, system.kind)
-            {
-                n.position = at;
-            }
-        }
-    }
     let mut nodes = sources.clone();
     let mut segments = Vec::new();
     let (mut j, mut r, mut s) = (0, 0, 0);
