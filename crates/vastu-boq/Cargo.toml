@@ -10,6 +10,7 @@ rust-version.workspace = true
 [dependencies]
 vastu-math = { path = "../vastu-math" }
 vastu-bim = { path = "../vastu-bim" }
+vastu-services = { path = "../vastu-services" }
 
 [dev-dependencies]
 vastu-build = { path = "../vastu-build" }

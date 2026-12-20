@@ -11,6 +11,7 @@ rust-version.workspace = true
 vastu-math = { path = "../vastu-math" }
 thiserror = "2"
 vastu-bim = { path = "../vastu-bim" }
+vastu-services = { path = "../vastu-services" }
 vastu-core = { path = "../vastu-core" }
 
 [dev-dependencies]

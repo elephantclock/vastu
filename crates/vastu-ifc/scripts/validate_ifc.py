@@ -89,3 +89,36 @@ try:
     print("site RefElevation", site.RefElevation, "footprint", bool(site.Representation))
 except Exception as ex:
     print("structure geom error", ex)
+
+# Services (w23): counts, system membership, geometry for segments, fittings and equipment.
+try:
+    import ifcopenshell.geom
+    svc = ("IfcPipeSegment", "IfcDuctSegment", "IfcCableSegment", "IfcPipeFitting", "IfcDuctFitting",
+           "IfcDistributionSystem", "IfcRelAssignsToGroup", "IfcRelServicesBuildings", "IfcTank", "IfcPump",
+           "IfcBoiler", "IfcUnitaryEquipment", "IfcElectricDistributionBoard", "IfcDistributionChamberElement",
+           "IfcFlowMeter", "IfcController", "IfcSolarDevice", "IfcCommunicationsAppliance", "IfcDistributionElement")
+    print("services counts", {k: len(f.by_type(k, include_subtypes=False)) for k in svc})
+    sw = ifcopenshell.geom.settings(); sw.set("use-world-coords", True)
+    sfails = []; zr = {}
+    for el in f.by_type("IfcFlowSegment") + f.by_type("IfcFlowFitting") + f.by_type("IfcFlowController") \
+            + f.by_type("IfcFlowMovingDevice") + f.by_type("IfcFlowStorageDevice") + f.by_type("IfcEnergyConversionDevice") \
+            + f.by_type("IfcDistributionChamberElement") + f.by_type("IfcElectricDistributionBoard") \
+            + f.by_type("IfcCommunicationsAppliance") + f.by_type("IfcController") + f.by_type("IfcFlowMeter"):
+        try:
+            v = ifcopenshell.geom.create_shape(sw, el).geometry.verts
+            if not v: sfails.append(f"{el.is_a()} {el.Name}: empty")
+            else:
+                zs = v[2::3]; r = zr.setdefault(el.is_a(), [1e9, -1e9]); r[0] = min(r[0], min(zs)); r[1] = max(r[1], max(zs))
+        except Exception as ex:
+            sfails.append(f"{el.is_a()} {el.Name}: {ex}")
+    print("services geometry failures:", len(sfails), sfails[:10])
+    print("services world Z ranges:", {k: [round(a, 3), round(b, 3)] for k, (a, b) in sorted(zr.items())})
+    sysprobs = []
+    for s in f.by_type("IfcDistributionSystem"):
+        n = sum(len(r.RelatedObjects) for r in s.IsGroupedBy)
+        if n == 0: sysprobs.append(f"system {s.Name} has no members")
+    for el in f.by_type("IfcFlowSegment") + f.by_type("IfcFlowFitting"):
+        if not any(r.is_a("IfcRelAssignsToGroup") for r in el.HasAssignments): sysprobs.append(f"{el.Name} not in a system")
+    print("services system problems:", len(sysprobs), sysprobs[:10])
+except Exception as ex:
+    print("services geom error", ex)

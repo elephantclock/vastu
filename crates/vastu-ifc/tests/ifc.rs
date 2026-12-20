@@ -285,6 +285,24 @@ fn check_syntax(text: &str) -> BTreeMap<String, usize> {
                         | "IFCFAN"
                         | "IFCAIRTERMINAL"
                         | "IFCALARM"
+                        // w23 services
+                        | "IFCDISTRIBUTIONSYSTEM"
+                        | "IFCPIPESEGMENT"
+                        | "IFCDUCTSEGMENT"
+                        | "IFCCABLESEGMENT"
+                        | "IFCPIPEFITTING"
+                        | "IFCDUCTFITTING"
+                        | "IFCTANK"
+                        | "IFCPUMP"
+                        | "IFCBOILER"
+                        | "IFCUNITARYEQUIPMENT"
+                        | "IFCELECTRICDISTRIBUTIONBOARD"
+                        | "IFCDISTRIBUTIONCHAMBERELEMENT"
+                        | "IFCFLOWMETER"
+                        | "IFCCONTROLLER"
+                        | "IFCSOLARDEVICE"
+                        | "IFCCOMMUNICATIONSAPPLIANCE"
+                        | "IFCDISTRIBUTIONELEMENT"
                 )
         })
         .map(|(_, c)| c)
@@ -526,4 +544,227 @@ fn one_bay_structure_in_ifc() {
     // a reinforcement host that is not a member is rejected
     b.structure.as_mut().unwrap().rebar[0].host = "nope".into();
     assert!(write_ifc(&b, &IfcOptions::default()).is_err());
+}
+
+// ---- services (w23-svc-ifc-boq) ---------------------------------------------------------
+
+fn node(id: &str, p: P3, kind: NodeKind) -> Node {
+    Node {
+        id: id.into(),
+        position: p,
+        kind,
+    }
+}
+
+fn seg(id: &str, from: &str, to: &str, route: Vec<P3>, size: SegmentSize, m: &str) -> Segment {
+    Segment {
+        id: id.into(),
+        from: from.into(),
+        to: to.into(),
+        route,
+        size: Some(size),
+        material: m.into(),
+    }
+}
+
+/// `small()` plus: a hot water tee (3 pipe pieces + 1 bend, 1 tee), a duct, a circuit of two
+/// pieces and a water heater and a board.
+fn with_services() -> Building {
+    let mut b = small();
+    let pipe = |n: f64| SegmentSize::Pipe { nominal_mm: n };
+    b.equipment.push(Equipment {
+        id: "wh".into(),
+        level: "ground".into(),
+        room: Some("maid".into()),
+        kind: EquipmentKind::WaterHeater {
+            litres: 80.0,
+            kw: 3.0,
+        },
+        position: [0.5, 0.5, 1.5],
+        rotation_deg: 0.0,
+        connections: vec![],
+    });
+    b.equipment.push(Equipment {
+        id: "db".into(),
+        level: "ground".into(),
+        room: None,
+        kind: EquipmentKind::DistributionBoard {
+            ways: 6,
+            main_rating_a: 63,
+        },
+        position: [0.2, 0.2, 1.5],
+        rotation_deg: 0.0,
+        connections: vec![],
+    });
+    b.systems.push(System {
+        id: "hw".into(),
+        kind: SystemKind::HotWater,
+        name: "Hot water".into(),
+        nodes: vec![
+            node(
+                "wh",
+                [0.5, 0.5, 1.5],
+                NodeKind::Source {
+                    element: "wh".into(),
+                },
+            ),
+            node("j", [3.0, 0.5, 1.5], NodeKind::Junction),
+            node(
+                "a",
+                [3.0, 3.0, 1.5],
+                NodeKind::Terminal {
+                    element: "wc".into(),
+                },
+            ),
+            node("c", [5.0, 0.5, 1.5], NodeKind::Cap),
+        ],
+        segments: vec![
+            seg("s1", "wh", "j", vec![], pipe(25.0), "pp_r"),
+            seg("s2", "j", "a", vec![], pipe(20.0), "pp_r"),
+            seg(
+                "s3",
+                "j",
+                "c",
+                vec![[4.0, 0.5, 1.5], [4.0, 1.0, 1.5]],
+                pipe(20.0),
+                "pp_r",
+            ),
+        ],
+        auto: false,
+        terminals: vec![],
+    });
+    b.systems.push(System {
+        id: "sa".into(),
+        kind: SystemKind::HvacSupply,
+        name: "Supply air".into(),
+        nodes: vec![
+            node("p", [0.5, 2.0, 2.6], NodeKind::Junction),
+            node("q", [4.5, 2.0, 2.6], NodeKind::Cap),
+        ],
+        segments: vec![seg(
+            "d1",
+            "p",
+            "q",
+            vec![],
+            SegmentSize::Duct {
+                width_mm: 300.0,
+                height_mm: 200.0,
+            },
+            "galvanised_steel",
+        )],
+        auto: false,
+        terminals: vec![],
+    });
+    b.circuits.push(Circuit {
+        id: "c1".into(),
+        board: "db".into(),
+        way: 1,
+        purpose: CircuitPurpose::Lighting,
+        protective_device_a: 10,
+        devices: vec!["li".into()],
+        cable: Some(SegmentSize::Cable {
+            cores: 3,
+            csa_mm2: 1.5,
+        }),
+        route: vec![
+            [0.2, 0.2, 2.6],
+            [2.0, 0.2, 2.6],
+            [2.0, 0.2, 2.6],
+            [2.0, 1.0, 2.6],
+        ],
+    });
+    b
+}
+
+#[test]
+fn services_entities_for_small_building() {
+    let b = with_services();
+    let text = write_ifc(&b, &IfcOptions::default()).unwrap();
+    let n = check_syntax(&text);
+    let count = |e: &str| n.get(e).copied().unwrap_or(0);
+    // hw: s1, s2, s3 (j->(4,.5)->(4,1)->c is 3 pieces) = 1 + 1 + 3 pieces.
+    assert_eq!(count("IFCPIPESEGMENT"), 5);
+    // 2 bends on s3 (at (4,.5) and (4,1)) and 1 tee at j.
+    assert_eq!(count("IFCPIPEFITTING"), 3);
+    assert_eq!(count("IFCDUCTSEGMENT"), 1);
+    assert_eq!(count("IFCDUCTFITTING"), 0);
+    // circuit: duplicate route point makes no piece; 2 pieces.
+    assert_eq!(count("IFCCABLESEGMENT"), 2);
+    // hw, sa, and the lighting circuit group
+    assert_eq!(count("IFCDISTRIBUTIONSYSTEM"), 3);
+    assert_eq!(count("IFCRELASSIGNSTOGROUP"), 3);
+    assert_eq!(count("IFCRELSERVICESBUILDINGS"), 3);
+    assert_eq!(count("IFCBOILER"), 1);
+    assert_eq!(count("IFCELECTRICDISTRIBUTIONBOARD"), 1);
+    assert!(text.contains(".DOMESTICHOTWATER."));
+    assert!(text.contains(".AIRCONDITIONING."));
+    assert!(text.contains(".LIGHTING."));
+    assert!(text.contains("Pset_VastuServiceSegment"));
+    assert!(text.contains("Pset_VastuCircuit"));
+    assert!(text.contains("'NominalDiameter_mm',$,IFCREAL(25.)"));
+    assert!(text.contains(NOT_FOR_CONSTRUCTION));
+    assert!(text.contains("Preliminary: requires MEP engineer design and stamp"));
+    // deterministic
+    assert_eq!(text, write_ifc(&b, &IfcOptions::default()).unwrap());
+    let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../target/ifc-smoke");
+    let _ = std::fs::create_dir_all(&dir)
+        .and_then(|()| std::fs::write(dir.join("small-services.ifc"), &text));
+}
+
+#[test]
+fn villa_services_match_takeoff() {
+    use std::{fs, path::Path};
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let file = root.join("examples/villa/build.toml");
+    let model = vastu_schema::validate(file.to_str().unwrap(), &fs::read_to_string(&file).unwrap())
+        .unwrap();
+    let cache = std::env::temp_dir().join(format!("vastu-ifc-svc-{}", std::process::id()));
+    let out = vastu_build::build(
+        vastu_build::plan(&model, root.join("examples/villa")),
+        vastu_build::BuildOptions {
+            jobs: 1,
+            cache_dir: cache.clone(),
+            ..Default::default()
+        },
+    );
+    let b = out.building.unwrap();
+    let text = write_ifc(&b, &IfcOptions::default()).unwrap();
+    let n = check_syntax(&text);
+    use vastu_services::takeoff;
+    let is_cable = |k: SystemKind| {
+        matches!(
+            k,
+            SystemKind::Power | SystemKind::Lighting | SystemKind::Data | SystemKind::FireAlarm
+        )
+    };
+    let is_duct = |k: SystemKind| matches!(k, SystemKind::HvacSupply | SystemKind::HvacReturn);
+    let (mut pipes, mut ducts, mut cables, mut pf, mut df) = (0, 0, 0, 0, 0);
+    for s in &b.systems {
+        let p = takeoff::pieces(s).len();
+        let f = takeoff::fittings(s).len();
+        if is_cable(s.kind) {
+            cables += p;
+        } else if is_duct(s.kind) {
+            ducts += p;
+            df += f;
+        } else {
+            pipes += p;
+            pf += f;
+        }
+    }
+    cables += b
+        .circuits
+        .iter()
+        .map(|c| takeoff::polyline_pieces(&c.route).len())
+        .sum::<usize>();
+    assert!(pipes > 0 && ducts > 0 && cables > 0 && pf > 0 && df > 0);
+    assert_eq!(n["IFCPIPESEGMENT"], pipes);
+    assert_eq!(n["IFCDUCTSEGMENT"], ducts);
+    assert_eq!(n["IFCCABLESEGMENT"], cables);
+    assert_eq!(n["IFCPIPEFITTING"], pf);
+    assert_eq!(n["IFCDUCTFITTING"], df);
+    // one system per network plus lighting and power circuit groups
+    assert_eq!(n["IFCDISTRIBUTIONSYSTEM"], b.systems.len() + 2);
+    assert_eq!(text, write_ifc(&b, &IfcOptions::default()).unwrap());
+    let _ = fs::remove_dir_all(cache);
 }
