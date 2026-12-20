@@ -24,9 +24,12 @@ Realistic homes and buildings with coordinated engineering deliverables: archite
 |---|---|---|
 | A | Building model, layered walls, rooms, slabs, roofs, doors and windows with glass, stairs | Built |
 | B | Drawings (plans, sections, elevations, schedules) as PDF, SVG and DXF; IFC; bill of quantities | Built |
-| C | Plumbing and drainage: routing, sizing, falls, checks | Next |
-| D | Electrical: circuits, loads, cable sizing, layouts, single-line diagrams | Planned |
-| E | HVAC, clash detection, full villa acceptance | Planned |
+| C | Plumbing and drainage: routing, sizing, falls, checks | Built (preliminary) |
+| D | Electrical and fire alarm: circuits, loads, cable sizing, layouts, single-line diagrams | Built (preliminary) |
+| E | HVAC, coordinated routing and clash detection, sleeves | Built (preliminary) |
+| F | Structure: grid, footings, beams, slabs, reinforcement, worker documents | Built (preliminary) |
+| G | **4D build sequence:** tasks generated from the model with dependencies (no slab before its columns, no walls before the slab), durations from BOQ quantities and crew rates, a dated programme (Gantt), and `vastu replay` rendering the construction video from that programme with date and progress on each frame; task cards for crews | Next |
+| H | Cost and manpower from the quantities and the programme | Planned |
 
 The UAE rule pack comes later. Its values stay unverified until someone checks each one against its source.
 

@@ -165,7 +165,7 @@ The plan from bare plot to completion is in [docs/VILLA-SPEC.md](docs/VILLA-SPEC
 1. **Building**: done (villa).
 2. **Structure**: done, preliminary (grid, footings, columns, beams, slabs, reinforcement).
 3. **Services**: done, preliminary (plumbing and drainage, electrical, fire alarm, HVAC, clash checks).
-4. **Worker outputs and 4D build sequence**: bar bending schedule, pour cards, setting-out, sleeve schedule and first-fix checklists done; build sequence and task cards next.
+4. **Worker outputs and 4D build sequence**: bar bending schedule, pour cards, setting-out, sleeve schedule and first-fix checklists done. Next: a 4D programme generated from the model (tasks, dependencies, durations from quantities and crew rates, Gantt) and a construction video rendered from it, plus task cards for crews.
 5. **Cost and manpower.**
 6. **Engineer-reviewed permit set for one real villa.**
 7. **Compounds.**
