@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="site/assets/vastu-banner.svg" alt="Vastu: AI agent tool for building construction, UAE first" width="100%">
+  <img src="site/assets/vastu-banner.svg" alt="Vastu: AI agent tool for architecture, engineering and construction (AEC), UAE first" width="100%">
 </p>
 
 <p align="center">
@@ -20,7 +20,7 @@
 
 # Vastu
 
-**AI agent tool for building construction. UAE first.**
+**AI agent tool for architecture, engineering and construction (AEC). UAE first.**
 
 Your AI agent describes a building as text. Vastu turns it into everything needed to build it: a checked 3D model, a full drawing set (architecture, structure, plumbing, electrical, fire alarm, HVAC), an IFC (BIM) model, a preliminary structure and coordinated services, a bill of quantities, rule-check results that engineers can review and stamp, and the site documents crews work from: bar bending schedules, pour cards, setting-out and sleeve schedules. We start in the UAE, with UAE rule packs and a reference villa, then move to compounds, communities and cities. **Mestri** is the builder agent. Stewarded by [ElephantClock](https://elephantclock.ae), Abu Dhabi.
 
