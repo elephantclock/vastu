@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="site/assets/vastu-banner.svg" alt="Vastu: describe a building, get drawings, BIM and quantities" width="100%">
+  <img src="site/assets/vastu-banner.svg" alt="Vastu: AI agent tool for building construction, UAE first" width="100%">
 </p>
 
 <p align="center">
@@ -20,15 +20,24 @@
 
 # Vastu
 
-**Describe a building. Get drawings, BIM and quantities.**
+**AI agent tool for building construction. UAE first.**
 
-Vastu is an open engineering compiler for construction. An AI agent describes a building as text; Vastu compiles it into a checked 3D model, a drawing set, an IFC (BIM) model, a preliminary structural frame, a bill of quantities, rule-check results that engineers can review and stamp, and site documents crews can work from: bar bending schedules, pour cards and setting-out. We start with one building (a UAE villa), then compounds, communities and cities. **Mestri** is the builder agent. Stewarded by [ElephantClock](https://elephantclock.ae), Abu Dhabi.
+Your AI agent describes a building as text. Vastu turns it into everything needed to build it: a checked 3D model, a full drawing set (architecture, structure, plumbing, electrical, fire alarm, HVAC), an IFC (BIM) model, a preliminary structure and coordinated services, a bill of quantities, rule-check results that engineers can review and stamp, and the site documents crews work from: bar bending schedules, pour cards, setting-out and sleeve schedules. We start in the UAE, with UAE rule packs and a reference villa, then move to compounds, communities and cities. **Mestri** is the builder agent. Stewarded by [ElephantClock](https://elephantclock.ae), Abu Dhabi.
 
 > **Vastu output is not for construction.** Drawings, models and quantities need review and stamping by a licensed engineer. Rule packs are advisory and unverified; no code compliance is claimed.
 
 <p align="center"><a href="https://elephantclock.github.io/vastu/assets/villa-film.mp4"><img src="site/assets/villa-hero.jpg" alt="Play the film: the example UAE villa built stage by stage, then a walk through its rooms, rendered by Vastu" width="100%"></a></p>
 
 <p align="center"><b><a href="https://elephantclock.github.io/vastu/assets/villa-film.mp4">▶ Watch the film (2 min 49 s)</a></b>: the villa built stage by stage from bare plot to landscaping, then a walk through its rooms. Every frame is rendered by Vastu from one text file.</p>
+
+## Built for AI agents
+
+Any AI coding agent can design a building with Vastu, including free tiers and local models. The agent writes text; Vastu does the geometry, the engineering checks and the outputs, and tells the agent exactly what to fix.
+
+1. **Start from a house.** `vastu new villa-starter --dir my-villa` writes a small, complete two-storey house (11 rooms, structure, services, 5 sheets) with every table commented.
+2. **Follow the guide.** [agents/mestri/BUILDINGS-GUIDE.md](agents/mestri/BUILDINGS-GUIDE.md): the order to write a building in, conventions, a worked error fix and a cheat sheet. `vastu schema` lists every field.
+3. **Check, fix, repeat.** `vastu check --strict-rules` returns one JSON report: each problem has a code, the exact line and a fix hint, often a ready-made JSON Patch. The agent loops until it is clean and renders `vastu preview` images to look at its work.
+4. **Deliver.** `vastu drawings`, `vastu export --format ifc`, `vastu boq` and `vastu worker` produce the package for engineers and the site.
 
 ## One text file in, a construction package out
 

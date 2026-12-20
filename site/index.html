@@ -3,10 +3,10 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Vastu: describe a building, get drawings, BIM and quantities</title>
-  <meta name="description" content="Vastu is an open engineering compiler for construction. An AI agent describes a building as text; Vastu compiles it into a checked 3D model, drawings, IFC, a preliminary structure, a bill of quantities, site documents and rule-check results for engineers to review. Pure Rust, offline, open source.">
-  <meta property="og:title" content="Vastu: an open engineering compiler for construction">
-  <meta property="og:description" content="Describe a building as text. Get a 3D model, drawings, IFC and quantities that an engineer can review. Open source, pure Rust.">
+  <title>Vastu: AI agent tool for building construction, UAE first</title>
+  <meta name="description" content="Vastu is an open-source AI agent tool for building construction, starting in the UAE. An agent describes a building as text; Vastu turns it into a checked 3D model, drawings, IFC, structure, services, quantities and site documents for engineers to review and crews to build from. Pure Rust, offline.">
+  <meta property="og:title" content="Vastu: AI agent tool for building construction, UAE first">
+  <meta property="og:description" content="Your AI agent describes a building as text. Vastu delivers the model, drawings, BIM, quantities and site documents. Open source, UAE first.">
   <meta property="og:image" content="assets/villa-hero.jpg">
   <link rel="icon" href="assets/vastu-mark.svg" type="image/svg+xml">
   <link rel="stylesheet" href="style.css">
@@ -19,6 +19,7 @@
     <a class="brand" href="./"><img src="assets/vastu-mark.svg" alt="" width="28" height="28"> Vastu</a>
     <ul>
       <li><a href="#package">What you get</a></li>
+      <li><a href="#agents">For agents</a></li>
       <li><a href="#villa">The villa</a></li>
       <li><a href="#roadmap">Roadmap</a></li>
       <li><a href="#try">Try it</a></li>
@@ -31,13 +32,14 @@
 <main id="main">
   <section class="hero" aria-labelledby="hero-title">
     <div class="hero-text">
-      <h1 id="hero-title">Describe a building.<br>Get drawings, BIM and quantities.</h1>
-      <p class="lede">Vastu is an open engineering compiler for construction. An AI agent describes a building as text; Vastu compiles it into a checked 3D model, a drawing set, an IFC model, a preliminary structural frame, a bill of quantities, rule-check results that engineers can review and stamp, and the site documents crews work from.</p>
+      <h1 id="hero-title">AI agent tool for building construction.<br>UAE first.</h1>
+      <p class="lede">Your AI agent describes a building as text. Vastu turns it into everything needed to build it: a checked 3D model, a full drawing set, IFC (BIM), a preliminary structure and services, a bill of quantities, and the site documents crews work from, checked against UAE rule packs first. Engineers review and stamp; crews build.</p>
       <ul class="chips" aria-label="Outputs">
         <li>Drawings: PDF, SVG, DXF</li>
         <li>BIM: IFC4</li>
         <li>Quantities: CSV, XLSX</li>
         <li>Structure: frame, footings, rebar</li>
+        <li>Services: plumbing, electrical, fire, HVAC</li>
         <li>Site: bar bending, pour cards, setting-out</li>
       </ul>
       <p class="actions">
@@ -159,6 +161,17 @@ view  = { kind = <span class="s">"plan"</span>, level = <span class="s">"ground"
     <p class="intro"><code>vastu check</code> runs 28 design asserts and two rule packs: 25 generic checks and 54 checks in the <code>uae-ad-villa</code> pack, covering plot, setbacks, rooms, stairs, accessory buildings and structure. Applied across the building, the villa passes 1,168 rule evaluations with 0 failures, strict mode included. Every rule value is unverified and advisory.</p>
   </section>
 
+  <section id="agents" aria-labelledby="agents-title">
+    <h2 id="agents-title">Built for AI agents</h2>
+    <p class="intro">Any AI coding agent can design a building with Vastu, including free tiers and local models. The agent writes text; Vastu does the geometry, the engineering checks and the outputs, and tells the agent exactly what to fix.</p>
+    <ol class="steps">
+      <li><h3>Start from a house</h3><p><code>vastu new villa-starter</code> writes a small, complete two-storey house with every table commented, so the agent learns the format by reading it.</p></li>
+      <li><h3>Follow the guide</h3><p>The <a href="https://github.com/elephantclock/vastu/blob/main/agents/mestri/BUILDINGS-GUIDE.md">building guide</a> gives the order to write a building in, the conventions and a cheat sheet. <code>vastu schema</code> lists every field.</p></li>
+      <li><h3>Check, fix, repeat</h3><p><code>vastu check</code> returns one JSON report: every problem has a code, the exact line and a fix, often a ready-made patch. The agent loops until it is clean, then renders previews to look at its work.</p></li>
+      <li><h3>Deliver</h3><p><code>vastu drawings</code>, <code>export --format ifc</code>, <code>boq</code> and <code>worker</code> produce the package for engineers and the site.</p></li>
+    </ol>
+  </section>
+
   <section class="why" aria-labelledby="why-title">
     <h2 id="why-title">Why it is different</h2>
     <dl class="contrast">
@@ -240,7 +253,10 @@ view  = { kind = <span class="s">"plan"</span>, level = <span class="s">"ground"
 cd vastu
 cargo install --path crates/vastu-cli
 
-cd examples/villa
+vastu new villa-starter --dir my-villa   <span class="c"># a small, commented two-storey house to start from</span>
+cd my-villa && vastu check --strict-rules && vastu drawings && cd ..
+
+cd examples/villa                <span class="c"># the full example</span>
 vastu check                     <span class="c"># design asserts and rule packs</span>
 vastu drawings                  <span class="c"># 46-sheet PDF set, SVG and DXF per sheet</span>
 vastu export --format ifc       <span class="c"># IFC4 model</span>
