@@ -23,7 +23,7 @@
 
 **Describe a building. Get drawings, BIM and quantities.**
 
-Vastu is an open engineering compiler for construction. An AI agent describes a building as text; Vastu compiles it into a checked 3D model, a drawing set, an IFC (BIM) model, a bill of quantities and rule-check results that engineers can review and stamp, and, next, site instructions crews can build from. We start with one building (a UAE villa), then compounds, communities and cities. **Mestri** is the builder agent. Stewarded by [ElephantClock](https://elephantclock.ae), Abu Dhabi.
+Vastu is an open engineering compiler for construction. An AI agent describes a building as text; Vastu compiles it into a checked 3D model, a drawing set, an IFC (BIM) model, a preliminary structural frame, a bill of quantities, rule-check results that engineers can review and stamp, and site documents crews can work from: bar bending schedules, pour cards and setting-out. We start with one building (a UAE villa), then compounds, communities and cities. **Mestri** is the builder agent. Stewarded by [ElephantClock](https://elephantclock.ae), Abu Dhabi.
 
 > **Vastu output is not for construction.** Drawings, models and quantities need review and stamping by a licensed engineer. Rule packs are advisory and unverified; no code compliance is claimed.
 
@@ -65,11 +65,13 @@ view  = { kind = "plan", level = "ground", cut_height = 1.2 }
 
 What comes out:
 
-- **Drawings.** `vastu drawings` writes a 17-sheet set for the villa (site plan, floor plans, roof plan, annex plans, sections, elevations, room, door and window schedules) as one PDF, plus an SVG and a DXF per sheet. DXF opens in FreeCAD.
-- **BIM.** `vastu export --format ifc` writes IFC4 with storeys, layered walls, openings, doors, windows, slabs, roof, stairs and spaces. IfcOpenShell validation reports 0 issues.
-- **Quantities.** `vastu boq` writes CSV and XLSX: 183 items for the villa, with a floor-area summary first. Estimates only; not for tender without review by a quantity surveyor.
-- **Rule checks.** `vastu check` runs 28 design asserts and rule packs. The villa passes 393 rules with 0 failures (20 generic checks and 30 in the `uae-ad-villa` pack). All rule values are unverified and advisory.
-- **3D model.** `vastu view` opens a walkable model in the browser (WebGPU).
+- **Drawings.** `vastu drawings` writes a 23-sheet set for the villa as one PDF, plus an SVG and a DXF per sheet. Architectural: site plan, floor plans, roof plan, annex plans, sections, elevations, room, door and window schedules. Structural: foundation plan, framing plans per floor, column, beam and footing schedules, and typical details. DXF opens in FreeCAD and AutoCAD.
+- **Structure.** A `[structural]` table turns on a preliminary designer: a column grid placed inside walls, spans kept to 6 m or less, beams, slabs, ground beams, and pad footings sized from soil bearing. For the villa: 100 columns, 239 beams and 53 footings, with the design report in `structure.json`. Preliminary only; a structural engineer must design and stamp.
+- **BIM.** `vastu export --format ifc` writes IFC4 with storeys, grid, layered walls, openings, doors, windows, slabs, roof, stairs, spaces, columns, beams and footings with concrete grades. IfcOpenShell validation reports 0 issues.
+- **Quantities.** `vastu boq` writes CSV and XLSX: 209 items for the villa, with a floor-area summary first. Includes excavation, blinding, concrete by grade (334 m3), reinforcement by bar size (28.5 t), formwork and below-ground waterproofing. Estimates only; not for tender without review by a quantity surveyor.
+- **Site documents.** `vastu worker` writes what a site team uses, as PDF, CSV and XLSX: a bar bending schedule (1,791 bar marks, shape codes in the style of BS 8666), 8 pour cards with concrete volumes, checklists and hold points, and setting-out coordinates for the grid, columns, footings and levels.
+- **Rule checks.** `vastu check` runs 28 design asserts and two rule packs (25 generic checks and 54 in the `uae-ad-villa` pack, covering plot, setbacks, rooms, stairs, accessory buildings and structure). The villa passes 1,168 rule evaluations with 0 failures, strict mode included. All rule values are unverified and advisory.
+- **3D model.** `vastu view` opens a walkable model in the browser (WebGPU). `vastu preview --only column/,beam/,footing/` renders the structure alone.
 
 <p align="center"><img src="site/assets/villa-plan-ground.jpg" alt="Ground floor plan sheet of the villa" width="100%"></p>
 <p align="center"><img src="site/assets/villa-cutaway.jpg" alt="Cutaway 3D view of the villa" width="100%"></p>
@@ -79,11 +81,20 @@ Real rows from the villa bill of quantities:
 | Ref | Section | Item | Unit | Qty |
 |---|---|---|---|---:|
 | S01.003 | Summary | GFA level ground, sum of room gross areas | m2 | 269.890 |
-| S02.002 | Slabs | Slab 250 mm concrete at level first, net of holes | m2 | 260.788 |
-| S03.013 | Walls | Wall external at level ground, 200 mm block (structure), net area | m2 | 227.880 |
+| S02.002 | Slabs | Slab 200 mm concrete at level first, net of holes | m2 | 260.788 |
+| S03.013 | Walls | Wall external at level ground, 200 mm block (structure), net area | m2 | 228.080 |
 | S04.001 | Doors | Door 1000x2200 mm, single, aluminium frame and leaf | nr | 1.000 |
 | S06.001 | Floor finishes | Floor finish marble_floor, gross room area | m2 | 296.380 |
 | S09.001 | Roof | Roof flat, 55 mm membrane, surface area | m2 | 269.890 |
+| S16.001 | Structural concrete | Concrete C40, footings | m3 | 54.553 |
+| S17.004 | Reinforcement | Reinforcement, 16 mm bars, fy 460 MPa | kg | 11528.167 |
+| S18.003 | Formwork | Formwork to columns | m2 | 666.355 |
+
+### Structure and site documents
+
+<p align="center"><img src="site/assets/villa-structure.jpg" alt="Preliminary structural frame of the villa: footings, columns, beams and slabs" width="100%"></p>
+<p align="center"><img src="site/assets/villa-sheet-foundation.jpg" alt="Foundation plan sheet S-100 with grid, footings and ground beams" width="100%"></p>
+<p align="center"><img src="site/assets/villa-bbs.jpg" alt="First page of the villa bar bending schedule" width="100%"></p>
 
 ## Why it is different
 
@@ -96,7 +107,7 @@ Real rows from the villa bill of quantities:
 
 ## The villa
 
-The reference project in [`examples/villa`](examples/villa) is a UAE villa on a 30 by 25 m plot: a 20 by 14 m main house (ground, first floor and roof), a detached men's majlis, a service block, a three-car carport and a roof plant screen. It has 40 rooms, 53 fixtures, 283 electrical devices, 55 equipment items and 57 circuits, and compiles to 286,282 triangles.
+The reference project in [`examples/villa`](examples/villa) is a UAE villa on a 30 by 25 m plot: a 20 by 14 m main house (ground, first floor and roof), a detached men's majlis, a service block, a three-car carport and a roof plant screen. It has 40 rooms, 53 fixtures, 283 electrical devices, 55 equipment items and 57 circuits, and compiles to 301,152 triangles, structure included.
 
 | | |
 |---|---|
@@ -112,9 +123,9 @@ The plan from bare plot to completion is in [docs/VILLA-SPEC.md](docs/VILLA-SPEC
 ## Roadmap
 
 1. **Building**: done (villa).
-2. **Structure**: grid, footings, beams, reinforcement. Next.
-3. **Services**: plumbing and drainage, electrical, fire alarm, HVAC routing.
-4. **Worker outputs and 4D build sequence.**
+2. **Structure**: done, preliminary (grid, footings, columns, beams, slabs, reinforcement).
+3. **Services**: plumbing and drainage, electrical, fire alarm, HVAC routing. Next.
+4. **Worker outputs and 4D build sequence**: bar bending schedule, pour cards and setting-out done; build sequence and task cards next.
 5. **Cost and manpower.**
 6. **Engineer-reviewed permit set for one real villa.**
 7. **Compounds.**
@@ -133,6 +144,7 @@ vastu check
 vastu drawings
 vastu export --format ifc
 vastu boq
+vastu worker
 vastu view
 ```
 
@@ -140,11 +152,11 @@ Vastu is not packaged or released yet; build it from source.
 
 ## Status and limits
 
-The building works: the villa, its drawings, IFC, quantities and rule checks. Not built yet:
+The building and its preliminary structure work: the villa, its drawings, IFC, quantities, site documents and rule checks. Not built yet:
 
-- Structural design (grid, footings, beams, reinforcement). This is next.
-- Routed pipes, cables and ducts.
-- Worker outputs: setting-out, bar bending schedules, task cards in crew languages.
+- Routed pipes, cables and ducts. This is next.
+- The 4D build sequence and task cards in crew languages.
+- Structural analysis. Today's sizing is rule-of-thumb from spans and soil bearing, not a frame analysis; steel comes out at about 85 kg per m3 of concrete, below the 100 to 150 typical for villas.
 - The cost and manpower module (designed, not built).
 - Review by a licensed engineer. None has happened yet.
 - Interiors are basic.

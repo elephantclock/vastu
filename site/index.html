@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Vastu: describe a building, get drawings, BIM and quantities</title>
-  <meta name="description" content="Vastu is an open engineering compiler for construction. An AI agent describes a building as text; Vastu compiles it into a checked 3D model, drawings, IFC, a bill of quantities and rule-check results for engineers to review. Pure Rust, offline, open source.">
+  <meta name="description" content="Vastu is an open engineering compiler for construction. An AI agent describes a building as text; Vastu compiles it into a checked 3D model, drawings, IFC, a preliminary structure, a bill of quantities, site documents and rule-check results for engineers to review. Pure Rust, offline, open source.">
   <meta property="og:title" content="Vastu: an open engineering compiler for construction">
   <meta property="og:description" content="Describe a building as text. Get a 3D model, drawings, IFC and quantities that an engineer can review. Open source, pure Rust.">
   <meta property="og:image" content="assets/villa-front.jpg">
@@ -32,11 +32,13 @@
   <section class="hero" aria-labelledby="hero-title">
     <div class="hero-text">
       <h1 id="hero-title">Describe a building.<br>Get drawings, BIM and quantities.</h1>
-      <p class="lede">Vastu is an open engineering compiler for construction. An AI agent describes a building as text; Vastu compiles it into a checked 3D model, a drawing set, an IFC model, a bill of quantities and rule-check results that engineers can review and stamp.</p>
+      <p class="lede">Vastu is an open engineering compiler for construction. An AI agent describes a building as text; Vastu compiles it into a checked 3D model, a drawing set, an IFC model, a preliminary structural frame, a bill of quantities, rule-check results that engineers can review and stamp, and the site documents crews work from.</p>
       <ul class="chips" aria-label="Outputs">
         <li>Drawings: PDF, SVG, DXF</li>
         <li>BIM: IFC4</li>
         <li>Quantities: CSV, XLSX</li>
+        <li>Structure: frame, footings, rebar</li>
+        <li>Site: bar bending, pour cards, setting-out</li>
       </ul>
       <p class="actions">
         <a class="btn primary" href="#try">Try it</a>
@@ -88,34 +90,63 @@ view  = { kind = <span class="s">"plan"</span>, level = <span class="s">"ground"
     <div class="outputs">
       <figure>
         <img src="assets/villa-plan-ground.jpg" alt="Ground floor plan sheet of the villa with walls, doors, windows, room names and dimensions" loading="lazy" width="1800" height="1262">
-        <figcaption><strong>Drawings.</strong> <code>vastu drawings</code> writes a 17-sheet set as one PDF, plus SVG and DXF per sheet. This is the ground floor plan. DXF opens in FreeCAD.</figcaption>
+        <figcaption><strong>Drawings.</strong> <code>vastu drawings</code> writes a 23-sheet set as one PDF, plus SVG and DXF per sheet: 16 architectural, 1 plumbing and 6 structural sheets. This is the ground floor plan. DXF opens in FreeCAD and AutoCAD.</figcaption>
       </figure>
       <figure>
         <img src="assets/villa-cutaway.jpg" alt="Cutaway 3D view of the villa showing rooms, walls and floors" loading="lazy" width="1280" height="720">
-        <figcaption><strong>3D model.</strong> The same file builds a model you can walk through in a browser with <code>vastu view</code>, and export as <strong>IFC4</strong> with <code>vastu export --format ifc</code>: storeys, layered walls, openings, doors, windows, slabs, roof, stairs and spaces. IfcOpenShell reports 0 issues on the villa.</figcaption>
+        <figcaption><strong>3D model.</strong> The same file builds a model you can walk through in a browser with <code>vastu view</code>, and export as <strong>IFC4</strong> with <code>vastu export --format ifc</code>: storeys, grid, layered walls, openings, doors, windows, slabs, roof, stairs, spaces, columns, beams and footings. IfcOpenShell reports 0 issues on the villa.</figcaption>
+      </figure>
+    </div>
+
+    <h3 class="h3-block">Structure</h3>
+    <p class="intro">Add a <code>[structural]</code> table and Vastu lays out a preliminary frame: columns placed inside walls, spans kept to 6 m or less, beams, slabs, ground beams and pad footings sized from soil bearing. The villa gets 100 columns, 239 beams and 53 footings, drawn on a foundation plan, framing plans, schedules and typical details. This is a starting point for a structural engineer, who must design and stamp it.</p>
+    <div class="outputs">
+      <figure>
+        <img src="assets/villa-structure.jpg" alt="Preliminary structural frame of the villa with footings, columns, beams and slabs, everything else hidden" loading="lazy" width="1100" height="780">
+        <figcaption><strong>The frame alone.</strong> <code>vastu preview --only column/,beam/,footing/</code> hides everything but the structure.</figcaption>
+      </figure>
+      <figure>
+        <img src="assets/villa-sheet-foundation.jpg" alt="Foundation plan sheet S-100 with grid lines, pad footings, ground beams and dimensions" loading="lazy" width="1600" height="1373">
+        <figcaption><strong>Foundation plan, sheet S-100.</strong> Grid, footing sizes, ground beams, founding levels and concrete grades.</figcaption>
+      </figure>
+    </div>
+
+    <h3 class="h3-block">Site documents</h3>
+    <p class="intro"><code>vastu worker</code> writes what a site team uses, as PDF, CSV and XLSX: a bar bending schedule with 1,791 bar marks (shape codes in the style of BS 8666, 28.5 t of steel), 8 pour cards with volumes, checklists and hold points, and setting-out coordinates for the grid, columns, footings and levels.</p>
+    <div class="outputs">
+      <figure>
+        <img src="assets/villa-bbs.jpg" alt="First page of the bar bending schedule listing bar marks, diameters, shape codes, cut lengths, counts and weights" loading="lazy" width="1100" height="880">
+        <figcaption><strong>Bar bending schedule,</strong> page 1 of 60.</figcaption>
+      </figure>
+      <figure>
+        <img src="assets/villa-pour-card.jpg" alt="Pour card P01 for the footings with volume, reinforcement weight, slump and a pre-pour checklist of hold points" loading="lazy" width="1220" height="860">
+        <figcaption><strong>Pour card P01, footings.</strong> 54.553 m3 of C40, with hold points to sign before the pour.</figcaption>
       </figure>
     </div>
 
     <h3 class="h3-block">Bill of quantities</h3>
-    <p class="intro"><code>vastu boq</code> writes CSV and XLSX: 183 items for the villa, with a floor-area summary first. Real rows from the villa:</p>
+    <p class="intro"><code>vastu boq</code> writes CSV and XLSX: 209 items for the villa, with a floor-area summary first, through to excavation, concrete by grade, reinforcement by bar size, formwork and waterproofing. Real rows from the villa:</p>
     <div class="table-wrap">
       <table>
         <caption class="sr">Selected rows from the villa bill of quantities</caption>
         <thead><tr><th scope="col">Ref</th><th scope="col">Section</th><th scope="col">Item</th><th scope="col">Unit</th><th scope="col" class="num">Qty</th></tr></thead>
         <tbody>
           <tr><td>S01.003</td><td>Summary</td><td>GFA level ground, sum of room gross areas</td><td>m2</td><td class="num">269.890</td></tr>
-          <tr><td>S02.002</td><td>Slabs</td><td>Slab 250 mm concrete at level first, net of holes</td><td>m2</td><td class="num">260.788</td></tr>
-          <tr><td>S03.013</td><td>Walls</td><td>Wall external at level ground, 200 mm block (structure), net area</td><td>m2</td><td class="num">227.880</td></tr>
+          <tr><td>S02.002</td><td>Slabs</td><td>Slab 200 mm concrete at level first, net of holes</td><td>m2</td><td class="num">260.788</td></tr>
+          <tr><td>S03.013</td><td>Walls</td><td>Wall external at level ground, 200 mm block (structure), net area</td><td>m2</td><td class="num">228.080</td></tr>
           <tr><td>S04.001</td><td>Doors</td><td>Door 1000x2200 mm, single, aluminium frame and leaf</td><td>nr</td><td class="num">1.000</td></tr>
           <tr><td>S06.001</td><td>Floor finishes</td><td>Floor finish marble_floor, gross room area</td><td>m2</td><td class="num">296.380</td></tr>
           <tr><td>S09.001</td><td>Roof</td><td>Roof flat, 55 mm membrane, surface area</td><td>m2</td><td class="num">269.890</td></tr>
+          <tr><td>S16.001</td><td>Structural concrete</td><td>Concrete C40, footings</td><td>m3</td><td class="num">54.553</td></tr>
+          <tr><td>S17.004</td><td>Reinforcement</td><td>Reinforcement, 16 mm bars, fy 460 MPa</td><td>kg</td><td class="num">11528.167</td></tr>
+          <tr><td>S18.003</td><td>Formwork</td><td>Formwork to columns</td><td>m2</td><td class="num">666.355</td></tr>
         </tbody>
       </table>
     </div>
     <p class="later">Quantities are estimates, not for tender without review by a quantity surveyor.</p>
 
     <h3 class="h3-block">Rule checks</h3>
-    <p class="intro"><code>vastu check</code> runs 28 design asserts and rule packs. The villa passes 393 rules with 0 failures: 20 generic checks and 30 checks in the <code>uae-ad-villa</code> pack, applied across the building. Every rule value is unverified and advisory.</p>
+    <p class="intro"><code>vastu check</code> runs 28 design asserts and two rule packs: 25 generic checks and 54 checks in the <code>uae-ad-villa</code> pack, covering plot, setbacks, rooms, stairs, accessory buildings and structure. Applied across the building, the villa passes 1,168 rule evaluations with 0 failures, strict mode included. Every rule value is unverified and advisory.</p>
   </section>
 
   <section class="why" aria-labelledby="why-title">
@@ -139,7 +170,9 @@ view  = { kind = <span class="s">"plan"</span>, level = <span class="s">"ground"
       <li><b>283</b> electrical devices</li>
       <li><b>55</b> equipment items</li>
       <li><b>57</b> circuits</li>
-      <li><b>286,282</b> triangles</li>
+      <li><b>100</b> columns</li>
+      <li><b>53</b> footings</li>
+      <li><b>301,152</b> triangles</li>
     </ul>
     <div class="gallery">
       <figure><img src="assets/villa-front.jpg" alt="Front view of the villa" loading="lazy" width="1280" height="720"><figcaption>Front</figcaption></figure>
@@ -162,9 +195,9 @@ view  = { kind = <span class="s">"plan"</span>, level = <span class="s">"ground"
     <p class="intro">One building first, then compounds, communities and cities.</p>
     <ol class="milestones">
       <li><span class="m">1</span><div><h3>Building</h3><p>Rooms, walls, openings, drawings, IFC, quantities and rule checks, for a villa.</p><span class="state">Done</span></div></li>
-      <li class="now"><span class="m">2</span><div><h3>Structure</h3><p>Grid, footings, beams, reinforcement.</p><span class="state">Next</span></div></li>
-      <li><span class="m">3</span><div><h3>Services</h3><p>Plumbing and drainage, electrical, fire alarm, HVAC routing.</p><span class="state">Planned</span></div></li>
-      <li><span class="m">4</span><div><h3>Worker outputs and 4D</h3><p>Setting-out, bar bending schedules, task cards in crew languages, and a build sequence over time.</p><span class="state">Planned</span></div></li>
+      <li><span class="m">2</span><div><h3>Structure</h3><p>Grid, footings, columns, beams, slabs and reinforcement, preliminary and for an engineer to design and stamp.</p><span class="state">Done</span></div></li>
+      <li class="now"><span class="m">3</span><div><h3>Services</h3><p>Plumbing and drainage, electrical, fire alarm, HVAC routing.</p><span class="state">Next</span></div></li>
+      <li><span class="m">4</span><div><h3>Worker outputs and 4D</h3><p>Bar bending schedule, pour cards and setting-out are done. Task cards in crew languages and a build sequence over time are next.</p><span class="state">In progress</span></div></li>
       <li><span class="m">5</span><div><h3>Cost and manpower</h3><p>Material cost and labour from the quantities. Designed, not built.</p><span class="state">Planned</span></div></li>
       <li><span class="m">6</span><div><h3>Permit set for one real villa</h3><p>An engineer-reviewed permit set for a real project.</p><span class="state">Planned</span></div></li>
       <li><span class="m">7</span><div><h3>Compounds</h3><p>Several buildings on shared land.</p><span class="state">Planned</span></div></li>
@@ -184,20 +217,21 @@ cargo install --path crates/vastu-cli
 
 cd examples/villa
 vastu check                     <span class="c"># design asserts and rule packs</span>
-vastu drawings                  <span class="c"># 17-sheet PDF set, SVG and DXF per sheet</span>
+vastu drawings                  <span class="c"># 23-sheet PDF set, SVG and DXF per sheet</span>
 vastu export --format ifc       <span class="c"># IFC4 model</span>
 vastu boq                       <span class="c"># bill of quantities, CSV and XLSX</span>
+vastu worker                    <span class="c"># bar bending schedule, pour cards, setting-out</span>
 vastu view                      <span class="c"># walk through it in a browser (WebGPU)</span></code></pre>
     </figure>
   </section>
 
   <section class="status" id="status" aria-labelledby="status-title">
     <h2 id="status-title">Status and limits</h2>
-    <p class="intro">What works today is the building: the villa, its drawings, IFC, quantities and rule checks. What does not exist yet:</p>
+    <p class="intro">What works today is the building and its preliminary structure: the villa, its drawings, IFC, quantities, site documents and rule checks. What does not exist yet:</p>
     <ul class="limits">
-      <li>Structural design: grid, footings, beams and reinforcement. This is next.</li>
-      <li>Routed pipes, cables and ducts.</li>
-      <li>Worker outputs: setting-out, bar bending schedules and task cards in crew languages.</li>
+      <li>Routed pipes, cables and ducts. This is next.</li>
+      <li>Task cards in crew languages and a build sequence over time.</li>
+      <li>Structural analysis. Sizing today is rule-of-thumb from spans and soil bearing, not a frame analysis, and steel comes out at about 85 kg per m3 of concrete, below the 100 to 150 typical for villas.</li>
       <li>The cost and manpower module. It is designed, not built.</li>
       <li>Review by a licensed engineer. None has happened yet.</li>
       <li>Interiors are basic.</li>
