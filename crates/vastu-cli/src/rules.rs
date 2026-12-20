@@ -114,6 +114,53 @@ pub(super) fn run(root: &Path, b: &Building) -> Result<Section, Vec<Diagnostic>>
     })
 }
 
+/// The `services` section of a check report: per-system totals and the network checks
+/// (`W-SVC-*`, `E-SVC-*`) with the building's packs. Advisory: never fails a check.
+pub(super) fn services(root: &Path, b: &Building) -> Option<Value> {
+    if b.systems.is_empty() {
+        return None;
+    }
+    let names: Vec<String> = if b.rule_packs.is_empty() {
+        vec!["generic".into()]
+    } else {
+        b.rule_packs.clone()
+    };
+    let packs: Vec<RulePack> = names.iter().filter_map(|n| load(root, n).ok()).collect();
+    let pack = rules::merge_packs(&packs);
+    let findings = vastu_services::check(b, &pack);
+    let mut counts = std::collections::BTreeMap::new();
+    for f in &findings {
+        *counts.entry(f.code).or_insert(0usize) += 1;
+    }
+    Some(json!({
+        "label": vastu_services::PRELIMINARY,
+        "advisory": true,
+        "systems": vastu_services::checks::summary(b),
+        "findings_by_code": counts,
+        "findings": findings,
+        "disclaimer": vastu_services::NOT_FOR_CONSTRUCTION,
+    }))
+}
+
+/// Human rendering of the `services` section of a check report.
+pub(super) fn print_services(v: &Value) {
+    let systems = v["systems"].as_array().map_or(0, Vec::len);
+    let findings = v["findings"].as_array().map_or(0, Vec::len);
+    println!(
+        "services         {systems} systems, {findings} findings ({})",
+        v["label"].as_str().unwrap_or("")
+    );
+    for f in v["findings"].as_array().into_iter().flatten() {
+        println!(
+            "  {} {} {}: {}",
+            f["code"].as_str().unwrap_or(""),
+            f["system"].as_str().unwrap_or(""),
+            f["element"].as_str().unwrap_or(""),
+            f["message"].as_str().unwrap_or("")
+        );
+    }
+}
+
 /// Human rendering of the `rules` section of a check report.
 pub(super) fn print_human(v: &Value) {
     println!(

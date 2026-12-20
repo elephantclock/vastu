@@ -736,6 +736,10 @@ fn human(doc: &Report) {
                     rules::print_human(value);
                     continue;
                 }
+                if key == "services" {
+                    rules::print_services(value);
+                    continue;
+                }
                 match value.as_str() {
                     Some(s) => println!("{key:16} {s}"),
                     None => println!("{key:16} {value}"),

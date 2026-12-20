@@ -225,6 +225,13 @@ view = { kind = "plan", level = "ground", cut_height = 1.2 }
   - split or ducted units, refrigerant and condensate routes, duct sizing by velocity.
 - **Coordination:** clash detection between structure, pipes, ducts and cable trays, with clearances from the rule pack.
 
+Status (crate `vastu-services`, preliminary: requires MEP engineer design and stamp):
+- Systems with `route = "auto"` are routed during the build. Terminals come from element kinds (or a system's `terminals`); a system may have several `sources` and is then a forest.
+- One shared router works on 100 mm grids per ceiling void, roof and below ground. Columns and footings block; walls are crossed at right angles; vertical runs use `[[shaft]]`s (by purpose) or external-wall risers on on-grade floors. Gravity runs fall at the rule-pack soil or waste fall.
+- `vastu check` reports the network checks (`W-SVC-*`, `E-SVC-*`) in an advisory `services` section; `.vastu/out/services.json` holds the networks.
+- 3D: one merged mesh per system per level (`pipe/<system>/<level>`, `duct/...`, `cable/...`); preview them with `vastu preview --camera services_cutaway --only pipe/,duct/,cable/,equipment/`.
+- Sizing, loads, drawings, IFC and BOQ of the networks are later tasks (see the module docs).
+
 ## 5. Rule packs (generic first, then UAE)
 
 Rule packs are data files: `rules/<pack>.toml`, which load into `vastu_bim::RulePack`.

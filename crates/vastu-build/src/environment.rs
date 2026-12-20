@@ -30,6 +30,12 @@ fn asset(root: &Path, file: &str) -> Option<std::path::PathBuf> {
     (path.starts_with(root) && path.is_file()).then_some(path)
 }
 
+/// Building worlds read the full stock library, so its content keys their material node;
+/// scenery keeps the original key (its library is frozen) and so its hashes.
+pub(crate) fn stock_key(model: &SceneModel) -> Option<Materials> {
+    (!(model.level.is_empty() && model.wall_type.is_empty())).then(|| stock(model))
+}
+
 fn stock(model: &SceneModel) -> Materials {
     if model.level.is_empty() && model.wall_type.is_empty() {
         vastu_material::scenery_library()

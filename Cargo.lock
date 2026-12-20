@@ -1714,6 +1714,7 @@ dependencies = [
  "vastu-rules",
  "vastu-schema",
  "vastu-serve",
+ "vastu-services",
  "vastu-verify",
  "vastu-viewer",
  "vastu-worker",

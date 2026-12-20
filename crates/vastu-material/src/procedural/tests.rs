@@ -83,6 +83,7 @@ fn library_writes_declared_paths_in_order_with_reproducible_bytes() {
     let paths = generate_library(&dir, 33, 7).unwrap();
     let expected: Vec<_> = library()
         .into_values()
+        .filter(|m| m.base_color_texture.is_some())
         .flat_map(|m| [m.base_color_texture, m.normal_texture, m.roughness_texture])
         .map(|path| dir.join(path.unwrap()))
         .collect();

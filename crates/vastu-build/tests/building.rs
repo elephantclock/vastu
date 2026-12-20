@@ -34,7 +34,7 @@ fn villa_checks_and_cached_replay() {
         assert!(s.riser_height(&b.levels).unwrap() <= 0.18 && s.going >= 0.28);
     }
     assert!(b.doors.iter().all(|d| d.width >= 0.9));
-    assert_eq!(out.scene.cameras.len(), 8);
+    assert_eq!(out.scene.cameras.len(), 9);
     assert!(out.scene.meshes.contains_key("roof/roof/parapet_0"));
     assert_eq!(out.scene.materials["glass"].base_color[3], 0.25);
     let mut scope = MeasurementScope::new(&out.measurement_targets);

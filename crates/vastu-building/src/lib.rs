@@ -4,6 +4,7 @@
 mod details;
 mod floors;
 mod frame;
+mod services;
 mod walls;
 
 use glam::DVec2 as V;
@@ -70,6 +71,10 @@ pub fn compile(b: &Building, materials: &Materials) -> std::result::Result<Scene
     build!(fixtures, "fixture", details::fixture);
     build!(equipment, "equipment", details::equipment);
     build!(devices, "device", details::device);
+    services::services(&mut output, b).map_err(|cause| Error {
+        node: "pipe".into(),
+        cause,
+    })?;
     if let Some(s) = &b.structure {
         macro_rules! members {
             ($collection:ident,$prefix:literal,$builder:path) => {

@@ -189,7 +189,10 @@ pub fn plan_with_assets(
     add(
         "materials",
         "materials",
-        digest((&model.material, textures)),
+        match environment::stock_key(model) {
+            Some(library) => digest((&model.material, textures, library)),
+            None => digest((&model.material, textures)),
+        },
         vec![],
         Work::Materials,
     );
