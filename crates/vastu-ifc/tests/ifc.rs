@@ -282,6 +282,7 @@ fn check_syntax(text: &str) -> BTreeMap<String, usize> {
                         | "IFCLIGHTFIXTURE"
                         | "IFCSWITCHINGDEVICE"
                         | "IFCSENSOR"
+                        | "IFCALARM"
                 )
         })
         .map(|(_, c)| c)

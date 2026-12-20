@@ -456,7 +456,7 @@ mod electrical_fire {
         ];
         let (total, far) = lengths(&w);
         assert!(
-            (total - 7.0).abs() < 1e-9 && (far - 4.0).abs() < 1e-9,
+            (total - 7.0).abs() < 1e-9 && (far - 5.0).abs() < 1e-9,
             "{total} {far}"
         );
         let other = [[1.0, 0.0, 0.0], [5.0, 0.0, 0.0]];

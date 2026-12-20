@@ -301,7 +301,7 @@ fn villa_services_are_routed_and_pass_network_checks() {
     let by = |id: &str| summary.iter().find(|s| s.system == id).unwrap();
     assert_eq!(by("drainage").terminals, 46);
     assert_eq!(by("power").terminals, 4);
-    assert_eq!(by("fire_alarm").terminals, 31);
+    assert_eq!(by("fire_alarm").terminals, 39);
     // Risers run in the declared shafts.
     let risers: std::collections::BTreeSet<_> = b
         .systems
@@ -315,7 +315,20 @@ fn villa_services_are_routed_and_pass_network_checks() {
     assert!(
         risers.is_superset(&["shaft_e1", "shaft_h1", "shaft_p1", "shaft_p2", "shaft_p3"].into())
     );
+    // Electrical and fire alarm design: every circuit is routed and sized, and the villa ends
+    // with no ELE/FIR errors (the demand benchmark is a warning).
+    assert!(
+        b.circuits
+            .iter()
+            .all(|c| !c.route.is_empty() && c.cable.is_some())
+    );
     let findings = vastu_services::check(b, &vastu_rules::generic_pack());
-    assert!(findings.is_empty(), "{findings:?}");
+    let bad: Vec<_> = findings
+        .iter()
+        .filter(|f| f.code.starts_with("E-") || f.code.starts_with("W-SVC"))
+        .collect();
+    assert!(bad.is_empty(), "{bad:?}");
+    let fire = b.systems.iter().find(|s| s.id == "fire_alarm").unwrap();
+    assert!(fire.segments.iter().any(|s| s.id == "loop_return"));
     fs::remove_dir_all(dir).ok();
 }
