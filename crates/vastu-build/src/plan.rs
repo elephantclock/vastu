@@ -115,21 +115,30 @@ pub fn plan_with_assets(
     let building = match model.building() {
         // Preliminary structural layout and design run before hashing, so member changes
         // invalidate the building node and the design report travels with the model.
-        Ok(Some(mut b)) => match vastu_structure::apply(&mut b) {
-            Ok(findings) => {
-                for f in findings {
-                    graph.problems.push((f.node, *f.code, f.message));
+        Ok(Some(mut b)) => {
+            match vastu_structure::apply(&mut b) {
+                Ok(findings) => {
+                    for f in findings {
+                        graph.problems.push((f.node, *f.code, f.message));
+                    }
                 }
-                Some(b)
+                Err(e) => {
+                    graph.problems.push((
+                        e.element.clone(),
+                        vastu_core::STRUCT_DESIGN,
+                        e.to_string(),
+                    ));
+                    b.structure = None;
+                }
             }
-            Err(e) => {
-                graph
-                    .problems
-                    .push((e.element.clone(), vastu_core::STRUCT_DESIGN, e.to_string()));
-                b.structure = None;
-                Some(b)
+            // Route `route = "auto"` services on the designed frame. Worlds without systems
+            // skip this, so their output is unchanged. Findings are advisory: `vastu check`
+            // reports them; they never fail the build.
+            if b.systems.iter().any(|s| s.auto) {
+                vastu_services::apply(&mut b, &vastu_rules::generic_pack());
             }
-        },
+            Some(b)
+        }
         Ok(value) => value,
         Err(e) => {
             graph
@@ -180,7 +189,10 @@ pub fn plan_with_assets(
     add(
         "materials",
         "materials",
-        digest((&model.material, textures)),
+        match environment::stock_key(model) {
+            Some(library) => digest((&model.material, textures, library)),
+            None => digest((&model.material, textures)),
+        },
         vec![],
         Work::Materials,
     );

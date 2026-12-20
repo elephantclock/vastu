@@ -121,7 +121,8 @@ pub fn two_room() -> Building {
         ],
         devices: vec![Device {
             id: "light".into(),
-            room: "living".into(),
+            room: Some("living".into()),
+            level: None,
             kind: DeviceKind::Light { watts: 15.0 },
             position: [2.3, 3.5],
             height: 2.75,

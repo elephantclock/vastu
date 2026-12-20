@@ -544,3 +544,67 @@ fn published_schema_documents_format_project_and_revision() {
         assert!(props.get(field).is_some(), "{field}");
     }
 }
+
+#[test]
+fn services_contract_sources_terminals_and_roomless_devices() {
+    let base = "world.name='w'\n[[level]]\nid='g'\nelevation=0\nheight=3\n[[level]]\nid='r'\nelevation=3\nheight=1\n\
+        [[wall_type]]\nid='p'\nlayers=[{material='plaster',thickness=0.2,function='structure'}]\n\
+        [[wall]]\nid='w'\nlevel='g'\ntype='p'\npath=[[0,0],[2,0],[2,2],[0,2]]\nclosed=true\n\
+        [[room]]\nid='bath'\nlevel='g'\nname='Bath'\nuse='bathroom'\nboundary=[[0,0],[2,0],[2,2],[0,2]]\n\
+        [[fixture]]\nid='fd'\nroom='bath'\nkind='floor_drain'\nposition=[1,1]\n\
+        [[equipment]]\nid='wh1'\nlevel='g'\nroom='bath'\nkind={kind='water_heater',litres=80,kw=1.5}\nposition=[0.5,0.5,2]\n\
+        [[equipment]]\nid='wh2'\nlevel='g'\nkind={kind='solar_water_heater',litres=300}\nposition=[1.5,1.5,0]\n\
+        [[equipment]]\nid='ic'\nlevel='g'\nkind={kind='inspection_chamber',depth_m=0.9}\nposition=[3,3,0]\n\
+        [[device]]\nid='iso'\nlevel='r'\nkind={kind='isolator',amps=20}\nposition=[1,1]\nheight=0.5\n\
+        [[device]]\nid='hd'\nroom='bath'\nkind={kind='heat_detector'}\nposition=[1,1]\nheight=2.5\n\
+        [[shaft]]\nid='sh'\noutline=[[0.2,0.2],[0.6,0.2],[0.6,0.5],[0.2,0.5]]\nfrom='g'\nto='r'\npurpose='plumbing'\n\
+        [[system]]\nid='hw'\nkind='hot_water'\nsources=['wh1','wh2']\nroute='auto'\n\
+        [[system]]\nid='cond'\nkind='condensate'\nsource='fd'\nterminals=['wh1']\nroute='auto'\n\
+        [[sheet]]\nid='m1'\ntitle='SLD'\npaper='A3'\nscale=100\nview={kind='single_line'}\n\
+        [[sheet]]\nid='m2'\ntitle='Riser'\npaper='A3'\nscale=100\nview={kind='riser',system='hw'}\n\
+        [[sheet]]\nid='m3'\ntitle='Plan'\npaper='A3'\nscale=100\nview={kind='services_plan',level='g',disciplines=['hot_water']}\n";
+    let b = validate("build.toml", base)
+        .unwrap()
+        .building()
+        .unwrap()
+        .unwrap();
+    assert_eq!(b.shafts[0].purpose, vastu_bim::ShaftPurpose::Plumbing);
+    let hw = &b.systems[0];
+    assert!(hw.auto);
+    assert_eq!(hw.sources().collect::<Vec<_>>(), ["wh1", "wh2"]);
+    // Source nodes carry absolute positions: level elevation plus the item's height.
+    assert_eq!(hw.nodes[0].position, [0.5, 0.5, 2.0]);
+    // A fixture may feed a system; it sits on its room's floor.
+    assert_eq!(b.systems[1].nodes[0].position, [1.0, 1.0, 0.0]);
+    assert_eq!(b.systems[1].terminals, ["wh1"]);
+    let iso = b.devices.iter().find(|d| d.id == "iso").unwrap();
+    assert_eq!(
+        (iso.room.as_deref(), b.device_level(iso)),
+        (None, Some("r"))
+    );
+    assert_eq!(b.device_level(&b.devices[1]), Some("g"));
+    assert!(matches!(
+        b.sheets[0].view,
+        vastu_bim::SheetView::SingleLine { board: None }
+    ));
+    // Old single `source` and explicit nodes still read; unknown terminals and roomless
+    // devices without a level are rejected with fix hints.
+    for (bad, needle) in [
+        (
+            base.replace("terminals=['wh1']", "terminals=['nope']"),
+            "nope",
+        ),
+        (
+            base.replace("id='iso'\nlevel='r'\n", "id='iso'\n"),
+            "neither a room nor a level",
+        ),
+        (base.replace("system='hw'", "system='zz'"), "zz"),
+        (
+            base.replace("from='g'\nto='r'", "from='r'\nto='g'"),
+            "below its start",
+        ),
+    ] {
+        let e = errors(&bad);
+        assert!(e[0].message.contains(needle) && e[0].fix.is_some(), "{e:?}");
+    }
+}

@@ -638,6 +638,26 @@
 - Fix: Add [site] soil data and slabs over the rooms, or author the members explicitly.
 - Example: `[structural] auto = true with no slab over any room`
 
+## E-SVC
+
+### E-SVC-002 — Service network has a loop
+
+- Cause: A supply, power or drainage network must be a tree from its source; this one closes a loop.
+- Fix: Remove one segment of the loop or split the network into separate systems.
+- Example: `segments s1, s4 and s7 form a ring`
+
+### E-SVC-005 — Service run through structure
+
+- Cause: A pipe, duct or cable run passes through a column or footing.
+- Fix: Reroute around the member or coordinate a sleeve with the structural engineer.
+- Example: `segment s3 crosses column c12_ground`
+
+### E-SVC-006 — Service run outside the plot
+
+- Cause: A run or node lies outside the plot boundary.
+- Fix: Keep runs inside the plot or obtain the authority connection approval.
+- Example: `segment s2 leaves the plot at x = 31.2`
+
 ## E-TERRAIN
 
 ### E-TERRAIN — Invalid terrain
@@ -873,6 +893,38 @@
 - Cause: A preliminary structural check is over its limit or a member is unsupported. Results are preliminary and need a licensed structural engineer.
 - Fix: Enlarge or add the member, adjust the layout, or confirm the design with a licensed structural engineer.
 - Example: `footing bearing 180 kPa > 150 kPa`
+
+## W-SVC
+
+### W-SVC-001 — Service terminal not connected
+
+- Cause: A fixture, device or equipment item served by a service system has no route to the system's source. Services results are preliminary and need an MEP engineer's design.
+- Fix: Add a shaft or riser the router can use, move the element, or route the run explicitly with nodes and segments.
+- Example: `wc_maid has no drainage route to mh_sewer`
+
+### W-SVC-003 — Open end in a service network
+
+- Cause: A cap or a dangling junction ends a run without serving anything.
+- Fix: Remove the dead leg or connect it to a terminal.
+- Example: `node j12 has one segment and serves nothing`
+
+### W-SVC-004 — Gravity run without enough fall
+
+- Cause: A drainage, rainwater or condensate run does not fall towards its outlet at the rule pack's minimum gradient.
+- Fix: Deepen the outlet, shorten the run, add a stack or chamber nearer the fixtures, or lower the run in a deeper void.
+- Example: `segment s8 falls 1:150, needs 1:80`
+
+### W-SVC-007 — Service tree without exactly one source
+
+- Cause: Each connected part of a service system must hold exactly one source (one tree per heater, tank or board).
+- Fix: Split the system or remove the extra source; connect parts with no source to one.
+- Example: `hot_water part with wh_1 and wh_2 joined`
+
+### W-SVC-008 — Ceiling void too shallow
+
+- Cause: The space between the false ceiling and the beam soffits is too shallow for the services routed through it.
+- Fix: Lower the ceiling, raise the beams or route the services elsewhere.
+- Example: `ground floor void 0.04 m`
 
 ## W-TEXTURE
 

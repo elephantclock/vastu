@@ -69,6 +69,33 @@ pub fn library() -> BTreeMap<String, Material> {
             },
         );
     }
+    // Building services (vastu-services runs): flat practice colours, no textures. Cold blue,
+    // hot red, drainage brown, vent grey, rainwater dark grey, condensate light blue,
+    // refrigerant copper, galvanised ducts, LV orange, data green, fire alarm red.
+    for (name, rgb, roughness, metallic) in [
+        ("svc_cold_water", [0.03, 0.18, 0.75], 0.45, 0.),
+        ("svc_hot_water", [0.75, 0.04, 0.03], 0.45, 0.),
+        ("svc_drainage", [0.30, 0.20, 0.12], 0.6, 0.),
+        ("svc_vent", [0.40, 0.40, 0.40], 0.6, 0.),
+        ("svc_rainwater", [0.12, 0.12, 0.13], 0.6, 0.),
+        ("svc_condensate", [0.35, 0.65, 0.85], 0.45, 0.),
+        ("svc_refrigerant", [0.70, 0.35, 0.16], 0.35, 0.9),
+        ("svc_duct", [0.62, 0.64, 0.65], 0.4, 0.8),
+        ("svc_power", [0.90, 0.40, 0.02], 0.6, 0.),
+        ("svc_data", [0.05, 0.50, 0.15], 0.6, 0.),
+        ("svc_fire_alarm", [0.85, 0.01, 0.01], 0.6, 0.),
+    ] {
+        map.insert(
+            name.into(),
+            Material {
+                base_color: [rgb[0], rgb[1], rgb[2], 1.],
+                roughness,
+                metallic,
+                tile_m: 1.,
+                ..Default::default()
+            },
+        );
+    }
     let glass = map.get_mut("glass").expect("stock glazing");
     glass.base_color = [0.26, 0.55, 0.71, 0.25];
     // Panes are thin closed solids. Blend only the face towards the eye.

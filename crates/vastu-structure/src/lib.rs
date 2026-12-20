@@ -1828,7 +1828,8 @@ impl Checker<'_> {
                 for e in &self.b.equipment {
                     let r = match e.kind {
                         bim::EquipmentKind::WaterTank { .. } if e.position[2] < 0.0 => 1.0,
-                        bim::EquipmentKind::Manhole => 0.4,
+                        bim::EquipmentKind::Manhole
+                        | bim::EquipmentKind::InspectionChamber { .. } => 0.4,
                         _ => continue,
                     };
                     let p = [e.position[0], e.position[1]];

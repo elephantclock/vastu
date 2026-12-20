@@ -351,6 +351,21 @@ mod drawings {
         assert_eq!(r["fail"], 0, "{r}");
         assert!(r["pass"].as_u64().unwrap() > 300, "{r}");
         assert!(r["label"].as_str().unwrap().contains("no code compliance"));
+        // Services: advisory network checks for every routed system, no findings.
+        let s = &doc["services"];
+        assert_eq!(
+            s["label"],
+            "Preliminary: requires MEP engineer design and stamp"
+        );
+        assert_eq!(s["advisory"], true);
+        assert_eq!(s["systems"].as_array().unwrap().len(), 13);
+        assert_eq!(s["findings"].as_array().unwrap().len(), 0, "{s}");
+        assert!(
+            s["disclaimer"]
+                .as_str()
+                .unwrap()
+                .starts_with("Not for construction")
+        );
     }
 
     #[test]

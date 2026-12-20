@@ -371,11 +371,54 @@ fn services(b: &bim::Building) -> Result<(), BuildingError> {
     for e in &b.equipment {
         level(b, "equipment", &e.id, "level", &e.level)?;
     }
+    for s in &b.shafts {
+        let from = level(b, "shaft", &s.id, "from", &s.from_level)?;
+        let to = level(b, "shaft", &s.id, "to", &s.to_level)?;
+        if from.elevation > to.elevation {
+            return Err(invalid(
+                "shaft",
+                &s.id,
+                "to",
+                "shaft ends below its start level",
+                "Set from to the lowest level and to to the highest level served.",
+            ));
+        }
+        if s.outline.len() < 3 || bim::polygon_area(&s.outline).abs() < 1e-4 {
+            return Err(invalid(
+                "shaft",
+                &s.id,
+                "outline",
+                "shaft outline has no area",
+                "Give at least three plan points enclosing the shaft.",
+            ));
+        }
+    }
+    for d in &b.devices {
+        match (&d.room, &d.level) {
+            (None, None) => {
+                return Err(invalid(
+                    "device",
+                    &d.id,
+                    "room",
+                    "device has neither a room nor a level",
+                    "Set room, or level for a device outside any room.",
+                ));
+            }
+            (None, Some(l)) => {
+                level(b, "device", &d.id, "level", l)?;
+            }
+            _ => {}
+        }
+    }
     let rooms = b
         .fixtures
         .iter()
         .map(|v| ("fixture", &v.id, &v.room))
-        .chain(b.devices.iter().map(|v| ("device", &v.id, &v.room)))
+        .chain(
+            b.devices
+                .iter()
+                .filter_map(|v| Some(("device", &v.id, v.room.as_ref()?))),
+        )
         .chain(
             b.equipment
                 .iter()
@@ -402,8 +445,11 @@ fn services(b: &bim::Building) -> Result<(), BuildingError> {
             | bim::SheetView::ServicesPlan { level: l, .. } => {
                 level(b, "sheet", &s.id, "view", l)?;
             }
-            bim::SheetView::SingleLine { board: id } if !board(id) => {
+            bim::SheetView::SingleLine { board: Some(id) } if !board(id) => {
                 return Err(reference("sheet", &s.id, "view", id));
+            }
+            bim::SheetView::Riser { system } if !b.systems.iter().any(|x| x.id == *system) => {
+                return Err(reference("sheet", &s.id, "view", system));
             }
             _ => {}
         }
@@ -433,6 +479,14 @@ fn services(b: &bim::Building) -> Result<(), BuildingError> {
                 if !nodes.contains(end) {
                     return Err(reference("system", &s.id, "segments", end));
                 }
+            }
+        }
+        for t in &s.terminals {
+            if !b.equipment.iter().any(|e| e.id == *t)
+                && !b.devices.iter().any(|d| d.id == *t)
+                && !b.fixtures.iter().any(|f| f.id == *t)
+            {
+                return Err(reference("system", &s.id, "terminals", t));
             }
         }
     }

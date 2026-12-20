@@ -314,3 +314,142 @@ id = "struct.footing.bearing"
 applies_to = "footing:*"
 expr = "bearing_utilisation <= $struct.bearing_utilisation_max"
 message = "Footing bearing pressure exceeds the allowable bearing of the soil."
+
+# ---------------------------------------------------------------------------------------
+# Services (vastu-services router and network checks). Practice values, not code clauses.
+# Preliminary: requires MEP engineer design and stamp.
+# ---------------------------------------------------------------------------------------
+
+[values."services.fall_soil"]
+value = 0.0167
+unit = "ratio"
+description = "Minimum fall of 100 mm soil drains (1:60; range 1:40 to 1:80)"
+source = "practice (VILLA-SPEC 5.6), not a code citation"
+status = "default"
+
+[values."services.fall_waste"]
+value = 0.0125
+unit = "ratio"
+description = "Minimum fall of waste branches up to 50 mm (1:80)"
+source = "practice, not a code citation"
+status = "default"
+
+[values."services.fall_condensate"]
+value = 0.01
+unit = "ratio"
+description = "Minimum fall of AC condensate drains (1:100)"
+source = "practice, not a code citation"
+status = "default"
+
+[values."services.fall_rainwater"]
+value = 0.0111
+unit = "ratio"
+description = "Minimum fall of gutters and rainwater pipes laid to fall (1:90)"
+source = "practice, cf. RAK26 p174 48.4(3) RAK-187 (RAK proxy); not a code citation"
+status = "default"
+
+[values."services.burial_depth"]
+value = 0.6
+unit = "m"
+description = "Cover from finished ground to the crown of buried supply pipes and cable ducts"
+source = "practice, not a code citation"
+status = "default"
+
+[values."services.drain_cover_min"]
+value = 0.3
+unit = "m"
+description = "Least cover from finished ground to the invert of a buried gravity drain"
+source = "practice, not a code citation"
+status = "default"
+
+[values."services.void_clearance"]
+value = 0.05
+unit = "m"
+description = "Clearance kept below beam soffits and above false ceilings in a ceiling void"
+source = "practice, not a code citation"
+status = "default"
+
+[values."services.ic_spacing_max"]
+value = 15
+unit = "m"
+description = "Largest run between drainage inspection chambers or access points"
+source = "practice, cf. RAK26 p172 48.1(8)-(9) RAK-194 (RAK proxy); not a code citation"
+status = "default"
+
+[texts."services.material.cold_water"]
+value = "pp_r"
+description = "PP-R (or PEX) pressure pipe for potable supply"
+source = "practice (VILLA-SPEC 5.5, 5.7), not a code citation"
+status = "default"
+
+[texts."services.material.hot_water"]
+value = "pp_r"
+description = "PP-R pressure pipe rated for hot water"
+source = "practice (VILLA-SPEC 5.5, 5.7), not a code citation"
+status = "default"
+
+[texts."services.material.drainage"]
+value = "upvc"
+description = "uPVC soil and waste pipe"
+source = "practice (VILLA-SPEC 5.5, 5.7), not a code citation"
+status = "default"
+
+[texts."services.material.vent"]
+value = "upvc"
+description = "uPVC vent pipe"
+source = "practice (VILLA-SPEC 5.5, 5.7), not a code citation"
+status = "default"
+
+[texts."services.material.rainwater"]
+value = "upvc"
+description = "uPVC rainwater pipe"
+source = "practice (VILLA-SPEC 5.5, 5.7), not a code citation"
+status = "default"
+
+[texts."services.material.condensate"]
+value = "upvc"
+description = "uPVC condensate pipe"
+source = "practice (VILLA-SPEC 5.5, 5.7), not a code citation"
+status = "default"
+
+[texts."services.material.refrigerant"]
+value = "copper"
+description = "Insulated copper refrigerant pipe pairs"
+source = "practice (VILLA-SPEC 5.5, 5.7), not a code citation"
+status = "default"
+
+[texts."services.material.hvac_supply"]
+value = "galvanised_steel"
+description = "Galvanised sheet-steel ductwork, insulated"
+source = "practice (VILLA-SPEC 5.5, 5.7), not a code citation"
+status = "default"
+
+[texts."services.material.hvac_return"]
+value = "galvanised_steel"
+description = "Galvanised sheet-steel ductwork"
+source = "practice (VILLA-SPEC 5.5, 5.7), not a code citation"
+status = "default"
+
+[texts."services.material.power"]
+value = "lszh_cable"
+description = "LSZH (low smoke, zero halogen) armoured sub-main cable"
+source = "practice (VILLA-SPEC 5.5, 5.7), not a code citation"
+status = "default"
+
+[texts."services.material.lighting"]
+value = "lszh_cable"
+description = "LSZH cable in conduit"
+source = "practice (VILLA-SPEC 5.5, 5.7), not a code citation"
+status = "default"
+
+[texts."services.material.data"]
+value = "cat6_lszh"
+description = "Category 6 LSZH data cable"
+source = "practice (VILLA-SPEC 5.5, 5.7), not a code citation"
+status = "default"
+
+[texts."services.material.fire_alarm"]
+value = "ph120_cable"
+description = "PH 120 fire-resistant cable, segregated (DoE p55-56 EL-098, EL-099)"
+source = "practice, cf. DoE Wiring Regulations 2020 p55-56 EL-098, EL-099; not a code citation"
+status = "default"

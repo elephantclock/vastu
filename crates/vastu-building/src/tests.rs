@@ -265,3 +265,77 @@ fn door_leaves_and_joinery_never_intersect_the_host_wall() {
         }
     }
 }
+
+/// Routed services merge into one closed mesh per system and level; legs meeting at bends
+/// and branches keep each shell watertight.
+#[test]
+fn service_runs_merge_per_system_and_level() {
+    let mut b = model(&[([0., 0.], [4., 0.])]);
+    b.levels.push(Level {
+        id: "f".into(),
+        name: "First".into(),
+        elevation: 3.,
+        height: 3.,
+    });
+    let node = |id: &str, position: P3, kind| bim::Node {
+        id: id.into(),
+        position,
+        kind,
+    };
+    let seg = |id: &str, from: &str, to: &str, route: Vec<P3>| Segment {
+        id: id.into(),
+        from: from.into(),
+        to: to.into(),
+        route,
+        size: None,
+        material: "pp_r".into(),
+    };
+    b.systems.push(System {
+        id: "cw".into(),
+        kind: SystemKind::ColdWater,
+        name: "cw".into(),
+        nodes: vec![
+            node(
+                "t",
+                [0.5, 0.5, 5.5],
+                NodeKind::Source {
+                    element: "t".into(),
+                },
+            ),
+            node("j", [2.0, 0.5, 2.6], NodeKind::Junction),
+            node(
+                "a",
+                [3.0, 1.5, 0.5],
+                NodeKind::Terminal {
+                    element: "a".into(),
+                },
+            ),
+            node(
+                "c",
+                [2.0, 1.8, 0.5],
+                NodeKind::Terminal {
+                    element: "c".into(),
+                },
+            ),
+        ],
+        segments: vec![
+            seg("s1", "t", "j", vec![[0.5, 0.5, 2.6]]),
+            seg("s2", "j", "a", vec![[3.0, 0.5, 2.6], [3.0, 1.5, 2.6]]),
+            seg("s3", "j", "c", vec![[2.0, 1.8, 2.6]]),
+        ],
+        auto: true,
+        terminals: vec![],
+    });
+    let scene = compile(&b, &vastu_material::library()).unwrap();
+    let ids: Vec<_> = scene
+        .meshes
+        .keys()
+        .filter(|k| k.starts_with("pipe/"))
+        .collect();
+    assert_eq!(ids, ["pipe/cw/f", "pipe/cw/g"]);
+    for id in ids {
+        let m = &scene.meshes[id];
+        assert_eq!(m.material_slots, ["svc_cold_water"]);
+        assert!(is_watertight(m) && signed_volume(m) > 0.);
+    }
+}

@@ -1076,7 +1076,7 @@ impl<'a> Writer<'a> {
         &mut self,
         id: &str,
         key: &str,
-        room: &str,
+        room: Option<&str>,
         entity: &str,
         object_type: Option<&str>,
         predefined: &str,
@@ -1084,12 +1084,26 @@ impl<'a> Writer<'a> {
         rotation_deg: f64,
         size: [f64; 3],
     ) -> Result<()> {
-        let r = self
-            .rooms
-            .get(room)
-            .copied()
-            .ok_or_else(|| invalid(id, format!("unknown room '{room}'")))?;
-        let (_, storey_place) = self.storey(&r.level);
+        // A device outside any room is contained by its level only.
+        let (level, space) = match room {
+            Some(room) => {
+                let r = self
+                    .rooms
+                    .get(room)
+                    .copied()
+                    .ok_or_else(|| invalid(id, format!("unknown room '{room}'")))?;
+                (r.level.as_str(), Some(r.id.as_str()))
+            }
+            None => {
+                let d = self.b.devices.iter().find(|d| d.id == id);
+                let level = d.and_then(|d| d.level.as_deref());
+                (
+                    level.ok_or_else(|| invalid(id, "device has no room or level"))?,
+                    None,
+                )
+            }
+        };
+        let (_, storey_place) = self.storey(level);
         let place = self.placement(Some(storey_place), at, Some(dir_of(rotation_deg)));
         let body = self.block(
             [-size[0] / 2.0, -size[1] / 2.0, 0.0],
@@ -1106,8 +1120,10 @@ impl<'a> Writer<'a> {
             &format!(",{predefined}"),
         )?;
         self.finite(id)?;
-        self.contained.entry(&r.level).or_default().push(e);
-        self.in_space.entry(&r.id).or_default().push(e);
+        self.contained.entry(level).or_default().push(e);
+        if let Some(space) = space {
+            self.in_space.entry(space).or_default().push(e);
+        }
         Ok(())
     }
 
@@ -1135,7 +1151,7 @@ impl<'a> Writer<'a> {
             self.terminal(
                 &f.id,
                 &format!("fixture:{}", f.id),
-                &f.room,
+                Some(&f.room),
                 entity,
                 Some(&name),
                 ty,
@@ -1162,16 +1178,28 @@ impl<'a> Writer<'a> {
                 ),
                 Light { .. } => ("IFCLIGHTFIXTURE", ".POINTSOURCE.", "Light".into()),
                 SmokeDetector => ("IFCSENSOR", ".SMOKESENSOR.", "Smoke detector".into()),
+                HeatDetector => ("IFCSENSOR", ".HEATSENSOR.", "Heat detector".into()),
+                ManualCallPoint => ("IFCALARM", ".BREAKGLASSBUTTON.", "Manual call point".into()),
+                Sounder => ("IFCALARM", ".SIREN.", "Sounder".into()),
+                ExtractFan { .. } => ("IFCFAN", ".PROPELLORAXIAL.", "Extract fan".into()),
+                Thermostat => ("IFCSENSOR", ".TEMPERATURESENSOR.", "Thermostat".into()),
+                EmergencyLight => (
+                    "IFCLIGHTFIXTURE",
+                    ".SECURITYLIGHTING.",
+                    "Emergency light".into(),
+                ),
                 Other { name } => ("IFCSWITCHINGDEVICE", ".USERDEFINED.", name.clone()),
             };
             let (size, z) = match d.kind {
-                Light { .. } | SmokeDetector => ([0.3, 0.3, 0.05], d.height - 0.05),
+                Light { .. } | SmokeDetector | HeatDetector | EmergencyLight => {
+                    ([0.3, 0.3, 0.05], d.height - 0.05)
+                }
                 _ => ([0.09, 0.09, 0.09], d.height - 0.045),
             };
             self.terminal(
                 &d.id,
                 &format!("device:{}", d.id),
-                &d.room,
+                d.room.as_deref(),
                 entity,
                 Some(&name),
                 ty,

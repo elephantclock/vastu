@@ -44,12 +44,29 @@ tables! {
         /// Optional explicit total rise for cross-checking imported designs.
         rise: Option<f64>
     }
+    Shaft {
+        id: String,
+        /// Plan outline of the shaft's clear inside, counter-clockwise.
+        outline: Vec<Xy>,
+        /// Lowest level served; a shaft from an on-grade level also reaches below the slab.
+        from: String,
+        /// Highest level served.
+        to: String,
+        purpose: ShaftPurpose
+    }
     Connection { system: SystemKind, at: Xyz }
     Fixture {
         id: String, room: String, kind: FixtureKind, position: Xy, #[serde(default)] rotation: f64,
         #[serde(default)] connections: Vec<Connection>
     }
-    Device { id: String, room: String, kind: DeviceKind, position: Xy, height: f64, load_w: Option<f64> }
+    Device {
+        id: String,
+        /// Room served; omit for devices outside rooms and give `level` instead.
+        room: Option<String>,
+        /// Level of a device outside any room (for example a rooftop AC isolator).
+        level: Option<String>,
+        kind: DeviceKind, position: Xy, height: f64, load_w: Option<f64>
+    }
     Equipment {
         id: String, level: String, room: Option<String>, kind: EquipmentKind, position: Xyz,
         #[serde(default)] rotation: f64, #[serde(default)] connections: Vec<Connection>
@@ -59,7 +76,14 @@ tables! {
         devices: Vec<String>, cable: Option<SegmentSize>, #[serde(default)] route: Vec<Xyz>
     }
     System {
-        id: String, kind: SystemKind, name: Option<String>, source: Option<String>, route: Option<Route>,
+        id: String, kind: SystemKind, name: Option<String>,
+        /// Single feeding element (equipment or fixture); same as a one-item `sources`.
+        source: Option<String>,
+        /// Feeding elements, each becoming a source node; the network is then a forest.
+        #[serde(default)] sources: Vec<String>,
+        /// Elements served. Empty: every element of a connecting kind not claimed elsewhere.
+        #[serde(default)] terminals: Vec<String>,
+        route: Option<Route>,
         #[serde(default)] nodes: Vec<Node>, #[serde(default)] segments: Vec<Segment>
     }
     Node { id: String, position: Xyz, kind: NodeKind }
@@ -99,6 +123,7 @@ choices! {
     DoorOperation { SingleLeft, SingleRight, Double, Sliding, Pocket }
     WindowOperation { Fixed, Casement, Sliding, TopHung }
     StairKind { Straight, DogLeg, LShaped }
+    ShaftPurpose { Plumbing, Electrical, Hvac, Mixed }
     FixtureKind { Wc, Basin, Shower, Bathtub, Bidet, Shattaf, KitchenSink, Dishwasher, WashingMachine, FloorDrain, Ablution, Other(name: String) }
     SystemKind { ColdWater, HotWater, Drainage, Vent, Rainwater, Power, Lighting, Data, HvacSupply,
         HvacReturn, Refrigerant, Condensate, FireAlarm }
@@ -128,10 +153,13 @@ macro_rules! tagged {
 tagged! {
     RoofKind { Flat { fall: f64, parapet_height: f64 }, Pitched { pitch_deg: f64, ridge_direction: Xy } }
     DeviceKind { Socket { amps: u32, gangs: u32 }, Switch { gangs: u32, two_way: bool },
-        Light { watts: f64 }, Isolator { amps: u32 }, DataPoint, SmokeDetector, Other { name: String } }
+        Light { watts: f64 }, Isolator { amps: u32 }, DataPoint, SmokeDetector, HeatDetector,
+        ManualCallPoint, Sounder, ExtractFan { litres_per_s: f64 }, Thermostat, EmergencyLight,
+        Other { name: String } }
     EquipmentKind { DistributionBoard { ways: u32, main_rating_a: u32 }, Meter, WaterTank { litres: f64 },
         Pump { kw: f64 }, WaterHeater { litres: f64, kw: f64 }, AcIndoor { cooling_kw: f64 },
-        AcOutdoor { cooling_kw: f64 }, Manhole, Other { name: String } }
+        AcOutdoor { cooling_kw: f64 }, Manhole, FireAlarmPanel, InspectionChamber { depth_m: f64 },
+        SolarWaterHeater { litres: f64 }, ElvRack, Other { name: String } }
     NodeKind { Source { element: String }, Terminal { element: String }, Junction, Riser { shaft: Option<String> }, Cap }
     SegmentSize { Pipe { nominal_mm: f64 }, Cable { cores: u32, csa_mm2: f64 },
         Duct { width_mm: f64, height_mm: f64 }, RoundDuct { diameter_mm: f64 } }
@@ -150,15 +178,18 @@ pub enum SheetView {
     Section { from: Xy, to: Xy },
     /// Exterior elevation.
     Elevation { facing: Compass },
-    /// Routed services.
+    /// Routed services of the given system kinds (disciplines) on a level.
     ServicesPlan {
         level: String,
+        #[serde(alias = "disciplines")]
         systems: Vec<SystemKind>,
     },
     /// Vertical distribution.
     RiserDiagram { systems: Vec<SystemKind> },
-    /// Board schematic.
-    SingleLine { board: String },
+    /// Board schematic; the whole installation when `board` is omitted.
+    SingleLine { board: Option<String> },
+    /// Riser diagram of one system, by system id.
+    Riser { system: String },
     /// Element schedule.
     Schedule { of: ScheduleOf },
 }
@@ -181,6 +212,7 @@ impl From<SheetView> for bim::SheetView {
                 systems: convert(systems),
             },
             SheetView::SingleLine { board } => Self::SingleLine { board },
+            SheetView::Riser { system } => Self::Riser { system },
             SheetView::Schedule { of } => Self::Schedule { of: of.into() },
         }
     }
@@ -202,6 +234,33 @@ impl From<Connection> for bim::Connection {
             at: c.at,
         }
     }
+}
+
+/// Absolute position of an equipment item or fixture (fixtures sit on their room's floor).
+/// `None` when no such element exists; `Some(Err)` when its level or room is unknown.
+fn element_position(b: &bim::Building, id: &str) -> Option<Result<bim::P3, BuildingError>> {
+    let elevation = |table, owner: &str, level: &str| {
+        b.levels
+            .iter()
+            .find(|l| l.id == level)
+            .map(|l| l.elevation)
+            .ok_or_else(|| reference(table, owner, "level", level))
+    };
+    if let Some(e) = b.equipment.iter().find(|e| e.id == id) {
+        return Some(elevation("equipment", &e.id, &e.level).map(|z| {
+            let [x, y, h] = e.position;
+            [x, y, h + z]
+        }));
+    }
+    let f = b.fixtures.iter().find(|f| f.id == id)?;
+    Some(
+        b.rooms
+            .iter()
+            .find(|r| r.id == f.room)
+            .ok_or_else(|| reference("fixture", &f.id, "room", &f.room))
+            .and_then(|r| elevation("room", &r.id, &r.level))
+            .map(|z| [f.position[0], f.position[1], z]),
+    )
 }
 
 fn material(value: Option<String>, default: &str) -> String {
@@ -339,6 +398,15 @@ impl SceneModel {
                 material: material(s.material, "marble_floor"),
             });
         }
+        for s in self.shaft.iter().cloned() {
+            b.shafts.push(bim::Shaft {
+                id: s.id,
+                outline: s.outline,
+                from_level: s.from,
+                to_level: s.to,
+                purpose: s.purpose.into(),
+            });
+        }
         self.services(&mut b)?;
         self.structural(&mut b)?;
         for s in self.sheet.iter().cloned() {
@@ -378,6 +446,7 @@ impl SceneModel {
             b.devices.push(bim::Device {
                 id: d.id,
                 room: d.room,
+                level: d.level,
                 kind: d.kind.into(),
                 position: d.position,
                 height: d.height,
@@ -417,23 +486,13 @@ impl SceneModel {
                     kind: n.kind.into(),
                 })
                 .collect();
-            if let Some(element) = s.source {
-                let equipment = b
-                    .equipment
-                    .iter()
-                    .find(|e| e.id == element)
-                    .ok_or_else(|| reference("system", &s.id, "source", &element))?;
-                let mut position = equipment.position;
-                position[2] += b
-                    .levels
-                    .iter()
-                    .find(|l| l.id == equipment.level)
-                    .ok_or_else(|| {
-                        reference("equipment", &equipment.id, "level", &equipment.level)
-                    })?
-                    .elevation;
+            let mut sources = s.source.clone().into_iter().collect::<Vec<_>>();
+            sources.extend(s.sources.iter().cloned());
+            for (i, element) in sources.into_iter().enumerate() {
+                let position = element_position(b, &element)
+                    .ok_or_else(|| reference("system", &s.id, "source", &element))??;
                 nodes.insert(
-                    0,
+                    i,
                     bim::Node {
                         id: element.clone(),
                         position,
@@ -459,6 +518,8 @@ impl SceneModel {
                 kind: s.kind.into(),
                 nodes,
                 segments,
+                auto: matches!(s.route, Some(Route::Auto)),
+                terminals: s.terminals,
             });
         }
         Ok(())

@@ -371,7 +371,11 @@ pub fn generate_library(
         return Err(Error::OutputPath);
     }
     let mut files = Vec::new();
-    for (name, m) in library() {
+    // Flat-colour entries (building services) declare no textures.
+    for (name, m) in library()
+        .into_iter()
+        .filter(|(_, m)| m.base_color_texture.is_some())
+    {
         let maps = render(&name, &m, size, seed)?;
         let dir = root.join(name);
         fs::create_dir_all(&dir).map_err(|e| Error::Io(dir.clone(), e))?;

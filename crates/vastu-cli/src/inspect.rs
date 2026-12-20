@@ -459,6 +459,10 @@ pub(super) fn check(input: Compiled<'_>, args: Vec<String>, strict_rules: bool) 
     }
     let mut failed = rows.iter().filter(|v| v["pass"] == false).count();
     let mut rules_section = None;
+    let services_section = input
+        .building
+        .as_ref()
+        .and_then(|b| crate::rules::services(input.root, b));
     if let Some(building) = &input.building {
         match crate::rules::run(input.root, building) {
             Ok(section) => {
@@ -474,6 +478,9 @@ pub(super) fn check(input: Compiled<'_>, args: Vec<String>, strict_rules: bool) 
     if let Some(section) = rules_section {
         payload["rules"] = section;
         payload["rules"]["strict"] = json!(strict_rules);
+    }
+    if let Some(section) = services_section {
+        payload["services"] = section;
     }
     let mut report = Report::new("check", payload, vec![]);
     report.ok = failed == 0;

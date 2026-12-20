@@ -144,7 +144,8 @@ fn villa() -> Building {
             }
             b.devices.push(Device {
                 id: format!("{id}_light"),
-                room: id.into(),
+                room: Some(id.into()),
+                level: None,
                 kind: DeviceKind::Light { watts: 16.0 },
                 position: [(x0 + x1) / 2.0, y1 - 0.65],
                 height: 3.3,
@@ -217,7 +218,8 @@ fn villa() -> Building {
     b.devices.extend([
         Device {
             id: "family_socket".into(),
-            room: "family".into(),
+            room: Some("family".into()),
+            level: None,
             kind: DeviceKind::Socket { amps: 13, gangs: 2 },
             position: [0.25, 7.8],
             height: 0.35,
@@ -225,7 +227,8 @@ fn villa() -> Building {
         },
         Device {
             id: "entry_switch".into(),
-            room: "entry".into(),
+            room: Some("entry".into()),
+            level: None,
             kind: DeviceKind::Switch {
                 gangs: 2,
                 two_way: false,

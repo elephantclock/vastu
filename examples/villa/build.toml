@@ -1777,6 +1777,14 @@ position = [40, -14, 22]
 target = [13, 12.5, 2.5]
 fov = 45
 
+# Aerial view of the routed services (preliminary): `vastu preview --camera services_cutaway
+# --only pipe/,duct/,cable/,equipment/` (buildings hidden, runs below grade visible).
+[[camera]]
+id = "services_cutaway"
+position = [36, -10, 19]
+target = [14, 12.5, 2.5]
+fov = 48
+
 [[camera]]
 id = "majlis_interior"
 position = [5.9, 3.85, 1.95]

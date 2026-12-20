@@ -270,7 +270,14 @@ impl Sheet {
                 };
                 return Self::with_table(info, schedule(building, kind)?);
             }
-            _ => return Err(unsupported()),
+            SheetView::ServicesPlan { .. }
+            | SheetView::RiserDiagram { .. }
+            | SheetView::SingleLine { .. }
+            | SheetView::Riser { .. } => {
+                let mut info = info;
+                info.notes.push(SERVICES_NOTE.into());
+                return Self::new(info, services_placeholder(&definition.view, scale));
+            }
         };
         Self::new(info, view)
     }
@@ -422,4 +429,52 @@ fn wrap(value: &str, max: f64, height: f64) -> Option<Vec<String>> {
     }
     rows.push(row);
     Some(rows)
+}
+
+/// Status note printed on every services sheet.
+pub const SERVICES_NOTE: &str = "Preliminary: requires MEP engineer design and stamp";
+
+/// A framed "not drawn yet" panel for services views whose drawing is a later task, so a
+/// drawing set that lists them still issues instead of failing.
+fn services_placeholder(view: &SheetView, scale: u32) -> View {
+    let what = match view {
+        SheetView::ServicesPlan { level, systems } => {
+            let kinds: Vec<String> = systems.iter().map(|k| format!("{k:?}")).collect();
+            format!("Services plan, level {level}: {}", kinds.join(", "))
+        }
+        SheetView::RiserDiagram { systems } => {
+            let kinds: Vec<String> = systems.iter().map(|k| format!("{k:?}")).collect();
+            format!("Riser diagram: {}", kinds.join(", "))
+        }
+        SheetView::SingleLine { board } => format!(
+            "Single-line diagram: {}",
+            board.as_deref().unwrap_or("whole installation")
+        ),
+        SheetView::Riser { system } => format!("Riser diagram of system {system}"),
+        _ => String::new(),
+    };
+    // Model units at the sheet scale: 5 mm text on paper.
+    let mm = f64::from(scale.max(1)) / 1000.0;
+    let (w, h) = (180.0 * mm, 60.0 * mm);
+    let mut v = View::default();
+    v.push("A-ANNO-TEXT", path(rect([0.0, 0.0], [w, h]), true));
+    for (i, line) in [
+        what.as_str(),
+        "Not drawn yet: services drawings are a later task.",
+        SERVICES_NOTE,
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        v.push(
+            "A-ANNO-TEXT",
+            text(
+                [w / 2.0, h - (15.0 + 15.0 * i as f64) * mm],
+                5.0 * mm,
+                Align::Centre,
+                line,
+            ),
+        );
+    }
+    v
 }
