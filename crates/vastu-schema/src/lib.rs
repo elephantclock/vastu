@@ -65,6 +65,7 @@ tables! {
         #[serde(default, skip_serializing_if = "Vec::is_empty")] window: Vec<building::Window>,
         #[serde(default, skip_serializing_if = "Vec::is_empty")] slab: Vec<building::Slab>,
         #[serde(default, skip_serializing_if = "Vec::is_empty")] stair: Vec<building::Stair>,
+        #[serde(default, skip_serializing_if = "Vec::is_empty")] shaft: Vec<building::Shaft>,
         #[serde(default, skip_serializing_if = "Vec::is_empty")] roof: Vec<building::Roof>,
         #[serde(default, skip_serializing_if = "Vec::is_empty")] fixture: Vec<building::Fixture>,
         #[serde(default, skip_serializing_if = "Vec::is_empty")] device: Vec<building::Device>,

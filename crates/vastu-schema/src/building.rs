@@ -44,6 +44,16 @@ tables! {
         /// Optional explicit total rise for cross-checking imported designs.
         rise: Option<f64>
     }
+    Shaft {
+        id: String,
+        /// Plan outline of the shaft's clear inside, counter-clockwise.
+        outline: Vec<Xy>,
+        /// Lowest level served; a shaft from an on-grade level also reaches below the slab.
+        from: String,
+        /// Highest level served.
+        to: String,
+        purpose: ShaftPurpose
+    }
     Connection { system: SystemKind, at: Xyz }
     Fixture {
         id: String, room: String, kind: FixtureKind, position: Xy, #[serde(default)] rotation: f64,
@@ -113,6 +123,7 @@ choices! {
     DoorOperation { SingleLeft, SingleRight, Double, Sliding, Pocket }
     WindowOperation { Fixed, Casement, Sliding, TopHung }
     StairKind { Straight, DogLeg, LShaped }
+    ShaftPurpose { Plumbing, Electrical, Hvac, Mixed }
     FixtureKind { Wc, Basin, Shower, Bathtub, Bidet, Shattaf, KitchenSink, Dishwasher, WashingMachine, FloorDrain, Ablution, Other(name: String) }
     SystemKind { ColdWater, HotWater, Drainage, Vent, Rainwater, Power, Lighting, Data, HvacSupply,
         HvacReturn, Refrigerant, Condensate, FireAlarm }
@@ -385,6 +396,15 @@ impl SceneModel {
                 going: s.going,
                 landing_depth: s.landing_depth.unwrap_or(s.width),
                 material: material(s.material, "marble_floor"),
+            });
+        }
+        for s in self.shaft.iter().cloned() {
+            b.shafts.push(bim::Shaft {
+                id: s.id,
+                outline: s.outline,
+                from_level: s.from,
+                to_level: s.to,
+                purpose: s.purpose.into(),
             });
         }
         self.services(&mut b)?;

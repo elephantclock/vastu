@@ -1,4 +1,5 @@
-# Services as model elements (networks are not routed yet).
+# Services as model elements. Networks with route = "auto" are routed by vastu-services
+# (preliminary: requires MEP engineer design and stamp).
 # Sanitary fixtures in every wet room, kitchen and laundry appliances, small power, lighting,
 # data, fire detection (Hassantuk-connected panel), boards, meter, tanks, pumps, water heaters
 # and ducted AC. Counts follow VILLA-SPEC 5.7 (DoE Wiring Regulations 2020 rows) and 5.8 to 5.11.
@@ -693,7 +694,7 @@ rotation = 0
 id = "fire_alarm_panel"
 level = "ground"
 room = "hall_g"
-kind = { kind = "other", name = "fire_alarm_panel_hassantuk" }
+kind = { kind = "fire_alarm_panel" }
 position = [13.6, 11.345, 1.5]
 rotation = 0
 
@@ -701,7 +702,7 @@ rotation = 0
 id = "elv_rack"
 level = "ground"
 room = "store_g"
-kind = { kind = "other", name = "elv_rack_nvr_router" }
+kind = { kind = "elv_rack" }
 position = [5.6, 14.155, 1.3]
 rotation = 0
 
@@ -810,14 +811,14 @@ rotation = 90
 [[equipment]]
 id = "solar_heater_1"
 level = "roof"
-kind = { kind = "water_heater", litres = 300, kw = 0 }
+kind = { kind = "solar_water_heater", litres = 300 }
 position = [16.9, 13.9, 0.911]
 rotation = 0
 
 [[equipment]]
 id = "solar_heater_2"
 level = "roof"
-kind = { kind = "water_heater", litres = 300, kw = 0 }
+kind = { kind = "solar_water_heater", litres = 300 }
 position = [19.25, 13.9, 0.911]
 rotation = 0
 
@@ -835,26 +836,27 @@ kind = { kind = "ac_outdoor", cooling_kw = 3.5 }
 position = [27.2, 16.8, 3.5]
 rotation = 0
 
-# Drainage: inspection chambers and the sewer connection chamber (below grade).
+# Drainage: inspection chambers and the sewer connection chamber (below grade). Depths are
+# cover to invert (practice); the sewer connection follows ADSSC rules not in hand.
 
 [[equipment]]
 id = "mh_1"
 level = "site"
-kind = { kind = "manhole" }
+kind = { kind = "inspection_chamber", depth_m = 0.9 }
 position = [24.6, 12.6, -0.36]
 rotation = 0
 
 [[equipment]]
 id = "mh_2"
 level = "site"
-kind = { kind = "manhole" }
+kind = { kind = "inspection_chamber", depth_m = 0.9 }
 position = [1.3, 21.3, -0.36]
 rotation = 0
 
 [[equipment]]
 id = "mh_sewer"
 level = "site"
-kind = { kind = "manhole" }
+kind = { kind = "inspection_chamber", depth_m = 1.2 }
 position = [23.6, 1.3, -0.36]
 rotation = 0
 
@@ -1706,7 +1708,7 @@ load_w = 100
 [[device]]
 id = "hd_laundry"
 room = "laundry"
-kind = { kind = "other", name = "heat_detector" }
+kind = { kind = "heat_detector" }
 position = [21.683, 15.9]
 height = 2.753
 load_w = 0
@@ -1746,7 +1748,7 @@ load_w = 100
 [[device]]
 id = "hd_kitchen"
 room = "kitchen"
-kind = { kind = "other", name = "heat_detector" }
+kind = { kind = "heat_detector" }
 position = [20.383, 18.633]
 height = 2.953
 load_w = 0
@@ -3300,7 +3302,7 @@ load_w = 15
 [[device]]
 id = "em_light_g"
 room = "hall_g"
-kind = { kind = "other", name = "emergency_luminaire_3h" }
+kind = { kind = "emergency_light" }
 position = [11.1, 14.6]
 height = 3.7
 load_w = 10
@@ -3308,7 +3310,7 @@ load_w = 10
 [[device]]
 id = "em_light_f"
 room = "hall_f"
-kind = { kind = "other", name = "emergency_luminaire_3h" }
+kind = { kind = "emergency_light" }
 position = [11.1, 14.6]
 height = 3.5
 load_w = 10
@@ -3316,7 +3318,7 @@ load_w = 10
 [[device]]
 id = "em_light_roof"
 room = "stair_head"
-kind = { kind = "other", name = "emergency_luminaire_3h" }
+kind = { kind = "emergency_light" }
 position = [11.1, 14.3]
 height = 2.9
 load_w = 10
@@ -3854,20 +3856,196 @@ protective_device_a = 20
 devices = ["s_intake", "s_intake_1", "s_waste_1"]
 cable = { kind = "cable", cores = 3, csa_mm2 = 4 }
 
-# Networks (routing deferred to the services router).
+# Service shafts. Plumbing risers sit where first-floor wet rooms stack over ground-floor wet
+# rooms, against a wall and clear of the fixtures and of the frame's columns (checked against
+# .vastu/out/structure.json). Shafts from the ground floor also pass through the slab on grade.
+
+# Powder room (G) under bath 2 (F): north-west corner, west of both WCs.
+[[shaft]]
+id = "shaft_p1"
+outline = [[3.4, 13.8], [3.85, 13.8], [3.85, 14.18], [3.4, 14.18]]
+from = "ground"
+to = "roof"
+purpose = "plumbing"
+
+# Parents' bath (G) under the bath 3 / bath 4 pair (F): against the north wall of bath 4,
+# east of the floor beams on the x = 15.30 party wall.
+[[shaft]]
+id = "shaft_p2"
+outline = [[15.47, 8.25], [15.92, 8.25], [15.92, 8.6], [15.47, 8.6]]
+from = "ground"
+to = "roof"
+purpose = "plumbing"
+
+# Kitchen (G) under the master bath (F): east wall, between the shower and the bath.
+[[shaft]]
+id = "shaft_p3"
+outline = [[22.3, 17.5], [22.7, 17.5], [22.7, 17.95], [22.3, 17.95]]
+from = "ground"
+to = "roof"
+purpose = "plumbing"
+
+# Electrical riser: maid's room (G) under the linen store (F), next to the first-floor board.
+[[shaft]]
+id = "shaft_e1"
+outline = [[22.2, 11.45], [22.6, 11.45], [22.6, 11.75], [22.2, 11.75]]
+from = "ground"
+to = "first"
+purpose = "electrical"
+
+# Refrigerant riser: parents' lobby (G) under dressing 4 (F), below the rooftop AC bank.
+[[shaft]]
+id = "shaft_h1"
+outline = [[15.45, 10.6], [15.9, 10.6], [15.9, 11.0], [15.45, 11.0]]
+from = "ground"
+to = "roof"
+purpose = "hvac"
+
+# Vent cowls above the plumbing shafts and over the single-storey blocks (RAK-192: terminate
+# 1 m above the roof and 2 m from openings), rainwater outlets on the main roof and a soakaway
+# (RAK-185 and RAK-188: stormwater kept in the plot, never to the sewer).
+
+[[equipment]]
+id = "vent_p1"
+level = "roof"
+kind = { kind = "other", name = "vent_cowl" }
+position = [3.62, 13.99, 1.2]
+rotation = 0
+
+[[equipment]]
+id = "vent_p2"
+level = "roof"
+kind = { kind = "other", name = "vent_cowl" }
+position = [15.7, 8.42, 1.2]
+rotation = 0
+
+[[equipment]]
+id = "vent_p3"
+level = "roof"
+kind = { kind = "other", name = "vent_cowl" }
+position = [22.5, 17.72, 1.2]
+rotation = 0
+
+[[equipment]]
+id = "vent_annex"
+level = "annex"
+kind = { kind = "other", name = "vent_cowl" }
+position = [8.4, 1.6, 5.2]
+rotation = 0
+
+[[equipment]]
+id = "vent_service"
+level = "service"
+kind = { kind = "other", name = "vent_cowl" }
+position = [29.4, 11.4, 4.5]
+rotation = 0
+
+[[equipment]]
+id = "ro_1"
+level = "roof"
+kind = { kind = "other", name = "roof_outlet" }
+position = [15.7, 8.0, 0.05]
+rotation = 0
+
+[[equipment]]
+id = "ro_2"
+level = "roof"
+kind = { kind = "other", name = "roof_outlet" }
+position = [22.5, 17.25, 0.05]
+rotation = 0
+
+[[equipment]]
+id = "soakaway"
+level = "site"
+kind = { kind = "other", name = "soakaway" }
+position = [13.0, 22.5, -0.8]
+rotation = 0
+
+# Rooftop AC isolators (outside any room; DoE 5.6.3-5.6.4 EL-032, EL-033: within reach).
+
+[[device]]
+id = "iso_ac_out_1"
+level = "roof"
+kind = { kind = "isolator", amps = 32 }
+position = [16.35, 9.7]
+height = 1.0
+
+[[device]]
+id = "iso_ac_out_2"
+level = "roof"
+kind = { kind = "isolator", amps = 32 }
+position = [17.5, 9.7]
+height = 1.0
+
+[[device]]
+id = "iso_ac_out_3"
+level = "roof"
+kind = { kind = "isolator", amps = 32 }
+position = [18.65, 9.7]
+height = 1.0
+
+[[device]]
+id = "iso_ac_out_4"
+level = "roof"
+kind = { kind = "isolator", amps = 32 }
+position = [19.8, 9.7]
+height = 1.0
+
+[[device]]
+id = "iso_ac_out_5"
+level = "roof"
+kind = { kind = "isolator", amps = 32 }
+position = [16.35, 12.05]
+height = 1.0
+
+[[device]]
+id = "iso_ac_out_6"
+level = "roof"
+kind = { kind = "isolator", amps = 32 }
+position = [17.5, 12.05]
+height = 1.0
+
+[[device]]
+id = "iso_ac_out_7"
+level = "roof"
+kind = { kind = "isolator", amps = 32 }
+position = [18.65, 12.05]
+height = 1.0
+
+[[device]]
+id = "iso_ac_out_8"
+level = "roof"
+kind = { kind = "isolator", amps = 32 }
+position = [19.8, 12.05]
+height = 1.0
+
+# Networks. route = "auto": vastu-services fills nodes and segments (preliminary: requires
+# MEP engineer design and stamp). Terminals default to every element whose kind connects to
+# the system kind and that no other system claims; materials come from the rule pack.
 
 [[system]]
 id = "cold_water"
 kind = "cold_water"
 name = "Cold water from the roof tanks"
-source = "tank_roof_1"
+sources = ["tank_roof_1", "tank_roof_2"]
 route = "auto"
 
 [[system]]
+id = "cold_water_transfer"
+kind = "cold_water"
+name = "Transfer from the underground tank to the roof tanks"
+source = "tank_underground"
+terminals = ["tank_roof_1", "tank_roof_2"]
+route = "auto"
+
+# Hot water: one system with a source per heater. Each outlet takes the nearest heater, so the
+# network is a forest with one tree per heater (solar heaters on the roof, electric heaters
+# above the bathroom ceilings).
+[[system]]
 id = "hot_water"
 kind = "hot_water"
-name = "Hot water"
-source = "solar_heater_1"
+name = "Hot water from the solar and electric heaters"
+sources = ["solar_heater_1", "solar_heater_2", "wh_parents_bath", "wh_maid_bath", "wh_bath_2", "wh_bath_3", "wh_bath_4", "wh_master_bath", "wh_majlis_wc", "wh_driver_bath", "wh_kitchen"]
 route = "auto"
 
 [[system]]
@@ -3878,10 +4056,64 @@ source = "mh_sewer"
 route = "auto"
 
 [[system]]
+id = "vent"
+kind = "vent"
+name = "Soil vent stacks and WC branch vents"
+sources = ["vent_p1", "vent_p2", "vent_p3", "vent_annex", "vent_service"]
+route = "auto"
+
+[[system]]
+id = "rainwater"
+kind = "rainwater"
+name = "Roof outlets to the soakaway"
+source = "soakaway"
+terminals = ["ro_1", "ro_2"]
+route = "auto"
+
+# AC condensate to the nearest floor drain trap (RAK-188: to the drainage system).
+[[system]]
+id = "condensate"
+kind = "condensate"
+name = "AC condensate to floor drains"
+sources = ["fd_parents", "fd_maid", "fd_powder", "fd_bath_2", "fd_bath_3", "fd_bath_4", "fd_master", "fd_majlis", "fd_driver", "fd_kitchen", "fd_laundry"]
+route = "auto"
+
+[[system]]
+id = "refrigerant"
+kind = "refrigerant"
+name = "Refrigerant pipework, outdoor to indoor units"
+sources = ["ac_out_1", "ac_out_2", "ac_out_3", "ac_out_4", "ac_out_5", "ac_out_6", "ac_out_7", "ac_out_8", "ac_out_annex", "ac_out_service"]
+route = "auto"
+
+# Supply and return ductwork from each ducted indoor unit. Diffusers and grilles are not
+# modelled yet (HVAC task), so these systems hold their sources only.
+[[system]]
+id = "hvac_supply"
+kind = "hvac_supply"
+name = "Supply air ductwork"
+sources = ["ac_in_formal_living", "ac_in_foyer", "ac_in_hall_g", "ac_in_parents_bedroom", "ac_in_maid_room", "ac_in_family_living", "ac_in_dining", "ac_in_kitchen", "ac_in_bedroom_2", "ac_in_family_lounge", "ac_in_bedroom_3", "ac_in_bedroom_4", "ac_in_master", "ac_in_hall_f", "ac_in_majlis", "ac_in_driver_room"]
+route = "auto"
+
+[[system]]
+id = "hvac_return"
+kind = "hvac_return"
+name = "Return air ductwork"
+sources = ["ac_in_formal_living", "ac_in_foyer", "ac_in_hall_g", "ac_in_parents_bedroom", "ac_in_maid_room", "ac_in_family_living", "ac_in_dining", "ac_in_kitchen", "ac_in_bedroom_2", "ac_in_family_lounge", "ac_in_bedroom_3", "ac_in_bedroom_4", "ac_in_master", "ac_in_hall_f", "ac_in_majlis", "ac_in_driver_room"]
+route = "auto"
+
+# Sub-mains: main board to each final board. Final circuits stay in [[circuit]].
+[[system]]
 id = "power"
 kind = "power"
-name = "LV distribution from the main board"
+name = "LV sub-mains from the main board"
 source = "mdb"
+route = "auto"
+
+[[system]]
+id = "data"
+kind = "data"
+name = "Structured cabling from the ELV rack"
+source = "elv_rack"
 route = "auto"
 
 [[system]]

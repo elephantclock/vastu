@@ -81,6 +81,7 @@ impl<'a> Field<'a> {
                 | "room"
                 | "roof"
                 | "stair"
+                | "shaft"
                 | "slab"
                 | "fixture"
                 | "device"

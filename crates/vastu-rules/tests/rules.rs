@@ -666,3 +666,18 @@ fn text_values_parse_merge_and_reject_empty_sources() {
     let errs = parse_pack("c.toml", &pack("c", "pp_r", " ")).unwrap_err();
     assert_eq!(errs[0].code.code, "E-RULE-002");
 }
+
+#[test]
+fn generic_pack_ships_services_practice_values_and_materials() {
+    let p = generic_pack();
+    for id in [
+        "services.fall_soil",
+        "services.fall_waste",
+        "services.burial_depth",
+    ] {
+        assert!(p.values[id].source.contains("practice"), "{id}");
+    }
+    assert_eq!(p.text_or("services.material.refrigerant", ""), "copper");
+    assert_eq!(p.text_or("services.material.fire_alarm", ""), "ph120_cable");
+    assert!(p.texts.values().all(|t| t.status == RuleStatus::Default));
+}

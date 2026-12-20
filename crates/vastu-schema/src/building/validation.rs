@@ -371,6 +371,28 @@ fn services(b: &bim::Building) -> Result<(), BuildingError> {
     for e in &b.equipment {
         level(b, "equipment", &e.id, "level", &e.level)?;
     }
+    for s in &b.shafts {
+        let from = level(b, "shaft", &s.id, "from", &s.from_level)?;
+        let to = level(b, "shaft", &s.id, "to", &s.to_level)?;
+        if from.elevation > to.elevation {
+            return Err(invalid(
+                "shaft",
+                &s.id,
+                "to",
+                "shaft ends below its start level",
+                "Set from to the lowest level and to to the highest level served.",
+            ));
+        }
+        if s.outline.len() < 3 || bim::polygon_area(&s.outline).abs() < 1e-4 {
+            return Err(invalid(
+                "shaft",
+                &s.id,
+                "outline",
+                "shaft outline has no area",
+                "Give at least three plan points enclosing the shaft.",
+            ));
+        }
+    }
     for d in &b.devices {
         match (&d.room, &d.level) {
             (None, None) => {

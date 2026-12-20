@@ -557,6 +557,7 @@ fn services_contract_sources_terminals_and_roomless_devices() {
         [[equipment]]\nid='ic'\nlevel='g'\nkind={kind='inspection_chamber',depth_m=0.9}\nposition=[3,3,0]\n\
         [[device]]\nid='iso'\nlevel='r'\nkind={kind='isolator',amps=20}\nposition=[1,1]\nheight=0.5\n\
         [[device]]\nid='hd'\nroom='bath'\nkind={kind='heat_detector'}\nposition=[1,1]\nheight=2.5\n\
+        [[shaft]]\nid='sh'\noutline=[[0.2,0.2],[0.6,0.2],[0.6,0.5],[0.2,0.5]]\nfrom='g'\nto='r'\npurpose='plumbing'\n\
         [[system]]\nid='hw'\nkind='hot_water'\nsources=['wh1','wh2']\nroute='auto'\n\
         [[system]]\nid='cond'\nkind='condensate'\nsource='fd'\nterminals=['wh1']\nroute='auto'\n\
         [[sheet]]\nid='m1'\ntitle='SLD'\npaper='A3'\nscale=100\nview={kind='single_line'}\n\
@@ -567,6 +568,7 @@ fn services_contract_sources_terminals_and_roomless_devices() {
         .building()
         .unwrap()
         .unwrap();
+    assert_eq!(b.shafts[0].purpose, vastu_bim::ShaftPurpose::Plumbing);
     let hw = &b.systems[0];
     assert!(hw.auto);
     assert_eq!(hw.sources().collect::<Vec<_>>(), ["wh1", "wh2"]);
@@ -597,6 +599,10 @@ fn services_contract_sources_terminals_and_roomless_devices() {
             "neither a room nor a level",
         ),
         (base.replace("system='hw'", "system='zz'"), "zz"),
+        (
+            base.replace("from='g'\nto='r'", "from='r'\nto='g'"),
+            "below its start",
+        ),
     ] {
         let e = errors(&bad);
         assert!(e[0].message.contains(needle) && e[0].fix.is_some(), "{e:?}");
