@@ -1667,7 +1667,9 @@ dependencies = [
  "vastu-material",
  "vastu-math",
  "vastu-mesh",
+ "vastu-rules",
  "vastu-schema",
+ "vastu-services",
  "vastu-structure",
  "vastu-terrain",
  "vastu-veg",
@@ -1880,6 +1882,16 @@ dependencies = [
  "thiserror",
  "tungstenite",
  "vastu-viewer",
+]
+
+[[package]]
+name = "vastu-services"
+version = "0.0.1"
+dependencies = [
+ "serde",
+ "vastu-bim",
+ "vastu-core",
+ "vastu-math",
 ]
 
 [[package]]

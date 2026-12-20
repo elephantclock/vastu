@@ -280,3 +280,42 @@ fn existing_worlds_keep_their_output_hash() {
     }
     assert!(wrong.is_empty(), "output hash moved:\n{}", wrong.join("\n"));
 }
+
+/// Services: every auto system of the villa is routed as trees through its shafts and passes
+/// the generic network checks (preliminary: requires MEP engineer design and stamp).
+#[test]
+fn villa_services_are_routed_and_pass_network_checks() {
+    let file = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/villa/build.toml");
+    let model = validate(file.to_str().unwrap(), &fs::read_to_string(&file).unwrap()).unwrap();
+    let dir = std::env::temp_dir().join(format!("vastu-villa-services-{}", std::process::id()));
+    let out = build(plan(&model, &dir), BuildOptions::default());
+    assert!(out.report.ok, "{:?}", out.report.diagnostics);
+    let b = out.building.as_ref().unwrap();
+    assert_eq!(b.shafts.len(), 5);
+    assert_eq!(b.systems.len(), 13);
+    let summary = vastu_services::checks::summary(b);
+    for s in &summary {
+        let routed = s.terminals == 0 || s.segments > 0;
+        assert!(routed, "{s:?}");
+    }
+    let by = |id: &str| summary.iter().find(|s| s.system == id).unwrap();
+    assert_eq!(by("drainage").terminals, 46);
+    assert_eq!(by("power").terminals, 4);
+    assert_eq!(by("fire_alarm").terminals, 31);
+    // Risers run in the declared shafts.
+    let risers: std::collections::BTreeSet<_> = b
+        .systems
+        .iter()
+        .flat_map(|s| &s.nodes)
+        .filter_map(|n| match &n.kind {
+            vastu_bim::NodeKind::Riser { shaft: Some(s) } => Some(s.as_str()),
+            _ => None,
+        })
+        .collect();
+    assert!(
+        risers.is_superset(&["shaft_e1", "shaft_h1", "shaft_p1", "shaft_p2", "shaft_p3"].into())
+    );
+    let findings = vastu_services::check(b, &vastu_rules::generic_pack());
+    assert!(findings.is_empty(), "{findings:?}");
+    fs::remove_dir_all(dir).ok();
+}

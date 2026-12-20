@@ -856,7 +856,7 @@ rotation = 0
 [[equipment]]
 id = "mh_sewer"
 level = "site"
-kind = { kind = "inspection_chamber", depth_m = 1.2 }
+kind = { kind = "inspection_chamber", depth_m = 1.5 }
 position = [23.6, 1.3, -0.36]
 rotation = 0
 
@@ -3885,12 +3885,13 @@ from = "ground"
 to = "roof"
 purpose = "plumbing"
 
-# Electrical riser: maid's room (G) under the linen store (F), next to the first-floor board.
+# Electrical riser: maid's room (G) under the linen store (F), next to the first-floor board,
+# up to the roof for the stair-head detector and the rooftop AC isolators.
 [[shaft]]
 id = "shaft_e1"
 outline = [[22.2, 11.45], [22.6, 11.45], [22.6, 11.75], [22.2, 11.75]]
 from = "ground"
-to = "first"
+to = "roof"
 purpose = "electrical"
 
 # Refrigerant riser: parents' lobby (G) under dressing 4 (F), below the rooftop AC bank.

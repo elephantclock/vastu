@@ -355,6 +355,13 @@ description = "Cover from finished ground to the crown of buried supply pipes an
 source = "practice, not a code citation"
 status = "default"
 
+[values."services.drain_cover_min"]
+value = 0.3
+unit = "m"
+description = "Least cover from finished ground to the invert of a buried gravity drain"
+source = "practice, not a code citation"
+status = "default"
+
 [values."services.void_clearance"]
 value = 0.05
 unit = "m"
