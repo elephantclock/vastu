@@ -95,8 +95,16 @@ pub fn design(
     let space = space::Space::new(building, structure, pack, &mut out.findings);
     let assigned = terminals(building);
     for system in out.systems.iter_mut().filter(|s| s.auto) {
+        // --- HVAC block (w22-hvac): one tree per indoor unit or refrigerant pair ---
+        if let Some(groups) = hvac::groups(building, system, pack) {
+            hvac::route_groups(building, &space, pack, system, &groups, &mut out.findings);
+            hvac::size(building, &space, pack, system);
+            continue;
+        }
+        // --- end HVAC block ---
         let list = assigned.get(&system.id).cloned().unwrap_or_default();
         router::route(building, &space, pack, system, &list, &mut out.findings);
+        hvac::size(building, &space, pack, system);
     }
     out
 }

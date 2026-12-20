@@ -3,7 +3,7 @@
 # Finished plot level 0.00; road -0.15; villa FFL +0.90; majlis annex +0.30; service block +0.15.
 # Generated layout: rooms sit on wall centrelines; partitions are 200 block + plaster (0.23 m).
 format = 1
-include = ["site.toml", "interiors.toml", "services.toml"]
+include = ["site.toml", "interiors.toml", "services.toml", "hvac.toml"]
 
 [project]
 name     = "Dar Al Yasmin"

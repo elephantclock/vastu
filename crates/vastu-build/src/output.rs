@@ -440,6 +440,9 @@ impl BuildOutput {
                     "systems": vastu_services::checks::summary(b),
                     "findings": vastu_services::check(b, &vastu_rules::generic_pack()),
                     "networks": b.systems,
+                    // HVAC block (w22-hvac): loads, units, pairs, ducts.
+                    "hvac": vastu_services::hvac::present(b)
+                        .then(|| vastu_services::hvac::report(b, &vastu_rules::generic_pack())),
                 }))?,
             )?,
             None if report.exists() => fs::remove_file(&report)?,

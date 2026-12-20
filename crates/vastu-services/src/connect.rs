@@ -2,7 +2,7 @@
 
 use crate::{drainage, electrical, fire, hvac, plumbing};
 use std::collections::{BTreeMap, BTreeSet};
-use vastu_bim::{Building, Id, P3, SystemKind};
+use vastu_bim::{Building, DeviceKind, Id, P3, SystemKind};
 
 /// Whether the element `id` (fixture, device or equipment) connects to systems of `kind`
 /// by its kind. Explicit `connections` on fixtures and equipment also count.
@@ -31,6 +31,22 @@ pub fn connects(b: &Building, id: &str, kind: SystemKind) -> bool {
             _ => false,
         };
     }
+    // --- HVAC block (w22-hvac): diffusers and grilles ---
+    if let Some(d) = b.devices.iter().find(|d| d.id == id)
+        && hvac::is_air_terminal(&d.kind)
+    {
+        return matches!(
+            (&d.kind, kind),
+            (
+                DeviceKind::Diffuser { supply: true, .. },
+                SystemKind::HvacSupply
+            ) | (
+                DeviceKind::Diffuser { supply: false, .. },
+                SystemKind::HvacReturn
+            )
+        );
+    }
+    // --- end HVAC block ---
     if let Some(d) = b.devices.iter().find(|d| d.id == id) {
         return match kind {
             SystemKind::Data => electrical::is_data(&d.kind),
