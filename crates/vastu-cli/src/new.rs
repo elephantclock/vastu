@@ -59,6 +59,12 @@ const TEMPLATES: &[Template] = &[
         readme: include_str!("../../../templates/river-village/README.md"),
     },
     Template {
+        name: "villa-starter",
+        description: "A small, complete G+1 house with services, drawings and rule checks to learn the building tables from.",
+        world: include_str!("../../../templates/villa-starter/build.toml"),
+        readme: include_str!("../../../templates/villa-starter/README.md"),
+    },
+    Template {
         name: "minaret",
         description: "A small, readable tower study with two balconies and a cap.",
         world: include_str!("../../../templates/minaret/build.toml"),
@@ -191,22 +197,26 @@ fn prepare_directory(directory: &Path) -> Result<(), DirectoryError> {
     Ok(())
 }
 
+/// Set `[world].name`, and `[project].name` when the template has one, so a scaffolded
+/// building does not start with a name-mismatch warning.
 fn set_world_name(source: &str, name: &str) -> Result<String, String> {
     let mut in_world = false;
+    let mut in_project = false;
     let mut replaced = false;
     let mut output = String::with_capacity(source.len() + name.len());
     for line in source.lines() {
         let trimmed = line.trim();
         if trimmed.starts_with('[') {
             in_world = trimmed == "[world]";
+            in_project = trimmed == "[project]";
         }
-        if in_world && trimmed.starts_with("name") && trimmed.contains('=') {
+        if (in_world || in_project) && trimmed.starts_with("name") && trimmed.contains('=') {
             let indentation = &line[..line.len() - line.trim_start().len()];
             output.push_str(indentation);
             output.push_str("name = \"");
             output.push_str(name);
             output.push('"');
-            replaced = true;
+            replaced |= in_world;
         } else {
             output.push_str(line);
         }
@@ -242,8 +252,15 @@ mod tests {
     }
 
     #[test]
+    fn replaces_the_project_name_too() {
+        let source = "[project]\nname = \"Old\"\n[world]\nname = \"Old\"\n";
+        let result = set_world_name(source, "my villa").unwrap();
+        assert_eq!(result.matches("name = \"my villa\"").count(), 2);
+    }
+
+    #[test]
     fn lists_every_embedded_template() {
-        assert_eq!(TEMPLATES.len(), 5);
+        assert_eq!(TEMPLATES.len(), 6);
         assert!(
             TEMPLATES
                 .iter()

@@ -181,6 +181,16 @@ Detail: [ROADMAP](docs/ROADMAP.md), [BUILDINGS](docs/BUILDINGS.md). Live status:
 ```bash
 git clone https://github.com/elephantclock/vastu && cd vastu
 cargo install --path crates/vastu-cli     # stable Rust; no other tools needed
+
+# Quick start: a small, complete two-storey house you can read in one sitting
+vastu new villa-starter --dir my-villa
+cd my-villa
+vastu check --strict-rules
+vastu preview --all                       # PNGs in .vastu/preview/
+vastu drawings
+cd ..
+
+# The full example
 cd examples/villa
 vastu check
 vastu drawings
@@ -190,7 +200,7 @@ vastu worker
 vastu view
 ```
 
-Vastu is not packaged or released yet; build it from source.
+`villa-starter` is 11 rooms with a stair, structure, fixtures and services, and every table in its `build.toml` is commented. Agents authoring a building should follow [`agents/mestri/BUILDINGS-GUIDE.md`](agents/mestri/BUILDINGS-GUIDE.md). Vastu is not packaged or released yet; build it from source.
 
 ## Status and limits
 

@@ -125,6 +125,7 @@ fn starter_templates_validate_build_check_and_protect_existing_files() {
         "hill-fort",
         "pavilion-garden",
         "river-village",
+        "villa-starter",
         "minaret",
     ] {
         let directory = root.join(template);
@@ -184,6 +185,55 @@ fn starter_templates_validate_build_check_and_protect_existing_files() {
         fs::read_to_string(occupied.join("keep.txt")).unwrap(),
         "keep"
     );
+    fs::remove_dir_all(root).unwrap();
+}
+
+#[test]
+fn villa_starter_passes_strict_rules_and_has_no_service_errors() {
+    use std::fs;
+
+    let root = std::env::temp_dir().join(format!("vastu-cli-villa-starter-{}", std::process::id()));
+    let directory = root.join("my-villa");
+    fs::create_dir_all(&root).unwrap();
+    let run_in = |dir: &std::path::Path, args: &[&str]| -> Value {
+        let output = Command::new(env!("CARGO_BIN_EXE_vastu"))
+            .current_dir(dir)
+            .args(args)
+            .output()
+            .unwrap();
+        assert!(
+            output.status.success(),
+            "{args:?}: {}",
+            String::from_utf8_lossy(&output.stdout)
+        );
+        serde_json::from_slice(&output.stdout).unwrap()
+    };
+    let created = run_in(&root, &["new", "villa-starter", "--dir", "my-villa"]);
+    assert_eq!(created["template"], "villa-starter");
+    let validated = run_in(&directory, &["validate"]);
+    assert_eq!(validated["ok"], true);
+    assert!(
+        validated["diagnostics"]
+            .as_array()
+            .is_none_or(|diagnostics| diagnostics.is_empty()),
+        "scaffolded names must agree: {validated}"
+    );
+    run_in(&directory, &["build", "--jobs", "1"]);
+    let checked = run_in(&directory, &["check", "--strict-rules"]);
+    assert_eq!(checked["ok"], true);
+    assert_eq!(checked["rules"]["fail"], 0);
+    assert!(checked["rules"]["pass"].as_u64().unwrap() > 300);
+    let services: Value =
+        serde_json::from_slice(&fs::read(directory.join(".vastu/out/services.json")).unwrap())
+            .unwrap();
+    let errors: Vec<_> = services["findings"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .chain(services["fire"]["findings"].as_array().unwrap())
+        .filter(|f| f["code"].as_str().is_some_and(|c| c.starts_with("E-")))
+        .collect();
+    assert!(errors.is_empty(), "service errors: {errors:?}");
     fs::remove_dir_all(root).unwrap();
 }
 
