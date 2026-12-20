@@ -90,7 +90,7 @@ view  = { kind = <span class="s">"plan"</span>, level = <span class="s">"ground"
     <div class="outputs">
       <figure>
         <img src="assets/villa-plan-ground.jpg" alt="Ground floor plan sheet of the villa with walls, doors, windows, room names and dimensions" loading="lazy" width="1800" height="1262">
-        <figcaption><strong>Drawings.</strong> <code>vastu drawings</code> writes a 23-sheet set as one PDF, plus SVG and DXF per sheet: 16 architectural, 1 plumbing and 6 structural sheets. This is the ground floor plan. DXF opens in FreeCAD and AutoCAD.</figcaption>
+        <figcaption><strong>Drawings.</strong> <code>vastu drawings</code> writes a 46-sheet set as one PDF, plus SVG and DXF per sheet: architectural, structural and a full MEP set (water, drainage, risers, power, single-line, fire alarm, HVAC). This is the ground floor plan. DXF opens in FreeCAD and AutoCAD.</figcaption>
       </figure>
       <figure>
         <img src="assets/villa-cutaway.jpg" alt="Cutaway 3D view of the villa showing rooms, walls and floors" loading="lazy" width="1280" height="720">
@@ -196,8 +196,8 @@ view  = { kind = <span class="s">"plan"</span>, level = <span class="s">"ground"
     <ol class="milestones">
       <li><span class="m">1</span><div><h3>Building</h3><p>Rooms, walls, openings, drawings, IFC, quantities and rule checks, for a villa.</p><span class="state">Done</span></div></li>
       <li><span class="m">2</span><div><h3>Structure</h3><p>Grid, footings, columns, beams, slabs and reinforcement, preliminary and for an engineer to design and stamp.</p><span class="state">Done</span></div></li>
-      <li class="now"><span class="m">3</span><div><h3>Services</h3><p>Plumbing and drainage, electrical, fire alarm, HVAC routing.</p><span class="state">Next</span></div></li>
-      <li><span class="m">4</span><div><h3>Worker outputs and 4D</h3><p>Bar bending schedule, pour cards and setting-out are done. Task cards in crew languages and a build sequence over time are next.</p><span class="state">In progress</span></div></li>
+      <li><span class="m">3</span><div><h3>Services</h3><p>Plumbing and drainage, electrical, fire alarm and HVAC, routed, sized and clash-checked, preliminary and for an MEP engineer to design and stamp.</p><span class="state">Done</span></div></li>
+      <li class="now"><span class="m">4</span><div><h3>Worker outputs and 4D</h3><p>Bar bending schedule, pour cards and setting-out are done. Task cards in crew languages and a build sequence over time are next.</p><span class="state">In progress</span></div></li>
       <li><span class="m">5</span><div><h3>Cost and manpower</h3><p>Material cost and labour from the quantities. Designed, not built.</p><span class="state">Planned</span></div></li>
       <li><span class="m">6</span><div><h3>Permit set for one real villa</h3><p>An engineer-reviewed permit set for a real project.</p><span class="state">Planned</span></div></li>
       <li><span class="m">7</span><div><h3>Compounds</h3><p>Several buildings on shared land.</p><span class="state">Planned</span></div></li>
@@ -217,7 +217,7 @@ cargo install --path crates/vastu-cli
 
 cd examples/villa
 vastu check                     <span class="c"># design asserts and rule packs</span>
-vastu drawings                  <span class="c"># 23-sheet PDF set, SVG and DXF per sheet</span>
+vastu drawings                  <span class="c"># 46-sheet PDF set, SVG and DXF per sheet</span>
 vastu export --format ifc       <span class="c"># IFC4 model</span>
 vastu boq                       <span class="c"># bill of quantities, CSV and XLSX</span>
 vastu worker                    <span class="c"># bar bending schedule, pour cards, setting-out</span>
@@ -227,9 +227,8 @@ vastu view                      <span class="c"># walk through it in a browser (
 
   <section class="status" id="status" aria-labelledby="status-title">
     <h2 id="status-title">Status and limits</h2>
-    <p class="intro">What works today is the building and its preliminary structure: the villa, its drawings, IFC, quantities, site documents and rule checks. What does not exist yet:</p>
+    <p class="intro">What works today is the building, its preliminary structure and services: the villa, its drawings, IFC, quantities, site documents and rule checks. What does not exist yet:</p>
     <ul class="limits">
-      <li>Routed pipes, cables and ducts. This is next.</li>
       <li>Task cards in crew languages and a build sequence over time.</li>
       <li>Structural analysis. Sizing today is rule-of-thumb from spans and soil bearing, not a frame analysis, and steel comes out at about 85 kg per m3 of concrete, below the 100 to 150 typical for villas.</li>
       <li>The cost and manpower module. It is designed, not built.</li>

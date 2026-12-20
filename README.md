@@ -82,8 +82,9 @@ view  = { kind = "plan", level = "ground", cut_height = 1.2 }
 
 What comes out:
 
-- **Drawings.** `vastu drawings` writes a 23-sheet set for the villa as one PDF, plus an SVG and a DXF per sheet. Architectural: site plan, floor plans, roof plan, annex plans, sections, elevations, room, door and window schedules. Structural: foundation plan, framing plans per floor, column, beam and footing schedules, and typical details. DXF opens in FreeCAD and AutoCAD.
+- **Drawings.** `vastu drawings` writes a 46-sheet set for the villa as one PDF, plus an SVG and a DXF per sheet. Architectural: site plan, floor plans, roof plan, annex plans, sections, elevations, room, door and window schedules. Structural: foundation plan, framing plans per floor, column, beam and footing schedules, and typical details. Services: water supply, drainage with chamber levels, risers, power and lighting, single-line diagram and board schedules, fire alarm and HVAC layouts. DXF opens in FreeCAD and AutoCAD.
 - **Structure.** A `[structural]` table turns on a preliminary designer: a column grid placed inside walls, spans kept to 6 m or less, beams, slabs, ground beams, and pad footings sized from soil bearing. For the villa: 100 columns, 239 beams and 53 footings, with the design report in `structure.json`. Preliminary only; a structural engineer must design and stamp.
+- **Services.** Every `[[system]]` with `route = "auto"` is routed and sized: cold and hot water, drainage with falls, vents, rainwater, condensate, refrigerant, supply and return air, power sub-mains, final circuits, data and fire alarm. Routes keep to the ceiling voids and shafts, reserve space for each run's real size and are checked for clashes with the structure and each other (sleeves recorded where they pass through beams and slabs). The villa has 13 networks and 65 circuits, with voltage drop, RCD grouping, pipe and duct sizing, room cooling loads, detector coverage and drainage chamber checks, and 0 clash errors. Preliminary; requires MEP engineer design and stamp.
 - **BIM.** `vastu export --format ifc` writes IFC4 with storeys, grid, layered walls, openings, doors, windows, slabs, roof, stairs, spaces, columns, beams and footings with concrete grades. IfcOpenShell validation reports 0 issues.
 - **Quantities.** `vastu boq` writes CSV and XLSX: 209 items for the villa, with a floor-area summary first. Includes excavation, blinding, concrete by grade (334 m3), reinforcement by bar size (28.5 t), formwork and below-ground waterproofing. Estimates only; not for tender without review by a quantity surveyor.
 - **Site documents.** `vastu worker` writes what a site team uses, as PDF, CSV and XLSX: a bar bending schedule (1,791 bar marks, shape codes in the style of BS 8666), 8 pour cards with concrete volumes, checklists and hold points, and setting-out coordinates for the grid, columns, footings and levels.
@@ -141,8 +142,8 @@ The plan from bare plot to completion is in [docs/VILLA-SPEC.md](docs/VILLA-SPEC
 
 1. **Building**: done (villa).
 2. **Structure**: done, preliminary (grid, footings, columns, beams, slabs, reinforcement).
-3. **Services**: plumbing and drainage, electrical, fire alarm, HVAC routing. Next.
-4. **Worker outputs and 4D build sequence**: bar bending schedule, pour cards and setting-out done; build sequence and task cards next.
+3. **Services**: done, preliminary (plumbing and drainage, electrical, fire alarm, HVAC, clash checks).
+4. **Worker outputs and 4D build sequence**: bar bending schedule, pour cards, setting-out, sleeve schedule and first-fix checklists done; build sequence and task cards next.
 5. **Cost and manpower.**
 6. **Engineer-reviewed permit set for one real villa.**
 7. **Compounds.**
@@ -169,9 +170,8 @@ Vastu is not packaged or released yet; build it from source.
 
 ## Status and limits
 
-The building and its preliminary structure work: the villa, its drawings, IFC, quantities, site documents and rule checks. Not built yet:
+The building, its preliminary structure and services work: the villa, its drawings, IFC, quantities, site documents and rule checks. Not built yet:
 
-- Routed pipes, cables and ducts. This is next.
 - The 4D build sequence and task cards in crew languages.
 - Structural analysis. Today's sizing is rule-of-thumb from spans and soil bearing, not a frame analysis; steel comes out at about 85 kg per m3 of concrete, below the 100 to 150 typical for villas.
 - The cost and manpower module (designed, not built).
