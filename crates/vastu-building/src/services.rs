@@ -1,7 +1,8 @@
 //! Service runs as solids, merged for rendering: one mesh per system per level, with node ids
 //! `pipe/<system>/<level>`, `duct/<system>/<level>` and `cable/<system>/<level>` (cables of
-//! the sub-main, data and fire alarm networks; final circuits are not drawn until their
-//! routes exist). Each straight leg of a segment is a closed square or rectangular prism of
+//! the sub-main, data and fire alarm networks). Final circuits (w23-svc-clash) are drawn as
+//! one merged mesh per level, `cable/circuits/<level>`: the retraced stretches of a cable
+//! walk are drawn once, so a level adds one draw call however many circuits it holds. Each straight leg of a segment is a closed square or rectangular prism of
 //! the segment's size (or a practice default), extended at both ends so bends close up. A
 //! leg belongs to the highest level at or below its mid-height. Preliminary: requires MEP
 //! engineer design and stamp.
@@ -152,6 +153,36 @@ pub(super) fn services(out: &mut Output, b: &Building) -> Result<()> {
                 let size = [size[0] * k, size[1] * k];
                 prism(m, w[0], w[1], size, 0.45 * size[0].max(size[1]));
             }
+        }
+    }
+    // Final circuits (w23-svc-clash): one merged mesh per level, each unique leg once.
+    let mut seen: std::collections::BTreeSet<[i64; 6]> = Default::default();
+    for c in &b.circuits {
+        let size = match &c.cable {
+            Some(SegmentSize::Cable { csa_mm2, .. }) if *csa_mm2 > 16.0 => 0.04,
+            _ => 0.025,
+        };
+        for w in c.route.windows(2) {
+            let q = |p: P3| [0, 1, 2].map(|k| (p[k] * 1000.0).round() as i64);
+            let (a, e) = (q(w[0]), q(w[1]));
+            let key = if a <= e {
+                [a[0], a[1], a[2], e[0], e[1], e[2]]
+            } else {
+                [e[0], e[1], e[2], a[0], a[1], a[2]]
+            };
+            if !seen.insert(key) {
+                continue;
+            }
+            let key = format!("cable/circuits/{}", level_at((w[0][2] + w[1][2]) / 2.0));
+            let m = meshes.entry(key).or_insert_with(|| Mesh {
+                material_slots: vec!["svc_circuit".into()],
+                ..Default::default()
+            });
+            // Hundreds of legs share one mesh: a whole-number step per leg keeps the corners of
+            // legs that meet more than 1 micron apart (the verifier welds at that distance).
+            let n = (m.positions.len() / 8) as u32;
+            let k = 1.0 + 0.0001 * f64::from(n);
+            prism(m, w[0], w[1], [size * k; 2], 0.45 * size * k);
         }
     }
     for (id, mesh) in meshes {

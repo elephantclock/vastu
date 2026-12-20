@@ -9,9 +9,9 @@ fn complete_linear_library() {
         terrain_dry terrain_sand bark foliage_cypress foliage_broadleaf foliage_palm foliage_shrub
         foliage_impostor water gold glass plaster wood render concrete block insulation tiles_floor
         porcelain_white aluminium wood_door marble_floor";
-    // 29 surface materials plus 11 flat building-services colours (svc_*).
-    assert_eq!(map.len(), 40);
-    assert_eq!(map.keys().filter(|k| k.starts_with("svc_")).count(), 11);
+    // 29 surface materials plus 12 flat building-services colours (svc_*).
+    assert_eq!(map.len(), 41);
+    assert_eq!(map.keys().filter(|k| k.starts_with("svc_")).count(), 12);
     assert_eq!(scenery_library().len(), 20);
     assert_eq!(map["glass"].base_color[3], 0.25);
     for key in names.split_whitespace() {

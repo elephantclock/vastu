@@ -11,6 +11,9 @@ rust-version.workspace = true
 thiserror = "2"
 vastu-bim = { path = "../vastu-bim" }
 vastu-draw = { path = "../vastu-draw" }
+vastu-rules = { path = "../vastu-rules" }
+vastu-services = { path = "../vastu-services" }
+serde_json = { workspace = true }
 
 [dev-dependencies]
 vastu-build = { path = "../vastu-build" }

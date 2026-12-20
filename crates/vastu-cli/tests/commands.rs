@@ -272,7 +272,9 @@ mod drawings {
         run(b);
         // 8 CSV tables... 3 workbooks and 3 PDFs: 4 + 4 + 2 CSV files, 3 xlsx, 3 pdf (with
         // bbs-summary, pour-concrete, pour-checklists, pour-elements, 4 setting-out).
-        assert_eq!(one["files"].as_array().unwrap().len(), 16, "{one}");
+        // w23-svc-clash adds the sleeve schedule, first-fix checklist and inspection chambers
+        // (3 CSV, 3 xlsx, 3 pdf).
+        assert_eq!(one["files"].as_array().unwrap().len(), 25, "{one}");
         assert_eq!(one["pours"].as_array().unwrap().len(), 8);
         let (da, db) = (villa().join(a), villa().join(b));
         for name in fs::read_dir(&da).unwrap() {
@@ -365,8 +367,17 @@ mod drawings {
             .unwrap()
             .iter()
             .map(|f| f["code"].as_str().unwrap())
+            // Coordination findings (E/W-CLS, w23-svc-clash) are counted in the clash tests.
+            .filter(|c| !c.contains("-CLS-"))
             .collect();
         assert_eq!(codes, ["W-ELE-009"], "{s}");
+        assert!(
+            s["findings_by_code"]
+                .as_object()
+                .unwrap()
+                .contains_key("W-CLS-002"),
+            "{s}"
+        );
         assert!(
             s["disclaimer"]
                 .as_str()

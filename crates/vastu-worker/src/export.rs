@@ -24,11 +24,11 @@ impl Cell {
     }
 }
 
-fn t(s: impl Into<String>) -> Cell {
+pub(crate) fn t(s: impl Into<String>) -> Cell {
     Cell::Text(s.into())
 }
 
-fn n(v: f64, d: u8) -> Cell {
+pub(crate) fn n(v: f64, d: u8) -> Cell {
     Cell::Num(v, d)
 }
 
@@ -65,7 +65,7 @@ fn notes() -> [String; 2] {
 }
 
 impl TableDoc {
-    fn pages(&self, prefix: &str, title: &str) -> Vec<Page> {
+    pub(crate) fn pages(&self, prefix: &str, title: &str) -> Vec<Page> {
         let chunks: Vec<&[Vec<Cell>]> = if self.rows.is_empty() {
             vec![&[]]
         } else {
@@ -188,6 +188,7 @@ pub fn pour_tables(pours: &[Pour]) -> Vec<TableDoc> {
             n(p.volume_m3, 3),
             n(p.steel_kg, 1),
             t(&p.slump),
+            t(p.sleeves.join(" ")),
         ]);
         for v in &p.volumes {
             volumes.push(vec![
@@ -233,6 +234,7 @@ pub fn pour_tables(pours: &[Pour]) -> Vec<TableDoc> {
                 "Volume (m3)",
                 "Steel (kg)",
                 "Slump / target (practice)",
+                "Sleeves in this pour",
             ],
             summary,
         ),
@@ -286,6 +288,18 @@ pub fn pour_pages(pours: &[Pour]) -> Vec<Page> {
                 format!("{:.1} kg (bar bending schedule)", p.steel_kg),
             ),
             kv("Slump / target", p.slump.clone()),
+            kv(
+                "Sleeves in this pour",
+                if p.sleeves.is_empty() {
+                    "none".into()
+                } else {
+                    format!(
+                        "{} ({}; see the sleeve schedule)",
+                        p.sleeves.join(" "),
+                        p.sleeves.len()
+                    )
+                },
+            ),
         ];
         for v in &p.volumes {
             card.push(kv(
@@ -824,6 +838,17 @@ pub fn pdf(
     revision: &str,
     pages: &[Page],
 ) -> Result<Vec<u8>, WorkerError> {
+    pdf_notes(b, date, revision, pages, &[PRELIMINARY_NOTE])
+}
+
+/// [`pdf`] with the title block notes given (services documents add the MEP note).
+pub fn pdf_notes(
+    b: &Building,
+    date: &str,
+    revision: &str,
+    pages: &[Page],
+    notes: &[&str],
+) -> Result<Vec<u8>, WorkerError> {
     let mut sheets = Vec::new();
     for p in pages {
         let info = SheetInfo {
@@ -843,7 +868,7 @@ pub fn pdf(
                 .map(|r| (r.id.clone(), r.date.clone(), r.note.clone()))
                 .collect(),
             unverified_rules: Vec::new(),
-            notes: vec![PRELIMINARY_NOTE.into()],
+            notes: notes.iter().map(|n| (*n).to_string()).collect(),
         };
         let wrapped = Page {
             id: p.id.clone(),

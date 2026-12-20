@@ -138,6 +138,20 @@
 - Fix: Use vastu --help or vastu help to list command names and aliases.
 - Example: `vastu help build`
 
+## E-CLS
+
+### E-CLS-001 — Service run through a column or footing
+
+- Cause: A pipe, duct or cable run, swept at its size, passes through a column or footing. Results are preliminary and need an MEP engineer's design.
+- Fix: Move the run or the element; a column or footing cannot take a sleeve.
+- Example: `drainage:s14 passes through f12`
+
+### E-CLS-003 — Two services in the same space
+
+- Cause: The swept volumes of two runs from different systems overlap.
+- Fix: Move one run to its own lane or level.
+- Example: `hot_water:s2 clashes with data:s7`
+
 ## E-DRAW
 
 ### E-DRAW-001 — Invalid drawing input
@@ -943,6 +957,26 @@
 - Cause: A cache entry failed validation or could not be saved.
 - Fix: Rebuild with a writable cache directory.
 - Example: `A truncated .bin file`
+
+## W-CLS
+
+### W-CLS-002 — Service run through a beam
+
+- Cause: A run passes through a beam or ground beam and needs a sleeve approved by the structural engineer (RAK-197). The sleeve is listed in the sleeve schedule.
+- Fix: Route under or beside the beam, or have the sleeve approved and cast before the pour.
+- Example: `cold_water:s9 passes through b3: sleeve SL004`
+
+### W-CLS-004 — Clearance between services too small
+
+- Cause: Two runs are closer than the practice clearance (25 mm pipes, 50 mm ducts, 150 mm electrical to water in parallel).
+- Fix: Increase the spacing or cross at right angles.
+- Example: `power:s3 is too close to cold_water:s8`
+
+### W-CLS-005 — Service run through a slab outside a shaft
+
+- Cause: A run passes through a slab away from any shaft or declared hole; it needs a core or a cast sleeve.
+- Fix: Use a shaft, declare the opening in the slab or move the run.
+- Example: `drainage:s4 passes through slab ground_slab`
 
 ## W-DRN
 
