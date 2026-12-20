@@ -29,7 +29,8 @@ Realistic homes and buildings with coordinated engineering deliverables: archite
 | E | HVAC, coordinated routing and clash detection, sleeves | Built (preliminary) |
 | F | Structure: grid, footings, beams, slabs, reinforcement, worker documents | Built (preliminary) |
 | G | **4D build sequence:** tasks generated from the model with dependencies (no slab before its columns, no walls before the slab), durations from BOQ quantities and crew rates, a dated programme (Gantt), and `vastu replay` rendering the construction video from that programme with date and progress on each frame; task cards for crews | Next |
-| H | Cost and manpower from the quantities and the programme | Planned |
+| H | **Agent connectors:** skill packages without MCP (Claude Code skill and plugin with `/vastu` commands, Codex `AGENTS.md`, Gemini CLI `GEMINI.md`, Cursor, Windsurf and Copilot rules) so coding agents run the CLI directly; then an optional local MCP connector (`vastu mcp`, stdio, on the user's machine, no hosting) for chat apps. Both live outside the core, which stays AI-free and deterministic. | Planned |
+| I | Cost and manpower from the quantities and the programme | Planned |
 
 The UAE rule pack comes later. Its values stay unverified until someone checks each one against its source.
 

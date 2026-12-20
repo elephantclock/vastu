@@ -177,11 +177,12 @@ The plan from bare plot to completion is in [docs/VILLA-SPEC.md](docs/VILLA-SPEC
 2. **Structure**: done, preliminary (grid, footings, columns, beams, slabs, reinforcement).
 3. **Services**: done, preliminary (plumbing and drainage, electrical, fire alarm, HVAC, clash checks).
 4. **Worker outputs and 4D build sequence**: bar bending schedule, pour cards, setting-out, sleeve schedule and first-fix checklists done. Next: a 4D programme generated from the model (tasks, dependencies, durations from quantities and crew rates, Gantt) and a construction video rendered from it, plus task cards for crews.
-5. **Cost and manpower.**
-6. **Engineer-reviewed permit set for one real villa.**
-7. **Compounds.**
-8. **Communities.**
-9. **Cities.**
+5. **Agent connectors**: first, skill packages that need no MCP (a Claude Code skill and plugin with `/vastu` commands, Codex `AGENTS.md`, Gemini CLI `GEMINI.md`, Cursor, Windsurf and Copilot rules), so coding agents run the `vastu` CLI directly. Then an optional local MCP connector (`vastu mcp`, stdio, runs on your machine, no hosting) for chat apps such as Claude Desktop and ChatGPT desktop. Both stay outside the core.
+6. **Cost and manpower.**
+7. **Engineer-reviewed permit set for one real villa.**
+8. **Compounds.**
+9. **Communities.**
+10. **Cities.**
 
 Detail: [ROADMAP](docs/ROADMAP.md), [BUILDINGS](docs/BUILDINGS.md). Live status: [project board](https://github.com/users/elephantclock/projects/1).
 
