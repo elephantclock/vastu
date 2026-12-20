@@ -509,6 +509,7 @@ pub(crate) fn route_groups(
     pack: &RulePack,
     system: &mut System,
     groups: &[(Id, Vec<Id>)],
+    mask: Option<&crate::occupancy::Mask>,
     findings: &mut Vec<Finding>,
 ) {
     let sources: Vec<_> = system
@@ -530,7 +531,7 @@ pub(crate) fn route_groups(
         let mut sub = system.clone();
         sub.nodes = vec![node.clone()];
         sub.segments.clear();
-        router::route(b, space, pack, &mut sub, terminals, findings);
+        router::route(b, space, pack, &mut sub, terminals, mask, findings);
         let mut rename: BTreeMap<Id, Id> = BTreeMap::new();
         for n in sub.nodes {
             match n.kind {

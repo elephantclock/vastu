@@ -232,7 +232,7 @@ height = 2.8
 id = "diff_dressing_3_1"
 room = "dressing_3"
 kind = { kind = "diffuser", supply = true, litres_per_s = 40.0 }
-position = [14.03, 10.15]
+position = [14.53, 9.65]
 height = 2.7
 
 [[device]]
@@ -246,7 +246,7 @@ height = 2.7
 id = "diff_dressing_4_1"
 room = "dressing_4"
 kind = { kind = "diffuser", supply = true, litres_per_s = 40.0 }
-position = [16.58, 10.15]
+position = [17.08, 9.65]
 height = 2.7
 
 [[device]]
@@ -309,7 +309,7 @@ height = 3.0
 id = "rg_hall_f_1"
 room = "hall_f"
 kind = { kind = "diffuser", supply = false, litres_per_s = 142.5 }
-position = [11.07, 17.24]
+position = [11.07, 18.6]
 height = 3.0
 
 [[device]]

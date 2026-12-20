@@ -342,7 +342,9 @@ pub(crate) fn riser_view(b: &Building, systems: &[&System], scale: u32) -> Resul
         mm,
     };
     let yz = |z: f64| (z - zmax) * f;
-    let x_end = 70.0 + 150.0 * cols.len() as f64;
+    // w24-svc-coord: closer columns when there are many, so an A0 sheet still holds them.
+    let pitch = if cols.len() > 7 { 120.0 } else { 150.0 };
+    let x_end = 70.0 + pitch * cols.len() as f64;
     let mut levels: Vec<_> = b.levels.iter().collect();
     levels.sort_by(|a, c| a.elevation.total_cmp(&c.elevation).then(a.id.cmp(&c.id)));
     for l in levels {
@@ -359,7 +361,7 @@ pub(crate) fn riser_view(b: &Building, systems: &[&System], scale: u32) -> Resul
         );
     }
     for (k, col) in cols.iter().enumerate() {
-        let x = 70.0 + 150.0 * k as f64;
+        let x = 70.0 + pitch * k as f64;
         let sp = spec(col.kind);
         ensure_layer(s.view, sp.layer, sp.weight.max(0.35), sp.line);
         s.line(sp.layer, (x, yz(col.z[0])), (x, yz(col.z[1])));

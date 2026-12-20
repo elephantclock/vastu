@@ -33,7 +33,9 @@ mod electrical_rules;
 pub mod electrical_size;
 pub mod fire;
 mod fire_loop;
+// w24-svc-coord: shared occupancy for coordinated routing
 pub mod hvac;
+mod occupancy;
 pub mod plumbing;
 mod plumbing_net;
 pub mod router;
@@ -108,32 +110,180 @@ pub fn design(
     }
     let space = space::Space::new(building, structure, pack, &mut out.findings);
     let assigned = terminals(building);
-    for system in out.systems.iter_mut().filter(|s| s.auto) {
+    // --- Coordination block (w24-svc-coord): route in priority order against a shared
+    // occupancy, so each system keeps clear of the services placed before it. ---
+    let mut occ = occupancy::Occupancy::new(pack);
+    type Groups = Option<Vec<(Id, Vec<Id>)>>;
+    let groups: Vec<Groups> = out
+        .systems
+        .iter()
+        .map(|s| s.auto.then(|| hvac::groups(building, s, pack)).flatten())
+        .collect();
+    let mut elements: Vec<Vec<Id>> = Vec::new();
+    for (i, s) in out.systems.iter().enumerate() {
+        let mut e: Vec<Id> = s.sources().map(Into::into).collect();
+        match &groups[i] {
+            Some(g) => e.extend(g.iter().flat_map(|(_, t)| t.iter().cloned())),
+            None => e.extend(assigned.get(&s.id).cloned().unwrap_or_default()),
+        }
+        e.sort();
+        e.dedup();
+        if s.auto {
+            occ.reserve(building, &space, i, s.kind, &e);
+        } else {
+            occ.paint(i, s);
+        }
+        elements.push(e);
+    }
+    let circuits = out.systems.len();
+    let mut circuit_elements: Vec<Id> = building
+        .circuits
+        .iter()
+        .flat_map(|c| std::iter::once(c.board.clone()).chain(c.devices.iter().cloned()))
+        .collect();
+    circuit_elements.sort();
+    circuit_elements.dedup();
+    occ.reserve(
+        building,
+        &space,
+        circuits,
+        SystemKind::Power,
+        &circuit_elements,
+    );
+    // Indoor units connect each system at its own point (ducts, refrigerant, condensate).
+    for s in out.systems.iter_mut().filter(|s| s.auto) {
+        let kind = s.kind;
+        for n in &mut s.nodes {
+            if let vastu_bim::NodeKind::Source { element } = &n.kind
+                && building
+                    .equipment
+                    .iter()
+                    .any(|e| &e.id == element && hvac::is_indoor_unit(&e.kind))
+                && let Some((_, at)) = connection_point(building, element, kind)
+            {
+                n.position = at;
+            }
+        }
+    }
+    let mut order: Vec<usize> = (0..out.systems.len())
+        .filter(|&i| out.systems[i].auto)
+        .collect();
+    order.sort_by(|&a, &c| {
+        let (x, y) = (&out.systems[a], &out.systems[c]);
+        (occupancy::priority(x.kind), &x.id).cmp(&(occupancy::priority(y.kind), &y.id))
+    });
+    for i in order {
+        occ.clear(i);
+        let kind = out.systems[i].kind;
+        let mask = occ.mask(
+            &space,
+            structure,
+            &occupancy::Profile {
+                owner: i,
+                kind,
+                r: occupancy::provisional_radius(kind),
+                elements: elements[i].clone(),
+                sources: source_points(building, &out.systems[i]),
+            },
+        );
+        let system = &mut out.systems[i];
         // --- HVAC block (w22-hvac): one tree per indoor unit or refrigerant pair ---
-        if let Some(groups) = hvac::groups(building, system, pack) {
-            hvac::route_groups(building, &space, pack, system, &groups, &mut out.findings);
+        if let Some(groups) = &groups[i] {
+            hvac::route_groups(
+                building,
+                &space,
+                pack,
+                system,
+                groups,
+                Some(&mask),
+                &mut out.findings,
+            );
             hvac::size(building, &space, pack, system);
-            continue;
+        } else {
+            // --- end HVAC block ---
+            let list = assigned.get(&system.id).cloned().unwrap_or_default();
+            router::route(
+                building,
+                &space,
+                pack,
+                system,
+                &list,
+                Some(&mask),
+                &mut out.findings,
+            );
+            hvac::size(building, &space, pack, system);
+            // Electrical/fire (w22): close the fire alarm detection circuit into a loop.
+            if system.kind == SystemKind::FireAlarm {
+                fire_loop::add_return(
+                    building,
+                    &space,
+                    pack,
+                    system,
+                    Some(&mask),
+                    &mut out.findings,
+                );
+            }
         }
-        // --- end HVAC block ---
-        let list = assigned.get(&system.id).cloned().unwrap_or_default();
-        router::route(building, &space, pack, system, &list, &mut out.findings);
-        hvac::size(building, &space, pack, system);
-        // Electrical/fire (w22): close the fire alarm detection circuit into a loop.
-        if system.kind == SystemKind::FireAlarm {
-            fire_loop::add_return(building, &space, pack, system, &mut out.findings);
+        // Interim pipe sizes, so the occupancy holds the sized sections.
+        if matches!(
+            kind,
+            SystemKind::ColdWater
+                | SystemKind::HotWater
+                | SystemKind::Drainage
+                | SystemKind::Vent
+                | SystemKind::Rainwater
+        ) {
+            let sized = plumbing::analyse(building, &out.systems, pack);
+            plumbing::apply_sizes(&mut out.systems, &sized);
+            let sized = drainage::analyse(building, &out.systems, pack);
+            plumbing::apply_sizes(&mut out.systems, &sized);
         }
+        occ.clear(i);
+        occ.paint(i, &out.systems[i]);
     }
     // Electrical (w22): route every final circuit from its board.
     if !building.circuits.is_empty() {
-        out.circuits = electrical_route::route_circuits(building, &space, pack, &mut out.findings);
+        occ.clear(circuits);
+        let mask = occ.mask(
+            &space,
+            structure,
+            &occupancy::Profile {
+                owner: circuits,
+                kind: SystemKind::Power,
+                r: 0.02,
+                sources: building
+                    .circuits
+                    .iter()
+                    .filter_map(|c| {
+                        connection_point(building, &c.board, SystemKind::Power)
+                            .map(|(_, p)| (c.board.clone(), [p[0], p[1]]))
+                    })
+                    .collect(),
+                elements: circuit_elements,
+            },
+        );
+        out.circuits = electrical_route::route_circuits(
+            building,
+            &space,
+            pack,
+            Some(&mask),
+            &mut out.findings,
+        );
     }
+    // --- end Coordination block ---
     // Pipe sizes of the auto systems (plumbing and drainage, w22).
     let sized = plumbing::analyse(building, &out.systems, pack);
     plumbing::apply_sizes(&mut out.systems, &sized);
     let sized = drainage::analyse(building, &out.systems, pack);
     plumbing::apply_sizes(&mut out.systems, &sized);
     out
+}
+
+/// Sources of a system with the plan point the system connects to each (w24-svc-coord).
+fn source_points(b: &Building, s: &System) -> Vec<(Id, vastu_bim::P2)> {
+    s.sources()
+        .filter_map(|id| connection_point(b, id, s.kind).map(|(_, p)| (id.into(), [p[0], p[1]])))
+        .collect()
 }
 
 /// Plumbing and drainage report block for `services.json`: sizes, design flows, pump and

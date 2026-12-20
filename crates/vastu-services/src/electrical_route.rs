@@ -16,6 +16,7 @@ pub(crate) fn route_circuits(
     b: &Building,
     space: &Space,
     pack: &RulePack,
+    mask: Option<&crate::occupancy::Mask>,
     findings: &mut Vec<Finding>,
 ) -> Vec<Circuit> {
     let mut out = Vec::new();
@@ -42,7 +43,7 @@ pub(crate) fn route_circuits(
             terminals: vec![],
         };
         let mut tmp = Vec::new();
-        router::route(b, space, pack, &mut sys, &c.devices, &mut tmp);
+        router::route(b, space, pack, &mut sys, &c.devices, mask, &mut tmp);
         for f in tmp {
             findings.push(Finding::new(
                 &vastu_core::ELE_ROUTE,

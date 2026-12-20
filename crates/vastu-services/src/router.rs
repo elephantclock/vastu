@@ -24,8 +24,9 @@
 //! 5. The grown tree is written as nodes (elements, junctions where runs branch, a riser
 //!    node per plane a vertical run touches) and segments with bend points.
 
+use crate::occupancy::{E_V, E_X, E_Y, Mask, W_X, W_Y};
 use crate::space::{
-    self, BLOCK, CELL, EXTERNAL, PlaneKind, SHAFT, Space, WALL_ANY, WALL_X, WALL_Y,
+    self, BLOCK, CELL, EXTERNAL, Plane, PlaneKind, SHAFT, Space, WALL_ANY, WALL_X, WALL_Y,
 };
 use crate::{Finding, connection_point, drainage};
 use std::cmp::Reverse;
@@ -37,6 +38,12 @@ const BEND: u32 = 30;
 const WALL: u32 = 100;
 const RISE: u32 = 50;
 const ENTRY: u32 = 300;
+/// Step that would overlap another service or a column (w24-svc-coord occupancy).
+const OVERLAP: u32 = 5000;
+/// Step inside the clearance to another service.
+const NEAR: u32 = 200;
+/// Extra cost accepted to meet the network at a clear cell.
+const DETOUR: u32 = 600;
 const NONE: u32 = u32::MAX;
 const DIRS: [(i64, i64); 4] = [(1, 0), (-1, 0), (0, 1), (0, -1)];
 
@@ -60,6 +67,9 @@ struct Hang {
 
 struct Router<'a> {
     space: &'a Space,
+    /// Occupancy flags per global cell (`crate::occupancy`), if coordinated.
+    mask: Option<Vec<u8>>,
+    own: Option<&'a std::collections::BTreeMap<Id, Vec<(usize, u8)>>>,
     kind: SystemKind,
     gravity: bool,
     vertices: Vec<Vertex>,
@@ -70,6 +80,9 @@ struct Router<'a> {
     prev: Vec<u32>,
     stamp: Vec<u32>,
     generation: u32,
+    /// Children per vertex, and whether an element hangs on it.
+    kids: Vec<u32>,
+    hung: Vec<bool>,
 }
 
 /// Route one auto system in place: replace its nodes (keeping the sources) and segments.
@@ -79,11 +92,14 @@ pub(crate) fn route(
     pack: &RulePack,
     system: &mut System,
     terminals: &[Id],
+    mask: Option<&Mask>,
     findings: &mut Vec<Finding>,
 ) {
     let kind = system.kind;
     let mut r = Router {
         space,
+        mask: mask.map(|m| m.bits.clone()),
+        own: mask.map(|m| &m.own),
         kind,
         gravity: kind.is_gravity(),
         vertices: Vec::new(),
@@ -93,6 +109,8 @@ pub(crate) fn route(
         prev: vec![NONE; space.cells * 5],
         stamp: vec![0; space.cells * 5],
         generation: 0,
+        kids: Vec::new(),
+        hung: Vec::new(),
     };
     let mut sources: Vec<Node> = system
         .nodes
@@ -116,6 +134,7 @@ pub(crate) fn route(
                 let v = r
                     .vertex_at(plane, cell)
                     .unwrap_or_else(|| r.add(plane, cell, None, None));
+                r.hung[v] = true;
                 r.hangs.push(Hang {
                     vertex: v,
                     element: element.clone(),
@@ -175,18 +194,35 @@ pub(crate) fn route(
             .fixtures
             .iter()
             .any(|f| &f.id == id && drainage::is_soil(&f.kind));
+        // Runs ending at this terminal are not compared with the new run.
+        let patch: Vec<(usize, u8)> = r.own.and_then(|o| o.get(id)).cloned().unwrap_or_default();
+        let mut saved = Vec::with_capacity(patch.len());
+        if let Some(m) = r.mask.as_mut() {
+            for &(c, v) in &patch {
+                saved.push((c, m[c]));
+                m[c] = v;
+            }
+        }
         let joined = r
             .snap(b, &level, at)
             .and_then(|(plane, cell)| r.join(plane, cell));
+        if let Some(m) = r.mask.as_mut() {
+            for (c, v) in saved {
+                m[c] = v;
+            }
+        }
         match joined {
-            Some(v) => r.hangs.push(Hang {
-                vertex: v,
-                element: id.clone(),
-                at,
-                source: false,
-                soil,
-                chamber,
-            }),
+            Some(v) => {
+                r.hung[v] = true;
+                r.hangs.push(Hang {
+                    vertex: v,
+                    element: id.clone(),
+                    at,
+                    source: false,
+                    soil,
+                    chamber,
+                });
+            }
             None => unrouted.push(id.clone()),
         }
     }
@@ -214,7 +250,7 @@ pub(crate) fn route(
     system.segments = segments;
 }
 
-/// Lane below the top of a plane for each kind, metres, so services stack without overlap.
+/// Lane below the top of a plane for each kind, metres (buried and roof runs).
 fn lane(kind: SystemKind) -> f64 {
     use SystemKind::*;
     match kind {
@@ -228,6 +264,47 @@ fn lane(kind: SystemKind) -> f64 {
         HvacSupply | HvacReturn => 0.15,
         Drainage | Rainwater | Condensate => 0.0,
     }
+}
+
+/// Deepest duct the ceiling-void lane is set for (practice), metres: ducts hang tight under
+/// the beam soffits down to this depth.
+pub(crate) const DUCT_BAND: f64 = 0.3;
+
+/// z of a pressure system's horizontal runs in a plane (w24-svc-coord); for gravity
+/// systems the height their fall starts from.
+///
+/// Ceiling voids 0.45 m deep or more are banded from the sizes the villa sizing gives
+/// (practice): ducts tight under the soffits (centre `DUCT_BAND / 2` below the top), vents
+/// with the drains at the top, then two pipe lanes (cold water, transfer and condensate
+/// above; hot water and refrigerant below) and cables on a tray band just above the
+/// ceiling. Shallower voids spread the same order over their depth. Buried and roof runs
+/// keep a lane per kind below the top of the plane.
+pub(crate) fn lane_z(p: &Plane, kind: SystemKind) -> f64 {
+    use SystemKind::*;
+    if p.kind != PlaneKind::Void {
+        return (p.hi - lane(kind)).max(p.lo);
+    }
+    let depth = p.hi - p.lo;
+    let z = if depth >= 0.45 {
+        match kind {
+            HvacSupply | HvacReturn => p.hi - DUCT_BAND / 2.0,
+            Vent | Drainage | Rainwater => p.hi - 0.05,
+            ColdWater | Condensate => p.lo + 0.135,
+            HotWater | Refrigerant => p.lo + 0.075,
+            Power | Lighting | Data | FireAlarm => p.lo + 0.02,
+        }
+    } else {
+        // Shallow void: spread the lanes over the whole depth (ducts on the centre line).
+        let f = match kind {
+            HvacSupply | HvacReturn => 0.5,
+            Vent | Drainage | Rainwater => 0.9,
+            ColdWater | Condensate => 0.65,
+            HotWater | Refrigerant => 0.4,
+            Power | Lighting | Data | FireAlarm => 0.12,
+        };
+        p.lo + f * depth
+    };
+    z.clamp(p.lo, p.hi)
 }
 
 impl Router<'_> {
@@ -274,7 +351,32 @@ impl Router<'_> {
             rise,
         });
         self.tree[self.space.planes[plane].offset + cell] = v as u32 + 1;
+        self.kids.push(0);
+        self.hung.push(false);
+        if let Some(q) = parent {
+            self.kids[q] += 1;
+        }
         v
+    }
+
+    /// The stretch of network from `v` up to the nearest branch, hang or source is clear of
+    /// other services (a branch at `v` would make it a segment of its own).
+    fn stretch_clear(&self, v: usize) -> bool {
+        let Some(m) = self.mask.as_ref() else {
+            return true;
+        };
+        let mut at = Some(v);
+        while let Some(u) = at {
+            let x = &self.vertices[u];
+            if m[self.space.planes[x.plane].offset + x.cell] & (E_X | E_Y | E_V) != 0 {
+                return false;
+            }
+            if u != v && (self.kids[u] > 1 || self.hung[u]) {
+                return true;
+            }
+            at = x.parent;
+        }
+        true
     }
 
     /// Plane and nearest free cell (preferring cells outside walls) for an element.
@@ -282,6 +384,43 @@ impl Router<'_> {
         let plane = self.space.plane_for(b, level, [at[0], at[1]], self.kind);
         let p = &self.space.planes[plane];
         let (gi, gj) = (space::lattice(at[0]), space::lattice(at[1]));
+        // Coordination (w24-svc-coord): a cell within 0.3 m where the run would not overlap
+        // another service is preferred, since the drop to the element starts there.
+        if let Some(m) = &self.mask {
+            let mut clear: Option<(i64, usize)> = None;
+            for dj in -3..=3i64 {
+                for di in -3..=3i64 {
+                    let Some(c) = p.cell(gi + di, gj + dj) else {
+                        continue;
+                    };
+                    if !self.passable(plane, c)
+                        || p.cells[c] & (WALL_X | WALL_Y | WALL_ANY) != 0
+                        || m[p.offset + c] & (E_X | E_Y | E_V) != 0
+                    {
+                        continue;
+                    }
+                    // The elbow from the cell to the element must not pass another drop.
+                    let [cx, cy] = p.centre(c);
+                    let steps = (((cx - at[0]).powi(2) + (cy - at[1]).powi(2)).sqrt() / 0.05).ceil()
+                        as usize;
+                    if (1..steps).any(|k| {
+                        let t = k as f64 / steps as f64;
+                        let (x, y) = (cx + (at[0] - cx) * t, cy + (at[1] - cy) * t);
+                        p.cell(space::lattice(x), space::lattice(y))
+                            .is_some_and(|q| q != c && m[p.offset + q] & E_V != 0)
+                    }) {
+                        continue;
+                    }
+                    let key = (di * di + dj * dj, c);
+                    if clear.is_none_or(|b| key < b) {
+                        clear = Some(key);
+                    }
+                }
+            }
+            if let Some((_, c)) = clear {
+                return Some((plane, c));
+            }
+        }
         let mut best: Option<(bool, i64, usize)> = None;
         for r in 0..=10i64 {
             for dj in -r..=r {
@@ -326,15 +465,30 @@ impl Router<'_> {
         self.prev[start] = NONE;
         heap.push(Reverse((0u32, start as u32)));
         let mut hit = None;
+        let mut fallback: Option<(u32, usize)> = None;
         let mut next = Vec::with_capacity(8);
         while let Some(Reverse((d, s))) = heap.pop() {
             let s = s as usize;
             if self.stamp[s] != g || self.dist[s] != d {
                 continue;
             }
-            if self.tree[s / 5] != 0 {
-                hit = Some(s);
+            if fallback.is_some_and(|(fd, _)| d > fd + DETOUR) {
                 break;
+            }
+            if self.tree[s / 5] != 0 {
+                // Coordination (w24-svc-coord): meet the network where it is clear of other
+                // services, if that costs little more. Where it is not clear it passes them
+                // only because it ends at a terminal they share, and a branch there would
+                // leave the run before the branch in conflict.
+                let clear = self.stretch_clear(self.tree[s / 5] as usize - 1);
+                if clear {
+                    hit = Some(s);
+                    break;
+                }
+                if fallback.is_none() {
+                    fallback = Some((d, s));
+                }
+                continue;
             }
             next.clear();
             self.moves(s, &mut next);
@@ -348,7 +502,7 @@ impl Router<'_> {
                 }
             }
         }
-        let mut s = hit?;
+        let mut s = hit.or(fallback.map(|(_, s)| s))?;
         let mut parent = self.tree[s / 5] as usize - 1;
         let mut child = self.prev[s];
         while child != NONE {
@@ -393,6 +547,19 @@ impl Router<'_> {
             if heading < 4 && heading != d {
                 cost += BEND;
             }
+            // Shaft cells are kept for risers: running across a shaft costs extra.
+            if f & SHAFT != 0 && here & SHAFT != 0 {
+                cost += NEAR;
+            }
+            if let Some(m) = &self.mask {
+                let bits = m[p.offset + n];
+                let (e, w) = if d < 2 { (E_X, W_X) } else { (E_Y, W_Y) };
+                if bits & e != 0 {
+                    cost += OVERLAP;
+                } else if bits & w != 0 {
+                    cost += NEAR;
+                }
+            }
             out.push(((p.offset + n) * 5 + d, cost));
         }
         // Vertical moves: shafts and external-wall risers.
@@ -404,7 +571,15 @@ impl Router<'_> {
             if let Some(n) = target.cell(gi, gj)
                 && self.passable(q, n)
             {
-                out.push(((target.offset + n) * 5 + 4, cost));
+                // A riser passes every service between the two planes' lanes.
+                let hit = self
+                    .mask
+                    .as_ref()
+                    .is_some_and(|m| m[target.offset + n] & E_V != 0 || m[p.offset + c] & E_V != 0);
+                out.push((
+                    (target.offset + n) * 5 + 4,
+                    cost + if hit { OVERLAP } else { 0 },
+                ));
             }
         };
         if here & SHAFT != 0 {
@@ -631,16 +806,7 @@ impl Router<'_> {
         let mut z = vec![f64::INFINITY; n];
         if !self.gravity {
             for (v, x) in self.vertices.iter().enumerate() {
-                let p = &self.space.planes[x.plane];
-                // HVAC block (w22-hvac): ducts run on the centre line of the void so that
-                // the deepest duct that fits is as deep as the void.
-                let duct = matches!(self.kind, SystemKind::HvacSupply | SystemKind::HvacReturn)
-                    && p.kind == PlaneKind::Void;
-                z[v] = if duct {
-                    (p.hi + p.lo) / 2.0
-                } else {
-                    (p.hi - lane(self.kind)).max(p.lo)
-                };
+                z[v] = lane_z(&self.space.planes[x.plane], self.kind);
             }
             return z;
         }
@@ -656,6 +822,9 @@ impl Router<'_> {
             let p = &self.space.planes[x.plane];
             let (cap, floor) = if p.kind == PlaneKind::Ground {
                 (self.space.drain_top, f64::NEG_INFINITY)
+            } else if self.kind == SystemKind::Condensate && p.kind == PlaneKind::Void {
+                // Condensate drops to the pipe lanes, clear of the ducts (w24-svc-coord).
+                (lane_z(p, SystemKind::Condensate), p.lo)
             } else {
                 (p.hi, p.lo)
             };

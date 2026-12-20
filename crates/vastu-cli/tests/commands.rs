@@ -368,8 +368,9 @@ mod drawings {
             .unwrap()
             .iter()
             .map(|f| f["code"].as_str().unwrap())
-            // Coordination findings (E/W-CLS, w23-svc-clash) are counted in the clash tests.
-            .filter(|c| !c.contains("-CLS-"))
+            // Coordination warnings (W-CLS: sleeves, clearances) are counted in the clash
+            // tests; no E-CLS remains (w24-svc-coord).
+            .filter(|c| !c.starts_with("W-CLS-"))
             .collect();
         assert_eq!(codes, ["W-ELE-009"], "{s}");
         assert!(
