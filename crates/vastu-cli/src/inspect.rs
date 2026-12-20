@@ -89,8 +89,8 @@ pub(super) fn measure(input: Compiled<'_>, a: &str, b: Option<&str>) -> Report {
             (Err(e), _) | (_, Err(e)) => return usage("measure", e),
         };
         let [x, y, z] = [0, 1, 2].map(|i| end[i] - start[i]);
-        let xy = x.hypot(y);
-        let distance = xy.hypot(z);
+        let xy = vastu_math::hypot(x, y);
+        let distance = vastu_math::hypot(xy, z);
         if !distance.is_finite() {
             return usage(
                 "measure",

@@ -218,7 +218,11 @@ fn includes_merge_before_validation_and_keep_file_coordinates() {
         fs::write(&nested, bad).unwrap();
         let ValidationError::Invalid(ds) = read().unwrap_err();
         let source = ds[0].source.as_ref().unwrap();
-        assert_eq!(source.file, nested.to_str().unwrap(), "{ds:?}");
+        let expected = nested
+            .to_str()
+            .unwrap()
+            .replace(std::path::MAIN_SEPARATOR, "/");
+        assert_eq!(source.file, expected, "{ds:?}");
         assert_eq!((source.line, source.col), (line, col), "{ds:?}");
         if line == 1 {
             assert!(ds[0].message.contains("cycle"));

@@ -205,7 +205,7 @@ impl Transform {
 
     /// Rotation about +Z (degrees, counter-clockwise seen from above).
     pub fn rotation_z_deg(deg: f64) -> Self {
-        let (s, c) = deg.to_radians().sin_cos();
+        let (s, c) = vastu_math::sin_cos(deg.to_radians());
         let mut m = Self::IDENTITY;
         m.cols[0] = [c, s, 0.0, 0.0];
         m.cols[1] = [-s, c, 0.0, 0.0];

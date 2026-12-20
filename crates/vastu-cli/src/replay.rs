@@ -262,7 +262,9 @@ fn html(path: &Path, scene: &Scene, timeline: &Timeline, assets: &Path, max_mb: 
         .iter()
         .map(|p| json!({"name":p.name,"bytes":p.bytes}))
         .collect();
-    Ok(json!({"format":"html","path":path,"bytes":report.bytes,"max_mb":max_mb,"parts":parts}))
+    Ok(
+        json!({"format":"html","path":slashed(path),"bytes":report.bytes,"max_mb":max_mb,"parts":parts}),
+    )
 }
 
 fn frames(
@@ -302,9 +304,11 @@ fn frames(
     directory
         .publish(path)
         .map_err(|e| io_diagnostic(path, &e))?;
-    Ok(json!({"format":"png","path":path,"count":count,"fps":fps,
+    Ok(
+        json!({"format":"png","path":slashed(path),"count":count,"fps":fps,
         "width":width,"height":height,"pattern":"%06d.png","gpu_adapter":renderer.report().gpu_adapter,
-        "final_camera":final_frame.camera}))
+        "final_camera":final_frame.camera}),
+    )
 }
 
 struct FrameDirectory {
@@ -363,6 +367,12 @@ impl Drop for FrameDirectory {
             let _ = fs::remove_dir_all(&self.staging);
         }
     }
+}
+
+/// Path text with forward slashes so JSON output is the same on every OS.
+fn slashed(path: &Path) -> String {
+    path.to_string_lossy()
+        .replace(std::path::MAIN_SEPARATOR, "/")
 }
 
 fn io_diagnostic(path: &Path, error: &io::Error) -> Diagnostic {

@@ -165,7 +165,7 @@ fn hemisphere(id: &str, frame: Frame, spring: f64, radius: f64, depth: f64) -> R
     // Set the pole exactly on axis so the cap ends in one shared vertex.
     let mut profile: Vec<_> = (0..16)
         .map(|i| {
-            let (s, c) = (FRAC_PI_2 * i as f64 / 16.).sin_cos();
+            let (s, c) = vastu_math::sin_cos(FRAC_PI_2 * i as f64 / 16.);
             [radius * c, radius * s]
         })
         .collect();

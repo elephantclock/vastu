@@ -73,7 +73,7 @@ fn arch(w: f64, z: f64, h: f64, n: usize, r: f64, angle: f64) -> Result<Vec<Poin
     let mut p = rect_opening(w, z, h)?;
     p.pop();
     for i in 1..2 * n {
-        let (s, c) = (angle * (i.min(2 * n - i) as f64 / n as f64)).sin_cos();
+        let (s, c) = vastu_math::sin_cos(angle * (i.min(2 * n - i) as f64 / n as f64));
         let x = w / 2. - r * (1. - c);
         p.push([x * (n as isize - i as isize).signum() as f64, h + r * s]);
     }

@@ -3,7 +3,8 @@
 use super::{DVec2, DVec3, PI, TAU, Tree};
 
 fn flame(t: f64) -> f64 {
-    1.75 * (PI * (0.12 + 0.88 * t)).sin().powf(0.8) * (1. - t).powf(0.35)
+    1.75 * vastu_math::powf(vastu_math::sin(PI * (0.12 + 0.88 * t)), 0.8)
+        * vastu_math::powf(1. - t, 0.35)
 }
 
 struct Crown {
@@ -15,10 +16,10 @@ impl Crown {
     // All levels sample the same field, bounded to ±4.8% of the flame radius.
     fn radius(&self, angle: f64, t: f64) -> f64 {
         let [a, b, c] = self.phases;
-        let warp = (3. * angle + 19. * t + c).sin();
-        let folds = (7. * angle + 1.5 * warp + a).sin();
-        let sprays = (13. * angle - 39. * t + b).cos() * (51. * t + warp).sin();
-        let grain = (23. * angle + 83. * t + 2. * warp + c).sin();
+        let warp = vastu_math::sin(3. * angle + 19. * t + c);
+        let folds = vastu_math::sin(7. * angle + 1.5 * warp + a);
+        let sprays = vastu_math::cos(13. * angle - 39. * t + b) * vastu_math::sin(51. * t + warp);
+        let grain = vastu_math::sin(23. * angle + 83. * t + 2. * warp + c);
         flame(t) * (1. + 0.022 * folds + 0.016 * sprays + 0.010 * grain)
     }
 
@@ -65,7 +66,7 @@ impl Tree {
             let depth = 0.09 + 0.023 * self.rng.unit();
             let lean = 0.08 * (self.rng.unit() - 0.5);
             self.loft(1, [(6, 5), (4, 3), (4, 1)], |row, rings, p| {
-                let (r, z) = (PI * row as f64 / (rings + 1) as f64).sin_cos();
+                let (r, z) = vastu_math::sin_cos(PI * row as f64 / (rings + 1) as f64);
                 let theta = angle + p.y * r * width - z * lean;
                 let (point, outward) = crown.surface(theta, t - z * height, 0.93 + p.x * r * depth);
                 let dir = DVec2::from_angle(theta);

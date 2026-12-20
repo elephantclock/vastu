@@ -261,7 +261,7 @@ pub(super) fn equipment(
     let pose = at([x, y], level(b, &e.level)?.elevation + z, e.rotation_deg);
     match e.kind {
         bim::EquipmentKind::WaterTank { litres } => {
-            let r = (litres / 1000. / (2. * std::f64::consts::PI)).cbrt();
+            let r = vastu_math::cbrt(litres / 1000. / (2. * std::f64::consts::PI));
             let mut tank = vastu_geom::frustum(r, r, 2. * r, 40)?;
             tank.material_slots.push("porcelain_white".into());
             out.add(id, tank, pose)

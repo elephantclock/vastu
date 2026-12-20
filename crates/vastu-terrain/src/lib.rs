@@ -293,7 +293,7 @@ impl Heightfield {
             Ok((low - self.height_at(p[0], p[1])?) / (b - a))
         };
         let (dx, dy) = (slope([x, y], 0)?, slope([x, y], 1)?);
-        let len = dx.hypot(dy).hypot(1.0);
+        let len = vastu_math::hypot(vastu_math::hypot(dx, dy), 1.0);
         Ok([dx / len, dy / len, 1.0 / len])
     }
 }

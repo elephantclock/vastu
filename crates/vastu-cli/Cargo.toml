@@ -12,6 +12,7 @@ name = "vastu"
 path = "src/main.rs"
 
 [dependencies]
+vastu-math = { path = "../vastu-math" }
 clap = { version = "4", features = ["derive"] }
 serde_json = "1"
 vastu-core = { path = "../vastu-core" }

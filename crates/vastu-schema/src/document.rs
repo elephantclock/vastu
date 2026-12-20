@@ -41,7 +41,10 @@ impl Document {
         root: &Path,
         stack: &mut Vec<PathBuf>,
     ) -> Result<(), ValidationError> {
-        let file = path.to_string_lossy();
+        // Forward slashes on every OS so diagnostics and outputs do not depend on the platform.
+        let file = path
+            .to_string_lossy()
+            .replace(std::path::MAIN_SEPARATOR, "/");
         let error = |at: usize, c: Code, msg: String| {
             ValidationError::Invalid(vec![c.diagnostic(&file, &text[..at], None, msg)])
         };
@@ -90,7 +93,7 @@ impl Document {
             }
         }
         stack.pop();
-        self.files.push((self.text.len(), file.into_owned()));
+        self.files.push((self.text.len(), file));
         self.text.push_str(text);
         self.text.push('\n');
         Ok(())

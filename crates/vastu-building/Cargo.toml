@@ -8,11 +8,12 @@ repository.workspace = true
 rust-version.workspace = true
 
 [dependencies]
+vastu-math = { path = "../vastu-math" }
 vastu-mesh = { path = "../vastu-mesh" }
 vastu-bim = { path = "../vastu-bim" }
 vastu-geom = { path = "../vastu-geom" }
 vastu-csg = { path = "../vastu-csg" }
-glam = "0.30"
+glam = { version = "0.30", features = ["libm"] }
 geo = { version = "0.31", default-features = false }
 thiserror = "2"
 

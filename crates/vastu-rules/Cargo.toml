@@ -8,6 +8,7 @@ repository.workspace = true
 rust-version.workspace = true
 
 [dependencies]
+vastu-math = { path = "../vastu-math" }
 serde = { workspace = true }
 toml = { version = "1.2", default-features = false, features = ["std", "parse", "serde"] }
 vastu-bim = { path = "../vastu-bim" }

@@ -1,0 +1,9 @@
+# Checkouts must be byte-identical on every OS (generated docs, goldens and hashes compare bytes).
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.glb binary
+*.vscn binary
+*.xlsx binary
+*.pdf binary

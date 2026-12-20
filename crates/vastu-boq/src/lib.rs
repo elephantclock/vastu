@@ -343,7 +343,7 @@ pub fn quantities(b: &Building) -> Boq {
         let (area, kind) = match &r.kind {
             RoofKind::Flat { .. } => (plan, "flat".to_owned()),
             RoofKind::Pitched { pitch_deg, .. } => (
-                plan / pitch_deg.to_radians().cos(),
+                plan / vastu_math::cos(pitch_deg.to_radians()),
                 format!("pitched {pitch_deg} deg"),
             ),
         };

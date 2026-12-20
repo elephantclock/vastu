@@ -1,0 +1,11 @@
+[package]
+name = "vastu-math"
+description = "Bit-identical transcendental math (pure-Rust libm) so build outputs match on every platform"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+libm = "0.2"

@@ -10,7 +10,7 @@ rust-version.workspace = true
 [dependencies]
 vastu-mesh = { path = "../vastu-mesh" }
 bytemuck = { version = "1.23", features = ["derive"] }
-glam = "0.30"
+glam = { version = "0.30", features = ["libm"] }
 image = { version = "0.25.10", default-features = false }
 thiserror = "2"
 

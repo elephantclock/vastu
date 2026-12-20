@@ -1,3 +1,4 @@
+#![allow(clippy::disallowed_methods)] // test-only expectations; build code uses vastu_math
 use serde_json::Value;
 use std::{fs, path::PathBuf};
 use vastu_build::*;

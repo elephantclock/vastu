@@ -1,3 +1,4 @@
+#![allow(clippy::disallowed_methods)] // preview/viewer only: never part of a build output hash
 //! Browser viewer data, navigation and offline HTML packaging for Z-up Vastu scenes.
 
 mod camera;

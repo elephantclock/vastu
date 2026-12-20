@@ -143,7 +143,7 @@ fn path(out: &mut String, points: &[Point], closed: bool) {
 fn arc(out: &mut String, centre: Point, radius: f64, start: f64, sweep: f64) {
     let count = (sweep.abs() / 90.0).ceil() as usize;
     let step = sweep / count as f64;
-    let k = 4.0 / 3.0 * (step.to_radians() / 4.0).tan() * radius;
+    let k = 4.0 / 3.0 * vastu_math::tan(step.to_radians() / 4.0) * radius;
     let [x, y] = add(centre, mul(unit(start), radius));
     writeln!(out, "{x:.6} {y:.6} m").unwrap();
     for i in 0..count {

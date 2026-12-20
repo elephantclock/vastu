@@ -11,7 +11,7 @@ const CONCRETE: &str = "concrete";
 const FINISHED: &str = "plaster";
 
 fn rotate(p: P2, deg: f64) -> P2 {
-    let (s, c) = deg.to_radians().sin_cos();
+    let (s, c) = vastu_math::sin_cos(deg.to_radians());
     [p[0] * c - p[1] * s, p[0] * s + p[1] * c]
 }
 
@@ -26,7 +26,7 @@ fn outline(at: P2, section: &bim::Section, deg: f64) -> Vec<P2> {
         bim::Section::Circle { d } => (0..16)
             .map(|i| {
                 let a = std::f64::consts::TAU * i as f64 / 16.0;
-                [d / 2.0 * a.cos(), d / 2.0 * a.sin()]
+                [d / 2.0 * vastu_math::cos(a), d / 2.0 * vastu_math::sin(a)]
             })
             .collect(),
     };

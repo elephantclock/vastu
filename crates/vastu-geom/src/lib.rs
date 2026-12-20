@@ -1,3 +1,4 @@
+#![cfg_attr(test, allow(clippy::disallowed_methods))] // test-only expectations; build code uses vastu_math
 //! Closed CCW solids in metres (Z up). Mesh utilities expect valid vastu_mesh triangle lists.
 use geo::{Orient, Polygon, RemoveRepeatedPoints, TriangulateEarcut, Validation};
 use glam::{DMat3, DMat4, DQuat, DVec2, DVec3 as V};
@@ -177,7 +178,7 @@ pub fn sphere(radius: f64, lat: usize, lon: usize) -> Result<Mesh> {
     capacity(lat, lon)?;
     let mut p = vec![[0., -radius]];
     for i in 1..lat {
-        let (s, c) = (PI * i as f64 / lat as f64).sin_cos();
+        let (s, c) = vastu_math::sin_cos(PI * i as f64 / lat as f64);
         p.push([radius * s, -radius * c]);
     }
     p.push([0., radius]);
@@ -295,7 +296,7 @@ pub fn sweep(profile: &[Point], path: &[Position], closed: bool) -> Result<Mesh>
     let (t, start) = frames[0];
     let last = DQuat::from_rotation_arc(prev, t) * u;
     let twist = if closed {
-        t.dot(last.cross(start)).atan2(last.dot(start))
+        vastu_math::atan2(t.dot(last.cross(start)), last.dot(start))
     } else {
         0.
     };

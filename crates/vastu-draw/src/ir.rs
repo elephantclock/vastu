@@ -224,11 +224,11 @@ pub(crate) fn left(a: Point) -> Point {
 }
 
 pub(crate) fn angle(a: Point) -> f64 {
-    a[1].atan2(a[0]).to_degrees()
+    vastu_math::atan2(a[1], a[0]).to_degrees()
 }
 
 pub(crate) fn unit(angle: f64) -> Point {
-    let (s, c) = angle.to_radians().sin_cos();
+    let (s, c) = vastu_math::sin_cos(angle.to_radians());
     [c, s]
 }
 
@@ -239,7 +239,7 @@ pub(crate) fn rotate(p: Point, deg: f64) -> Point {
 
 pub(crate) fn distance(a: Point, b: Point) -> f64 {
     let d = sub(a, b);
-    d[0].hypot(d[1])
+    vastu_math::hypot(d[0], d[1])
 }
 
 pub(crate) fn positive(n: f64) -> bool {
