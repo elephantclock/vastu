@@ -1922,6 +1922,169 @@ message = "Far below the 18 m VR height limit."
 [[assert]]
 expr = "watertight(*)"
 
+# Services sheets (preliminary: requires MEP engineer design and stamp).
+
+[[sheet]]
+id = "P-101"
+title = "Water supply, ground floor"
+paper = "A1"
+scale = 50
+view = { kind = "services_plan", level = "ground", systems = ["cold_water", "hot_water"] }
+
+[[sheet]]
+id = "P-102"
+title = "Water supply, first floor"
+paper = "A1"
+scale = 50
+view = { kind = "services_plan", level = "first", systems = ["cold_water", "hot_water"] }
+
+[[sheet]]
+id = "P-103"
+title = "Water supply, roof tanks and solar heaters"
+paper = "A1"
+scale = 50
+view = { kind = "services_plan", level = "roof", systems = ["cold_water", "hot_water"] }
+
+[[sheet]]
+id = "P-201"
+title = "Drainage, site and underground"
+paper = "A2"
+scale = 100
+view = { kind = "services_plan", level = "site", systems = ["drainage", "vent", "rainwater"] }
+
+[[sheet]]
+id = "P-202"
+title = "Drainage, ground floor"
+paper = "A1"
+scale = 50
+view = { kind = "services_plan", level = "ground", systems = ["drainage", "vent", "rainwater"] }
+
+[[sheet]]
+id = "P-203"
+title = "Drainage, first floor"
+paper = "A1"
+scale = 50
+view = { kind = "services_plan", level = "first", systems = ["drainage", "vent", "rainwater"] }
+
+[[sheet]]
+id = "P-204"
+title = "Drainage, vents and rainwater, roof"
+paper = "A1"
+scale = 50
+view = { kind = "services_plan", level = "roof", systems = ["drainage", "vent", "rainwater"] }
+
+[[sheet]]
+id = "P-301"
+title = "Plumbing risers, water"
+paper = "A0"
+scale = 1
+view = { kind = "riser_diagram", systems = ["cold_water", "hot_water"] }
+
+[[sheet]]
+id = "P-302"
+title = "Plumbing risers, drainage"
+paper = "A0"
+scale = 1
+view = { kind = "riser_diagram", systems = ["drainage"] }
+
+[[sheet]]
+id = "P-303"
+title = "Plumbing risers, vent and rainwater"
+paper = "A0"
+scale = 1
+view = { kind = "riser_diagram", systems = ["vent", "rainwater"] }
+
+[[sheet]]
+id = "E-101"
+title = "Power and lighting, ground floor"
+paper = "A1"
+scale = 50
+view = { kind = "services_plan", level = "ground", systems = ["power", "lighting"] }
+
+[[sheet]]
+id = "E-102"
+title = "Power and lighting, first floor"
+paper = "A1"
+scale = 50
+view = { kind = "services_plan", level = "first", systems = ["power", "lighting"] }
+
+[[sheet]]
+id = "E-601"
+title = "Single-line diagram, main and distribution boards"
+paper = "A1"
+scale = 1
+view = { kind = "single_line" }
+
+[[sheet]]
+id = "E-602"
+title = "Board schedule mdb"
+paper = "A1"
+scale = 1
+view = { kind = "single_line", board = "mdb" }
+
+[[sheet]]
+id = "E-603"
+title = "Board schedule db_ground"
+paper = "A1"
+scale = 1
+view = { kind = "single_line", board = "db_ground" }
+
+[[sheet]]
+id = "E-604"
+title = "Board schedule db_first"
+paper = "A1"
+scale = 1
+view = { kind = "single_line", board = "db_first" }
+
+[[sheet]]
+id = "E-605"
+title = "Board schedule db_annex"
+paper = "A1"
+scale = 1
+view = { kind = "single_line", board = "db_annex" }
+
+[[sheet]]
+id = "E-606"
+title = "Board schedule db_service"
+paper = "A1"
+scale = 1
+view = { kind = "single_line", board = "db_service" }
+
+[[sheet]]
+id = "FA-101"
+title = "Fire alarm, ground floor"
+paper = "A1"
+scale = 50
+view = { kind = "services_plan", level = "ground", systems = ["fire_alarm"] }
+
+[[sheet]]
+id = "FA-102"
+title = "Fire alarm, first floor"
+paper = "A1"
+scale = 50
+view = { kind = "services_plan", level = "first", systems = ["fire_alarm"] }
+
+[[sheet]]
+id = "M-101"
+title = "HVAC, ground floor"
+paper = "A1"
+scale = 50
+view = { kind = "services_plan", level = "ground", systems = ["hvac_supply", "hvac_return", "refrigerant", "condensate"] }
+
+[[sheet]]
+id = "M-102"
+title = "HVAC, first floor"
+paper = "A1"
+scale = 50
+view = { kind = "services_plan", level = "first", systems = ["hvac_supply", "hvac_return", "refrigerant", "condensate"] }
+
+[[sheet]]
+id = "M-103"
+title = "HVAC, roof plant"
+paper = "A1"
+scale = 50
+view = { kind = "services_plan", level = "roof", systems = ["hvac_supply", "hvac_return", "refrigerant", "condensate"] }
+
 # Structural sheets (preliminary; drawn from the structure by the S- id convention).
 # S-100 foundation plan, S-101..S-103 framing plans of the named level, S-201 schedules
 # (the schedule `of` is ignored), S-301 typical details.

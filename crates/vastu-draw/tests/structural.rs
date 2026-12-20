@@ -210,24 +210,17 @@ fn structural_sheet_without_structure_or_with_unknown_number_fails() {
     ));
 }
 
-/// Services views are drawn by a later task: they issue as labelled placeholders.
+/// Services views without any services are coded errors, never placeholders.
 #[test]
-fn services_sheets_issue_as_labelled_placeholders() {
+fn services_sheets_without_services_are_coded_errors() {
     let b = building();
     for view in [
-        SheetView::ServicesPlan {
-            level: "ground".into(),
-            systems: vec![vastu_bim::SystemKind::ColdWater],
-        },
         SheetView::SingleLine { board: None },
         SheetView::Riser {
             system: "cold_water".into(),
         },
     ] {
-        let s = Sheet::from_building(&b, &def("M-101", 100, view), "2026-01-01", "A", &[]).unwrap();
-        let svg = svg(&s).unwrap();
-        assert!(svg.contains("Not drawn yet"));
-        assert!(svg.contains("Preliminary: requires MEP engineer design and stamp"));
-        assert!(svg.contains("Not for construction"));
+        let r = Sheet::from_building(&b, &def("M-101", 100, view), "2026-01-01", "A", &[]);
+        assert!(matches!(r, Err(DrawError::Invalid { .. })), "{r:?}");
     }
 }

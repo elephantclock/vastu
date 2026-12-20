@@ -216,23 +216,24 @@ mod drawings {
         let (status, one) = drawings(&world, a, &[]);
         assert_eq!(status, 0, "{one}");
         let ids: Vec<_> = one["sheets"].as_array().unwrap().iter().collect();
-        assert_eq!(ids.len(), 23, "{ids:?}");
+        assert_eq!(ids.len(), 46, "{ids:?}");
         for id in [
             "A-100", "A-101", "A-102", "A-103", "A-104", "A-105", "A-106", "A-201", "A-202",
             "A-301", "A-304", "A-603", "P-601", "S-100", "S-101", "S-102", "S-103", "S-201",
-            "S-301",
+            "S-301", "P-101", "P-201", "P-301", "E-101", "E-601", "E-606", "FA-101", "M-101",
+            "M-103",
         ] {
             assert!(
                 one["sheets"].as_array().unwrap().contains(&id.into()),
                 "{id}"
             );
         }
-        // 1 PDF + SVG and DXF for each of 23 sheets.
-        assert_eq!(one["files"].as_array().unwrap().len(), 47);
+        // 1 PDF + SVG and DXF for each of 46 sheets.
+        assert_eq!(one["files"].as_array().unwrap().len(), 93);
         let dir = villa().join(a);
         let pdf = fs::read(dir.join("sheet-set.pdf")).unwrap();
         let text = String::from_utf8_lossy(&pdf);
-        assert_eq!(text.matches("/Type /Page /Parent").count(), 23);
+        assert_eq!(text.matches("/Type /Page /Parent").count(), 46);
         // The villa's project date is 2026-12-20; passing it explicitly must change nothing.
         let (status, two) = drawings(&world, b, &["--date", "2026-12-20"]);
         assert_eq!(status, 0, "{two}");
