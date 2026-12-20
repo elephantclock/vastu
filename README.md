@@ -26,7 +26,9 @@ Vastu is an open engineering compiler for construction. An AI agent describes a 
 
 > **Vastu output is not for construction.** Drawings, models and quantities need review and stamping by a licensed engineer. Rule packs are advisory and unverified; no code compliance is claimed.
 
-<p align="center"><img src="site/assets/villa-hero.jpg" alt="The example UAE villa in late afternoon light, compiled from one text file and rendered by Vastu" width="100%"></p>
+<p align="center"><a href="https://elephantclock.github.io/vastu/assets/villa-film.mp4"><img src="site/assets/villa-hero.jpg" alt="Play the film: the example UAE villa built stage by stage, then a walk through its rooms, rendered by Vastu" width="100%"></a></p>
+
+<p align="center"><b><a href="https://elephantclock.github.io/vastu/assets/villa-film.mp4">▶ Watch the film (2 min 49 s)</a></b>: the villa built stage by stage from bare plot to landscaping, then a walk through its rooms. Every frame is rendered by Vastu from one text file.</p>
 
 ## One text file in, a construction package out
 

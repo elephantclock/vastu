@@ -46,8 +46,8 @@
       </p>
     </div>
     <figure class="hero-img">
-      <img src="assets/villa-hero.jpg" alt="The example villa in late afternoon light: a two-storey house with a roof terrace and plant screen, a detached majlis, a carport and palms along the street, rendered by Vastu" width="1920" height="1080">
-      <figcaption>The example UAE villa, compiled from one text file and rendered by Vastu.</figcaption>
+      <video id="film" src="assets/villa-film.mp4" poster="assets/villa-hero.jpg" controls muted loop playsinline preload="metadata" width="1280" height="720" aria-label="Film of the example villa: it is built stage by stage from bare plot to landscaping, then a walk through the ground and first floor rooms"></video>
+      <figcaption>The example UAE villa built stage by stage, then a walk through its rooms. Every frame is rendered by Vastu from one text file. Unmute for music.</figcaption>
     </figure>
   </section>
 
@@ -288,5 +288,12 @@ vastu view                      <span class="c"># walk through it in a browser (
   <p><a href="https://github.com/elephantclock/vastu">Source</a> <a href="https://github.com/elephantclock/vastu/blob/main/CODE_OF_CONDUCT.md">Code of conduct</a> <a href="https://elephantclock.ae">elephantclock.ae</a></p>
 </footer>
 
+<script>
+  // Autoplay the hero film (muted) unless the visitor prefers reduced motion.
+  const film = document.getElementById('film');
+  if (film && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    film.play().catch(() => {});
+  }
+</script>
 </body>
 </html>
