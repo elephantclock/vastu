@@ -3015,7 +3015,7 @@ load_w = 200
 id = "s_kitchen_5"
 room = "kitchen"
 kind = { kind = "socket", amps = 13, gangs = 2 }
-position = [21.35, 19.679]
+position = [22.2, 19.679]
 height = 0.3
 load_w = 200
 
@@ -3337,7 +3337,7 @@ room = "intake"
 kind = { kind = "isolator", amps = 32 }
 position = [27, 2.329]
 height = 1
-load_w = 7400
+load_w = 7360
 
 # Final circuits (DoE: lighting 10 A 1.5 mm2; sockets 20 A radial 4 mm2; cooker 32 A 6 mm2;
 
@@ -3781,7 +3781,7 @@ board = "db_ground"
 way = 26
 purpose = "sockets"
 protective_device_a = 20
-devices = ["s_store_g_1"]
+devices = ["s_store_g_1", "s_maid_room_3"]
 cable = { kind = "cable", cores = 3, csa_mm2 = 4 }
 
 [[circuit]]
@@ -3826,7 +3826,7 @@ board = "db_service"
 way = 5
 purpose = "sockets"
 protective_device_a = 20
-devices = ["s_driver_room_1", "s_driver_room_2", "s_pump_room_1", "s_service_store_1"]
+devices = ["s_driver_room_1", "s_driver_room_2", "s_driver_room_3", "s_pump_room_1", "s_service_store_1"]
 cable = { kind = "cable", cores = 3, csa_mm2 = 4 }
 
 [[circuit]]
@@ -3970,6 +3970,7 @@ level = "roof"
 kind = { kind = "isolator", amps = 32 }
 position = [16.35, 9.7]
 height = 1.0
+load_w = 3700
 
 [[device]]
 id = "iso_ac_out_2"
@@ -3977,6 +3978,7 @@ level = "roof"
 kind = { kind = "isolator", amps = 32 }
 position = [17.5, 9.7]
 height = 1.0
+load_w = 3700
 
 [[device]]
 id = "iso_ac_out_3"
@@ -3984,6 +3986,7 @@ level = "roof"
 kind = { kind = "isolator", amps = 32 }
 position = [18.65, 9.7]
 height = 1.0
+load_w = 3700
 
 [[device]]
 id = "iso_ac_out_4"
@@ -3991,6 +3994,7 @@ level = "roof"
 kind = { kind = "isolator", amps = 32 }
 position = [19.8, 9.7]
 height = 1.0
+load_w = 3700
 
 [[device]]
 id = "iso_ac_out_5"
@@ -3998,6 +4002,7 @@ level = "roof"
 kind = { kind = "isolator", amps = 32 }
 position = [16.35, 12.05]
 height = 1.0
+load_w = 3700
 
 [[device]]
 id = "iso_ac_out_6"
@@ -4005,6 +4010,7 @@ level = "roof"
 kind = { kind = "isolator", amps = 32 }
 position = [17.5, 12.05]
 height = 1.0
+load_w = 3700
 
 [[device]]
 id = "iso_ac_out_7"
@@ -4012,6 +4018,7 @@ level = "roof"
 kind = { kind = "isolator", amps = 32 }
 position = [18.65, 12.05]
 height = 1.0
+load_w = 3700
 
 [[device]]
 id = "iso_ac_out_8"
@@ -4019,6 +4026,7 @@ level = "roof"
 kind = { kind = "isolator", amps = 32 }
 position = [19.8, 12.05]
 height = 1.0
+load_w = 3700
 
 # Networks. route = "auto": vastu-services fills nodes and segments (preliminary: requires
 # MEP engineer design and stamp). Terminals default to every element whose kind connects to
@@ -4123,3 +4131,158 @@ kind = "fire_alarm"
 name = "Fire detection loop (Hassantuk)"
 source = "fire_alarm_panel"
 route = "auto"
+
+# Electrical design round (w22): sockets to reach the room minimum (EL-083), a second hall detector,
+# the entrance call point and one sounder per floor (practice), and outdoor AC unit circuits.
+
+[[device]]
+id = "s_maid_room_3"
+room = "maid_room"
+kind = { kind = "socket", amps = 13, gangs = 2 }
+position = [20.9, 14.214]
+height = 0.45
+load_w = 200
+
+[[device]]
+id = "s_driver_room_3"
+room = "driver_room"
+kind = { kind = "socket", amps = 13, gangs = 2 }
+position = [28.0, 9.514]
+height = 0.45
+load_w = 200
+
+[[device]]
+id = "sd_hall_g_2"
+room = "hall_g"
+kind = { kind = "smoke_detector" }
+position = [11.1, 17.5]
+height = 3.703
+load_w = 0
+
+[[device]]
+id = "mcp_entrance"
+room = "foyer"
+kind = { kind = "manual_call_point" }
+position = [13.85, 6.286]
+height = 1.4
+load_w = 0
+
+[[device]]
+id = "snd_ground"
+room = "hall_g"
+kind = { kind = "sounder" }
+position = [16.5, 11.286]
+height = 2.4
+load_w = 0
+
+[[device]]
+id = "snd_first"
+room = "hall_f"
+kind = { kind = "sounder" }
+position = [16.8, 11.286]
+height = 2.4
+load_w = 0
+
+[[device]]
+id = "snd_annex"
+room = "majlis_pantry"
+kind = { kind = "sounder" }
+position = [7.7, 2.1]
+height = 2.4
+load_w = 0
+
+[[device]]
+id = "snd_service"
+room = "service_store"
+kind = { kind = "sounder" }
+position = [28.0, 11.9]
+height = 2.4
+load_w = 0
+
+[[device]]
+id = "snd_roof"
+room = "stair_head"
+kind = { kind = "sounder" }
+position = [11.1, 14.0]
+height = 2.4
+load_w = 0
+
+[[circuit]]
+id = "c_ac_out_1"
+board = "db_first"
+way = 20
+purpose = "air_conditioning"
+protective_device_a = 20
+devices = ["iso_ac_out_1"]
+cable = { kind = "cable", cores = 3, csa_mm2 = 4 }
+
+[[circuit]]
+id = "c_ac_out_2"
+board = "db_first"
+way = 21
+purpose = "air_conditioning"
+protective_device_a = 20
+devices = ["iso_ac_out_2"]
+cable = { kind = "cable", cores = 3, csa_mm2 = 4 }
+
+[[circuit]]
+id = "c_ac_out_3"
+board = "db_first"
+way = 22
+purpose = "air_conditioning"
+protective_device_a = 20
+devices = ["iso_ac_out_3"]
+cable = { kind = "cable", cores = 3, csa_mm2 = 4 }
+
+[[circuit]]
+id = "c_ac_out_4"
+board = "db_first"
+way = 23
+purpose = "air_conditioning"
+protective_device_a = 20
+devices = ["iso_ac_out_4"]
+cable = { kind = "cable", cores = 3, csa_mm2 = 4 }
+
+[[circuit]]
+id = "c_ac_out_5"
+board = "db_first"
+way = 24
+purpose = "air_conditioning"
+protective_device_a = 20
+devices = ["iso_ac_out_5"]
+cable = { kind = "cable", cores = 3, csa_mm2 = 4 }
+
+[[circuit]]
+id = "c_ac_out_6"
+board = "db_first"
+way = 25
+purpose = "air_conditioning"
+protective_device_a = 20
+devices = ["iso_ac_out_6"]
+cable = { kind = "cable", cores = 3, csa_mm2 = 4 }
+
+[[circuit]]
+id = "c_ac_out_7"
+board = "db_first"
+way = 26
+purpose = "air_conditioning"
+protective_device_a = 20
+devices = ["iso_ac_out_7"]
+cable = { kind = "cable", cores = 3, csa_mm2 = 4 }
+
+[[circuit]]
+id = "c_ac_out_8"
+board = "db_first"
+way = 27
+purpose = "air_conditioning"
+protective_device_a = 20
+devices = ["iso_ac_out_8"]
+cable = { kind = "cable", cores = 3, csa_mm2 = 4 }
+
+[[device]]
+id = "snd_site"
+room = "waste"
+kind = { kind = "sounder" }
+position = [28.6, 0.3]
+height = 2.4
+load_w = 0
