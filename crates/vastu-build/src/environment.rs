@@ -84,7 +84,7 @@ fn color(value: &Color) -> Option<[f32; 4]> {
                 } else if x <= 0.04045 {
                     x / 12.92
                 } else {
-                    ((x + 0.055) / 1.055).powf(2.4)
+                    vastu_math::powf((x + 0.055) / 1.055, 2.4)
                 };
             }
             out

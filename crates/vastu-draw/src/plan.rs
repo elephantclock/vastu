@@ -732,7 +732,7 @@ fn plan_key(view: &mut View, lo: Point, hi: Point, mm: f64) {
     );
     let at = [lo[0], lo[1] - 32.0 * mm];
     let target = 32.0 * mm;
-    let power = 10_f64.powf(target.log10().floor());
+    let power = vastu_math::powf(10_f64, vastu_math::log10(target).floor());
     let length = [1.0, 2.0, 5.0]
         .into_iter()
         .map(|n| n * power)
@@ -969,10 +969,11 @@ fn block_reach(shapes: &[Shape]) -> f64 {
     shapes
         .iter()
         .map(|s| match s {
-            Shape::Polyline { points, .. } => {
-                points.iter().map(|p| p[0].hypot(p[1])).fold(0.0, f64::max)
-            }
-            Shape::Circle { centre, radius } => centre[0].hypot(centre[1]) + radius,
+            Shape::Polyline { points, .. } => points
+                .iter()
+                .map(|p| vastu_math::hypot(p[0], p[1]))
+                .fold(0.0, f64::max),
+            Shape::Circle { centre, radius } => vastu_math::hypot(centre[0], centre[1]) + radius,
             _ => 0.0,
         })
         .fold(0.0, f64::max)

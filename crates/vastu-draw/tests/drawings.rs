@@ -1,3 +1,4 @@
+#![allow(clippy::disallowed_methods)] // test-only expectations; build code uses vastu_math
 //! Generator, writer and format tests for `vastu-draw` using the two-room sample building.
 
 #[path = "../examples/common/house.rs"]

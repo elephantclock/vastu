@@ -93,7 +93,7 @@ fn finial(id: &str, height: f64) -> Result<Mesh> {
     let radius = 0.19 * height;
     let mut profile = vec![[0.12 * height, 0.], [0.06 * height, 0.1 * height]];
     for i in -7..=7 {
-        let (s, c) = (i as f64 * PI / 18.).sin_cos();
+        let (s, c) = vastu_math::sin_cos(i as f64 * PI / 18.);
         profile.push([radius * c, 0.3 * height + radius * s]);
     }
     profile.extend([[0.06 * height, 0.52 * height], [0., height]]);
@@ -119,7 +119,7 @@ fn kiosk(built: &mut Built, p: &KioskParams, root: &str, base: DVec3) -> Result<
     place(built, &id, &p.material, mesh, base)?;
 
     // Leave clearance between columns even for densely sampled kiosks.
-    let r = p.radius * 0.07_f64.min(0.8 * (PI / p.columns as f64).sin());
+    let r = p.radius * 0.07_f64.min(0.8 * vastu_math::sin(PI / p.columns as f64));
     let column = at(root, frustum(r, r, p.height - slab - beam, 24))?;
     for i in 0..p.columns {
         let id = format!("{root}/column/{}", i + 1);

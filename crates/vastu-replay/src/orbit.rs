@@ -28,7 +28,7 @@ impl Orbit {
                 outward
                     .truncate()
                     .try_normalize()
-                    .map(|axis| axis.y.atan2(axis.x))
+                    .map(|axis| vastu_math::atan2(axis.y, axis.x))
             })
             .unwrap_or(seed_phase * TAU);
         let sweep = if seed_phase < 0.5 {
@@ -44,8 +44,8 @@ impl Orbit {
     }
 
     pub(crate) fn camera(&self, t: f64, aspect: f64) -> Camera {
-        let (sin, cos) = (self.end_angle - self.sweep * (1. - t)).sin_cos();
-        let (up, horizontal) = ELEVATION.to_radians().sin_cos();
+        let (sin, cos) = vastu_math::sin_cos(self.end_angle - self.sweep * (1. - t));
+        let (up, horizontal) = vastu_math::sin_cos(ELEVATION.to_radians());
         let outward = DVec3::new(cos * horizontal, sin * horizontal, up);
         let right = DVec3::new(-sin, cos, 0.);
         let camera_up = outward.cross(right);
@@ -55,7 +55,7 @@ impl Orbit {
 
         // For every corner, perspective depth is distance minus its projection
         // toward the camera. Solve the screen-space margin inequalities for distance.
-        let tan_half_fov = (VERTICAL_FOV.to_radians() * 0.5).tan();
+        let tan_half_fov = vastu_math::tan(VERTICAL_FOV.to_radians() * 0.5);
         let max_x = tan_half_fov * aspect * WIDTH_FRACTION;
         let max_y = tan_half_fov * HEIGHT_FRACTION;
         let distance = corners(self.bounds)

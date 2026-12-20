@@ -1,3 +1,4 @@
+#![cfg_attr(test, allow(clippy::disallowed_methods))] // test-only expectations; build code uses vastu_math
 //! Linear PBR materials, daylight and reproducible architectural ornament.
 mod ornaments;
 mod procedural;

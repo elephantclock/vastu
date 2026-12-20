@@ -126,7 +126,7 @@ pub fn compute_normals_split(m: &mut Mesh, angle_deg: f64) -> Result<()> {
         DegenerateProfile,
     )?;
     let tris = m.indices.as_chunks::<3>().0;
-    let cos = angle_deg.to_radians().cos();
+    let cos = vastu_math::cos(angle_deg.to_radians());
     let mut out = split(m, |a, b| {
         normals[a].normalize().dot(normals[b].normalize()) >= cos - 1e-14
             && tris[a].iter().filter(|i| tris[b].contains(i)).count() == 2

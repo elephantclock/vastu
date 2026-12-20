@@ -1,3 +1,4 @@
+#![cfg_attr(test, allow(clippy::disallowed_methods))] // test-only expectations; build code uses vastu_math
 //! Architectural solids in metres, +Z up. Angles are counterclockwise degrees.
 //!
 //! Build a structure, then append [`openings()`] to its [`Built::cutters`] using

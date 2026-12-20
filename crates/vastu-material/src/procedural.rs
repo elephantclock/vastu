@@ -177,8 +177,9 @@ fn masonry(p: Point, name: &str, metres: f32, pixel: f32, grain: f32) -> Sample 
 }
 
 fn water(p: Point) -> Sample {
-    let wave =
-        |x: f32, y: f32, shift: u32| (TAU * (p.x * x + p.y * y + unit(p.seed >> shift))).sin();
+    let wave = |x: f32, y: f32, shift: u32| {
+        vastu_math::sin(TAU * (p.x * x + p.y * y + unit(p.seed >> shift)))
+    };
     let h = 5. * wave(4., 13., 0) + 2.4 * wave(-7., 19., 16) + 1.5 * wave(13., 31., 32);
     sample(0.0009 * h, 0., 0.002 * h, h)
 }
@@ -187,7 +188,7 @@ fn ground(p: Point, cells: i32, sand: bool, cloud: f32, grain: f32) -> Sample {
     let (d, gap) = p.cellular(cells);
     let pebble = (1. - 4. * d).max(0.) * (6. * gap).min(1.);
     let ripple = if sand {
-        (TAU * (3. * p.x + 28. * p.y + 0.52 * cloud)).sin()
+        vastu_math::sin(TAU * (3. * p.x + 28. * p.y + 0.52 * cloud))
     } else {
         0.
     };
@@ -254,8 +255,9 @@ fn surface(name: &str, p: Point, metres: f32, pixel: f32) -> Sample {
         }
         "wood" | "wood_door" => {
             let q = p.warp(0.042);
-            let radius = ((TAU * q.x).cos() + 0.14 * (TAU * q.y).cos() + 1.17).sqrt();
-            let rings = (TAU * radius * 14.).sin();
+            let radius =
+                (vastu_math::cos(TAU * q.x) + 0.14 * vastu_math::cos(TAU * q.y) + 1.17).sqrt();
+            let rings = vastu_math::sin(TAU * radius * 14.);
             let fibres = p.value(145, 7);
             let tone = 0.045 * rings + 0.06 * fibres + 0.1 * cloud;
             sample(tone, 0.02 * rings, -tone, 0.25 * rings + 0.4 * fibres)
@@ -283,7 +285,7 @@ fn srgb(linear: f32) -> f32 {
     if linear <= 0.0031308 {
         12.92 * linear
     } else {
-        1.055 * linear.powf(1. / 2.4) - 0.055
+        1.055 * vastu_math::powf(linear, 1. / 2.4) - 0.055
     }
 }
 

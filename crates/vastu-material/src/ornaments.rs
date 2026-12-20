@@ -88,7 +88,7 @@ fn floral() -> RgbaImage {
             (398., 1560., -70., 248.),
             (590., 1450., -18., 345.),
         ] {
-            let (s, c) = f32::to_radians(angle).sin_cos();
+            let (s, c) = vastu_math::sin_cos(f32::to_radians(angle));
             let leaf = Transform::from_row(side * c, s, -side * s, c, 1024. + side * x, y);
             for (width, color) in [(0.4, jade), (0.19, [85, 147, 105])] {
                 let mut p = PathBuilder::new();
@@ -108,7 +108,7 @@ fn floral() -> RgbaImage {
         (1674., 1220., 208., carnelian),
     ] {
         for i in 0..8 {
-            let (s, c) = (TAU * i as f32 / 8.).sin_cos();
+            let (s, c) = vastu_math::sin_cos(TAU * i as f32 / 8.);
             let petal = Transform::from_row(c, s, -s, c, x, y);
             for (size, stone) in [(r, color), (r * 0.68, [233, 125, 51])] {
                 let mut p = PathBuilder::new();
@@ -143,7 +143,7 @@ fn ripples(x: u32, y: u32) -> Rgb<u8> {
         (-23., 43., 0.002),
     ] {
         let phase = (u * x as f32 + v * y as f32).rem_euclid(1024.);
-        let slope = a * (TAU * phase / 1024.).cos();
+        let slope = a * vastu_math::cos(TAU * phase / 1024.);
         dx += u * slope;
         dy += v * slope;
     }
@@ -167,9 +167,9 @@ pub fn generate_ornaments(out_dir: impl AsRef<Path>) -> Result<(), Error> {
     // Warped, fine calcite veins across the marble and polished stones.
     for (x, y, pixel) in inlay.enumerate_pixels_mut() {
         let (u, v) = (x as f32 / 69., y as f32 / 97.);
-        let phase = u + v + (u - v + (u * 3. + v).sin() * 0.3).sin();
-        let vein = (phase + 0.05 * (u * 8. - v * 12.).sin()).cos().abs();
-        let shade = (3. * (phase * 0.7).sin() + 4. + 14. / (1. + 70. * vein)) as u8;
+        let phase = u + v + vastu_math::sin(u - v + vastu_math::sin(u * 3. + v) * 0.3);
+        let vein = vastu_math::cos(phase + 0.05 * vastu_math::sin(u * 8. - v * 12.)).abs();
+        let shade = (3. * vastu_math::sin(phase * 0.7) + 4. + 14. / (1. + 70. * vein)) as u8;
         for c in &mut pixel.0[..3] {
             *c = c.saturating_sub(shade);
         }

@@ -525,7 +525,7 @@ pub fn orientation(segs: &[Seg], p: P2) -> f64 {
         })
         .map_or(0.0, |s| {
             let d = geom::sub(s.b, s.a);
-            let a = d[1].atan2(d[0]).to_degrees().rem_euclid(180.0);
+            let a = vastu_math::atan2(d[1], d[0]).to_degrees().rem_euclid(180.0);
             if (a - 180.0).abs() < 1e-9 {
                 0.0
             } else {
@@ -597,7 +597,7 @@ pub fn directions(segs: &[Seg], p: P2) -> Vec<f64> {
     let mut out = vec![orientation(segs, p)];
     for s in segs.iter().filter(|s| geom::seg_dist(p, s.a, s.b) <= TOL) {
         let d = geom::sub(s.b, s.a);
-        let a = geom::mm(d[1].atan2(d[0]).to_degrees().rem_euclid(180.0)) % 180.0;
+        let a = geom::mm(vastu_math::atan2(d[1], d[0]).to_degrees().rem_euclid(180.0)) % 180.0;
         if !out.iter().any(|o| (o - a).abs() < 1e-6) {
             out.push(a);
         }
@@ -607,7 +607,7 @@ pub fn directions(segs: &[Seg], p: P2) -> Vec<f64> {
 
 /// Plan corners of a rectangle `along` × `across` centred at `at`, long side at `deg`.
 pub fn corners(at: P2, along: f64, across: f64, deg: f64) -> [P2; 4] {
-    let (s, c) = deg.to_radians().sin_cos();
+    let (s, c) = vastu_math::sin_cos(deg.to_radians());
     let (d, n) = ([c, s], [-s, c]);
     let pt = |i: f64, j: f64| {
         geom::add(

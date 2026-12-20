@@ -90,7 +90,7 @@ pub fn image_diff(a: &RgbaImage, b: &RgbaImage) -> Result<ImageDiff> {
     let mut score = 0.0;
     let weights: [f64; 8] = std::array::from_fn(|i| {
         let distance = (i as f64 - 3.5) / 1.5;
-        (-0.5 * distance * distance).exp()
+        vastu_math::exp(-0.5 * distance * distance)
     });
     for top in (0..height).step_by(8) {
         for left in (0..width).step_by(8) {

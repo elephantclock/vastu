@@ -1,3 +1,4 @@
+#![allow(clippy::disallowed_methods)] // preview fixture, not a build output
 //! A small repeatable lighting fixture shared by the demo and image regression tests.
 
 use vastu_mesh::{Camera, Material, Mesh, Node, Scene, Transform};

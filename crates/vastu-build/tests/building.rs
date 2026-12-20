@@ -154,7 +154,7 @@ fn villa_structure_is_complete_and_within_limits() {
                 s >= -t / 2.0 - 1e-6 && s <= w.length() + t / 2.0 + 1e-6 && n <= t / 2.0 + 1e-6
             })
         };
-        let (sn, cs) = c.rotation_deg.to_radians().sin_cos();
+        let (sn, cs) = vastu_math::sin_cos(c.rotation_deg.to_radians());
         for k in [-0.5, 0.0, 0.5] {
             let p = [c.at[0] + cs * along * k, c.at[1] + sn * along * k];
             assert!(inside(p), "{} end {p:?} outside its walls", c.id);
@@ -242,35 +242,41 @@ fn villa_is_deterministic_across_cold_builds() {
     assert_eq!(a, hash("examples/villa/build.toml", "b"));
 }
 
-/// Hashes recorded from main before the building work; worlds without buildings must not move.
+/// Output hashes of the worlds without buildings. Re-recorded once when all transcendental math moved to
+/// pure-Rust libm (`vastu-math`) so Linux, macOS and Windows agree bit for bit; they must not move again.
 #[test]
 fn existing_worlds_keep_their_output_hash() {
+    let mut wrong = Vec::new();
     for (world, expected) in [
         (
             "examples/taj/build.toml",
-            "59544894a43ed14b49e828353e61e3f7dbf84c87bb91efd64876bd23d53ee5a6",
+            "bdfdcad6a817da6a6b0ddbd97d4e954984e3eb8c431615ea94e473128272fc09",
         ),
         (
             "templates/courtyard-house/build.toml",
-            "92bef8d0cedcfa4d4f061d8c17727bd9fd6b419ee3de0f5ea57232328f7722d6",
+            "6090b6ced03aa0142af96bbfa786c4b4029abddbf01878c81f9d7e581bba28a6",
         ),
         (
             "templates/hill-fort/build.toml",
-            "3349c993eeb95553a5947050f40845f3ad68d48f7425944ab22d082c8d8f6346",
+            "c81bf5608a0a9d9568165110f3e29802ff99768141f489e5ddeb1816c21f80d0",
         ),
         (
             "templates/minaret/build.toml",
-            "9d0262c2e3eded520a0d2200e64b82af8db7e25b3bc451c3f0e5d5b352488817",
+            "94636a4fc2978791129bf962afee234ebef19bdcd745c516b3269ec978c11cbc",
         ),
         (
             "templates/pavilion-garden/build.toml",
-            "036dcf8fe98fa5a2c51b06127eb6b915a48cbe94cd1c72b27c07318f14703661",
+            "7f14899819c9138155d4eb614e9fb5726e0eccbcb2952dcb6f5448a08321d4fd",
         ),
         (
             "templates/river-village/build.toml",
             "638ee26c22336905416cf27082af48d7bfe0c5e72930358e1ec5da1e1b5048ea",
         ),
     ] {
-        assert_eq!(hash(world, "w"), expected, "{world}");
+        let got = hash(world, "w");
+        if got != expected {
+            wrong.push(format!("{world}: {got}"));
+        }
     }
+    assert!(wrong.is_empty(), "output hash moved:\n{}", wrong.join("\n"));
 }

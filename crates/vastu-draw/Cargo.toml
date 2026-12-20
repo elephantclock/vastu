@@ -8,6 +8,7 @@ repository.workspace = true
 rust-version.workspace = true
 
 [dependencies]
+vastu-math = { path = "../vastu-math" }
 geo = { version = "0.31", default-features = false }
 thiserror = "2"
 vastu-bim = { path = "../vastu-bim" }

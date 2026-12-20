@@ -156,7 +156,7 @@ fn pos(v: f64) -> bool {
 
 fn dir_of(deg: f64) -> P2 {
     let r = deg.to_radians();
-    [r.cos(), r.sin()]
+    [vastu_math::cos(r), vastu_math::sin(r)]
 }
 
 impl<'a> Writer<'a> {

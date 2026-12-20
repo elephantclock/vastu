@@ -520,7 +520,7 @@ fn clear_heights(
         .find(|s| s.level == c.level)
         .and_then(|s| s.ceiling)
         .map_or(0.0, |i| b.slabs[i].thickness);
-    let (sn, cs) = c.rotation_deg.to_radians().sin_cos();
+    let (sn, cs) = vastu_math::sin_cos(c.rotation_deg.to_radians());
     let mut depth = [slab, slab];
     for m in st
         .beams
@@ -629,7 +629,7 @@ fn size_columns(
             // are clear of openings, then one with room for the full length.
             let fit =
                 |angle: f64| {
-                    let (sn, cs) = angle.to_radians().sin_cos();
+                    let (sn, cs) = vastu_math::sin_cos(angle.to_radians());
                     let (d, n) = ([cs, sn], [-sn, cs]);
                     let minus = frame::reach(walls, openings, node, geom::scale(d, -1.0));
                     let plus = frame::reach(walls, openings, node, d);

@@ -163,7 +163,7 @@ impl Prefab {
                 if inherit && (instance.position.is_some() || instance.rotation.is_some()) {
                     let [dx, dy, dz] = instance.position.unwrap_or_default();
                     let rotation = instance.rotation.unwrap_or_default();
-                    let (s, c) = rotation.to_radians().sin_cos();
+                    let (s, c) = vastu_math::sin_cos(rotation.to_radians());
                     let pos = &v["position"];
                     let [x, y, z] = [0, 1, 2].map(|k| pos[k].as_f64().unwrap_or_default());
                     v["position"] = json!([dx + c * x - s * y, dy + s * x + c * y, dz + z]);

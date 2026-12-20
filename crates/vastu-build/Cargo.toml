@@ -8,8 +8,9 @@ repository.workspace = true
 rust-version.workspace = true
 
 [dependencies]
+vastu-math = { path = "../vastu-math" }
 bincode = "1.3.3"
-glam = "0.30"
+glam = { version = "0.30", features = ["libm"] }
 # The Rust compiler fork of Rayon omits the singleton links marker, which
 # this workspace’s pure-Rust gate interprets as a native library.
 rayon = { package = "rustc-rayon", version = "0.5.1" }

@@ -1,3 +1,4 @@
+#![allow(clippy::disallowed_methods)] // preview rasteriser and GPU path: never part of a build output hash
 //! Synchronous headless previews of Z-up Vastu scenes.
 //!
 //! The renderer uses wgpu's native implementation directly to keep the optional

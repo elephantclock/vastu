@@ -580,7 +580,7 @@ impl<'a> Context<'a> {
     /// Plan sample points on the stair run with the height of the walking surface above
     /// the lower level's floor. Mirrors the stair geometry built by the building compiler.
     fn stair_samples(&self, s: &vastu_bim::Stair, rise: f64) -> Vec<(P2, f64)> {
-        let (sin, cos) = s.direction_deg.to_radians().sin_cos();
+        let (sin, cos) = vastu_math::sin_cos(s.direction_deg.to_radians());
         let to_plan = |lx: f64, ly: f64| {
             [
                 s.origin[0] + cos * lx - sin * ly,

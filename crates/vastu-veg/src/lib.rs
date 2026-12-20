@@ -1,3 +1,4 @@
+#![cfg_attr(test, allow(clippy::disallowed_methods))] // test-only expectations; build code uses vastu_math
 //! Seeded vegetation in metres, rooted at the origin with +Z up.
 //! Supply a seed derived from the world seed and node ID. Scatter starts at
 //! Z=0 and supports up to a million path stations or bounding grid cells.
@@ -175,11 +176,11 @@ impl Tree {
         self.loft(1, [(12, 8), (8, 5), (6, 2)], |i, rings, p| {
             // Compensate for chords cutting inside the curved surface.
             let fill = 0.94 + 0.54 / rings as f64;
-            let (r, z) = (PI * i as f64 / (rings + 1) as f64).sin_cos();
+            let (r, z) = vastu_math::sin_cos(PI * i as f64 / (rings + 1) as f64);
             let axes = size * dvec3(fill, fill, 1.);
             let unit = (p * r).extend(-z);
             // Break up round outlines without moving the top and bottom poles.
-            let lobes = (4. * p.to_angle() + 3. * z + phase).sin();
+            let lobes = vastu_math::sin(4. * p.to_angle() + 3. * z + phase);
             let spread = 1. + 0.10 * r * lobes;
             let point = center + axes * unit * dvec3(spread, spread, 1.);
             // Soften intersections by sharing some of the overall crown's shading.
@@ -209,7 +210,7 @@ impl Tree {
             let droop = 3.7 + 3. * self.rng.unit();
             self.loft(1, [(12, 16), (8, 10), (5, 5)], |j, rings, p| {
                 let t = j as f64 / (rings + 1) as f64;
-                let (sin, cos) = (PI * t).sin_cos();
+                let (sin, cos) = vastu_math::sin_cos(PI * t);
                 let fill = 0.95 + 0.8 / rings as f64;
                 let q = p * sin * fill;
                 let point = top

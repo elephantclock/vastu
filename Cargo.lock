@@ -547,6 +547,9 @@ name = "glam"
 version = "0.30.10"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "19fc433e8437a212d1b6f1e68c7824af3aed907da60afa994e7f542d18d12aa9"
+dependencies = [
+ "libm",
+]
 
 [[package]]
 name = "gltf"
@@ -1621,6 +1624,7 @@ dependencies = [
  "glam",
  "thiserror",
  "vastu-geom",
+ "vastu-math",
  "vastu-mesh",
 ]
 
@@ -1638,6 +1642,7 @@ version = "0.0.1"
 dependencies = [
  "vastu-bim",
  "vastu-build",
+ "vastu-math",
  "vastu-schema",
 ]
 
@@ -1660,6 +1665,7 @@ dependencies = [
  "vastu-export",
  "vastu-geom",
  "vastu-material",
+ "vastu-math",
  "vastu-mesh",
  "vastu-schema",
  "vastu-structure",
@@ -1679,6 +1685,7 @@ dependencies = [
  "vastu-csg",
  "vastu-geom",
  "vastu-material",
+ "vastu-math",
  "vastu-mesh",
 ]
 
@@ -1698,6 +1705,7 @@ dependencies = [
  "vastu-draw",
  "vastu-ifc",
  "vastu-material",
+ "vastu-math",
  "vastu-mesh",
  "vastu-render",
  "vastu-replay",
@@ -1733,6 +1741,7 @@ dependencies = [
  "geo",
  "thiserror",
  "vastu-bim",
+ "vastu-math",
 ]
 
 [[package]]
@@ -1755,6 +1764,7 @@ dependencies = [
  "proptest",
  "rstar",
  "thiserror",
+ "vastu-math",
  "vastu-mesh",
 ]
 
@@ -1766,6 +1776,7 @@ dependencies = [
  "vastu-bim",
  "vastu-build",
  "vastu-core",
+ "vastu-math",
  "vastu-schema",
 ]
 
@@ -1777,7 +1788,15 @@ dependencies = [
  "serde_json",
  "thiserror",
  "tiny-skia",
+ "vastu-math",
  "vastu-mesh",
+]
+
+[[package]]
+name = "vastu-math"
+version = "0.0.1"
+dependencies = [
+ "libm",
 ]
 
 [[package]]
@@ -1785,6 +1804,7 @@ name = "vastu-mesh"
 version = "0.0.1"
 dependencies = [
  "serde",
+ "vastu-math",
 ]
 
 [[package]]
@@ -1814,6 +1834,7 @@ dependencies = [
  "vastu-build",
  "vastu-core",
  "vastu-geom",
+ "vastu-math",
  "vastu-mesh",
  "vastu-render",
  "vastu-schema",
@@ -1830,6 +1851,7 @@ dependencies = [
  "vastu-bim",
  "vastu-build",
  "vastu-core",
+ "vastu-math",
  "vastu-schema",
 ]
 
@@ -1847,6 +1869,7 @@ dependencies = [
  "toml",
  "vastu-bim",
  "vastu-core",
+ "vastu-math",
 ]
 
 [[package]]
@@ -1868,6 +1891,7 @@ dependencies = [
  "thiserror",
  "vastu-bim",
  "vastu-core",
+ "vastu-math",
 ]
 
 [[package]]
@@ -1875,6 +1899,7 @@ name = "vastu-terrain"
 version = "0.0.1"
 dependencies = [
  "thiserror",
+ "vastu-math",
  "vastu-mesh",
 ]
 
@@ -1884,6 +1909,7 @@ version = "0.0.1"
 dependencies = [
  "glam",
  "thiserror",
+ "vastu-math",
  "vastu-mesh",
 ]
 
@@ -1896,6 +1922,7 @@ dependencies = [
  "serde",
  "serde_json",
  "thiserror",
+ "vastu-math",
  "vastu-mesh",
 ]
 

@@ -1,3 +1,4 @@
+#![cfg_attr(test, allow(clippy::disallowed_methods))] // test-only expectations; build code uses vastu_math
 //! Deterministic, scrub-friendly replays of Vastu build events.
 
 use glam::DVec3;
