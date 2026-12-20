@@ -295,14 +295,15 @@ impl Occupancy {
             .map(|p| band(space, p, prof.kind))
             .collect();
         for e in &self.entries {
-            if e.owner == prof.owner || (e.class == Class::Electrical && pclass == Class::Electrical)
+            if e.owner == prof.owner
+                || (e.class == Class::Electrical && pclass == Class::Electrical)
             {
                 continue;
             }
             let at_source = e.ends.iter().any(|k| {
-                sources
-                    .get(k)
-                    .is_some_and(|p| (p[0] - e.x).hypot(p[1] - e.y) < SHARED_SOURCE)
+                sources.get(k).is_some_and(|p| {
+                    ((p[0] - e.x).powi(2) + (p[1] - e.y).powi(2)).sqrt() < SHARED_SOURCE
+                })
             });
             if at_source {
                 continue;
@@ -312,7 +313,7 @@ impl Occupancy {
             for (slot, &k) in ends.iter_mut().zip(&e.ends) {
                 if k != NONE && own.contains(&k) {
                     let p = self.at[k as usize];
-                    if (p[0] - e.x).hypot(p[1] - e.y) < SHARED {
+                    if ((p[0] - e.x).powi(2) + (p[1] - e.y).powi(2)).sqrt() < SHARED {
                         *slot = k;
                     }
                 }

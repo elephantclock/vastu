@@ -195,11 +195,7 @@ pub(crate) fn route(
             .iter()
             .any(|f| &f.id == id && drainage::is_soil(&f.kind));
         // Runs ending at this terminal are not compared with the new run.
-        let patch: Vec<(usize, u8)> = r
-            .own
-            .and_then(|o| o.get(id))
-            .cloned()
-            .unwrap_or_default();
+        let patch: Vec<(usize, u8)> = r.own.and_then(|o| o.get(id)).cloned().unwrap_or_default();
         let mut saved = Vec::with_capacity(patch.len());
         if let Some(m) = r.mask.as_mut() {
             for &(c, v) in &patch {
@@ -405,7 +401,8 @@ impl Router<'_> {
                     }
                     // The elbow from the cell to the element must not pass another drop.
                     let [cx, cy] = p.centre(c);
-                    let steps = ((cx - at[0]).hypot(cy - at[1]) / 0.05).ceil() as usize;
+                    let steps = (((cx - at[0]).powi(2) + (cy - at[1]).powi(2)).sqrt() / 0.05).ceil()
+                        as usize;
                     if (1..steps).any(|k| {
                         let t = k as f64 / steps as f64;
                         let (x, y) = (cx + (at[0] - cx) * t, cy + (at[1] - cy) * t);
@@ -575,9 +572,10 @@ impl Router<'_> {
                 && self.passable(q, n)
             {
                 // A riser passes every service between the two planes' lanes.
-                let hit = self.mask.as_ref().is_some_and(|m| {
-                    m[target.offset + n] & E_V != 0 || m[p.offset + c] & E_V != 0
-                });
+                let hit = self
+                    .mask
+                    .as_ref()
+                    .is_some_and(|m| m[target.offset + n] & E_V != 0 || m[p.offset + c] & E_V != 0);
                 out.push((
                     (target.offset + n) * 5 + 4,
                     cost + if hit { OVERLAP } else { 0 },

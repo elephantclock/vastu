@@ -34,8 +34,8 @@ pub mod electrical_size;
 pub mod fire;
 mod fire_loop;
 // w24-svc-coord: shared occupancy for coordinated routing
-mod occupancy;
 pub mod hvac;
+mod occupancy;
 pub mod plumbing;
 mod plumbing_net;
 pub mod router;
@@ -113,7 +113,8 @@ pub fn design(
     // --- Coordination block (w24-svc-coord): route in priority order against a shared
     // occupancy, so each system keeps clear of the services placed before it. ---
     let mut occ = occupancy::Occupancy::new(pack);
-    let groups: Vec<Option<Vec<(Id, Vec<Id>)>>> = out
+    type Groups = Option<Vec<(Id, Vec<Id>)>>;
+    let groups: Vec<Groups> = out
         .systems
         .iter()
         .map(|s| s.auto.then(|| hvac::groups(building, s, pack)).flatten())
