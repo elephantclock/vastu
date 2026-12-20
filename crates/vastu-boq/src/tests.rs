@@ -541,3 +541,194 @@ fn header_carries_project_revision_status_and_date() {
     ));
     assert!(sheet.contains("Status: For review"));
 }
+
+// ---- services (w23-svc-ifc-boq) ---------------------------------------------------------
+
+fn seg(
+    id: &str,
+    from: &str,
+    to: &str,
+    route: Vec<P3>,
+    size: Option<SegmentSize>,
+    m: &str,
+) -> Segment {
+    Segment {
+        id: id.into(),
+        from: from.into(),
+        to: to.into(),
+        route,
+        size,
+        material: m.into(),
+    }
+}
+
+fn node(id: &str, p: P3, kind: NodeKind) -> Node {
+    Node {
+        id: id.into(),
+        position: p,
+        kind,
+    }
+}
+
+/// Hot water tee: source -> j (5 m, DN25) -> a (2 m, DN20) and -> b (3 m + 2 m with one bend, DN20).
+fn with_services() -> Building {
+    let mut b = small();
+    let pipe = |n: f64| Some(SegmentSize::Pipe { nominal_mm: n });
+    b.systems.push(System {
+        id: "hw".into(),
+        kind: SystemKind::HotWater,
+        name: "HW".into(),
+        nodes: vec![
+            node(
+                "src",
+                [0.0, 0.0, 1.0],
+                NodeKind::Source {
+                    element: "f1".into(),
+                },
+            ),
+            node("j", [5.0, 0.0, 1.0], NodeKind::Junction),
+            node(
+                "a",
+                [7.0, 0.0, 1.0],
+                NodeKind::Terminal {
+                    element: "f2".into(),
+                },
+            ),
+            node("b", [7.0, 3.0, 1.0], NodeKind::Cap),
+        ],
+        segments: vec![
+            seg("s1", "src", "j", vec![], pipe(25.0), "pp_r"),
+            seg("s2", "j", "a", vec![], pipe(20.0), "pp_r"),
+            seg(
+                "s3",
+                "j",
+                "b",
+                vec![[5.0, 3.0, 1.0], [5.0, 3.0, 1.0]],
+                pipe(20.0),
+                "pp_r",
+            ),
+        ],
+        auto: false,
+        terminals: vec![],
+    });
+    b.systems.push(System {
+        id: "sa".into(),
+        kind: SystemKind::HvacSupply,
+        name: "SA".into(),
+        nodes: vec![
+            node("p", [0.0, 0.0, 2.5], NodeKind::Junction),
+            node("q", [4.0, 0.0, 2.5], NodeKind::Cap),
+        ],
+        segments: vec![seg(
+            "d1",
+            "p",
+            "q",
+            vec![],
+            Some(SegmentSize::Duct {
+                width_mm: 300.0,
+                height_mm: 200.0,
+            }),
+            "galvanised_steel",
+        )],
+        auto: false,
+        terminals: vec![],
+    });
+    b.circuits.push(Circuit {
+        id: "c1".into(),
+        board: "db".into(),
+        way: 1,
+        purpose: CircuitPurpose::Lighting,
+        protective_device_a: 10,
+        devices: vec!["x".into(), "y".into()],
+        cable: Some(SegmentSize::Cable {
+            cores: 3,
+            csa_mm2: 1.5,
+        }),
+        route: vec![[0.0, 0.0, 2.5], [10.0, 0.0, 2.5]],
+    });
+    b
+}
+
+#[test]
+fn services_sections_by_hand() {
+    let q = quantities(&with_services());
+    let pipe25 = find(&q, "Services: pipework", "25 mm, system hw", "m");
+    assert_eq!(pipe25.quantity, 5.0);
+    let pipe20 = find(&q, "Services: pipework", "20 mm, system hw", "m");
+    assert_eq!(pipe20.quantity, 7.0);
+    // the duplicated route point does not add a zero piece or a bend
+    let bends = find(&q, "Services: pipe fittings", "Pipe bend pp_r, 20 mm", "nr");
+    assert_eq!(bends.quantity, 1.0);
+    let tees = find(&q, "Services: pipe fittings", "Pipe tee", "nr");
+    assert_eq!(tees.quantity, 1.0);
+    assert_eq!(
+        find(
+            &q,
+            "Services: insulation",
+            "hot water pipe pp_r, 20 mm",
+            "m"
+        )
+        .quantity,
+        7.0
+    );
+    assert_eq!(
+        find(
+            &q,
+            "Services: ductwork",
+            "300 x 200 mm, system sa, length",
+            "m"
+        )
+        .quantity,
+        4.0
+    );
+    assert_eq!(
+        find(&q, "Services: ductwork", "sheet area", "m2").quantity,
+        4.0
+    );
+    assert_eq!(
+        find(&q, "Services: cabling", "route length", "m").quantity,
+        10.0
+    );
+    // 1.5 m board tail + 2 x 0.5 m drops
+    assert_eq!(
+        find(&q, "Services: cabling", "allowance for board tail", "m").quantity,
+        2.5
+    );
+    assert_eq!(find(&q, "Services: cabling", "waste", "m").quantity, 1.25);
+    assert_eq!(
+        find(&q, "Services: containment", "final circuit", "m").quantity,
+        10.0
+    );
+    assert_eq!(
+        find(
+            &q,
+            "Services: terminals and equipment",
+            "source on hw",
+            "nr"
+        )
+        .quantity,
+        1.0
+    );
+    assert!(
+        q.notes
+            .iter()
+            .any(|n| n.contains("Preliminary: requires MEP engineer"))
+    );
+}
+
+#[test]
+fn services_do_not_move_other_references() {
+    let plain = quantities(&small());
+    let svc = quantities(&with_services());
+    // existing sections keep their references; services sections come after all others
+    for (a, b) in plain.items.iter().zip(&svc.items) {
+        assert_eq!(a.reference, b.reference);
+    }
+    assert!(
+        plain
+            .items
+            .iter()
+            .all(|i| !i.section.starts_with("Services"))
+    );
+    assert_eq!(quantities(&with_services()), svc);
+}

@@ -19,8 +19,12 @@
 //! - Fixtures and devices as small placed boxes: IfcSanitaryTerminal, IfcWasteTerminal,
 //!   IfcElectricAppliance, IfcOutlet, IfcSwitchingDevice, IfcLightFixture, IfcSensor.
 //!
+//! - Services (see `services.rs`): IfcDistributionSystem per network, pipe, duct and cable
+//!   segments with swept solids, fittings, equipment and group assignment of terminals.
+//!
 //! Not for construction: requires review and stamp by a licensed engineer.
 
+mod services;
 mod step;
 mod structural;
 
@@ -147,6 +151,8 @@ struct Writer<'a> {
     in_building: Vec<Ref>,
     /// IfcSlab per architectural slab id.
     slab_refs: BTreeMap<&'a str, Ref>,
+    /// Exported fixture, device and equipment elements by model id (for group assignment).
+    elem_refs: BTreeMap<String, Ref>,
 }
 
 /// Positive and not NaN.
@@ -192,6 +198,7 @@ impl<'a> Writer<'a> {
             building: None,
             in_building: vec![],
             slab_refs: BTreeMap::new(),
+            elem_refs: BTreeMap::new(),
         })
     }
 
@@ -399,6 +406,8 @@ impl<'a> Writer<'a> {
         self.spaces_quantities()?;
         self.fixtures()?;
         self.devices()?;
+        self.equipment()?;
+        self.services()?;
         self.relationships()
     }
 
@@ -1120,6 +1129,7 @@ impl<'a> Writer<'a> {
             &format!(",{predefined}"),
         )?;
         self.finite(id)?;
+        self.elem_refs.entry(id.to_owned()).or_insert(e);
         self.contained.entry(level).or_default().push(e);
         if let Some(space) = space {
             self.in_space.entry(space).or_default().push(e);

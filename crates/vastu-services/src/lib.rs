@@ -35,6 +35,9 @@ pub mod plumbing;
 mod plumbing_net;
 pub mod router;
 mod space;
+// w23-svc-ifc-boq: shared take-off for IFC and BOQ
+pub mod takeoff;
+// end w23-svc-ifc-boq
 
 pub use checks::check;
 pub use connect::{connection_point, connects, terminals};

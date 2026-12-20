@@ -1644,6 +1644,7 @@ dependencies = [
  "vastu-build",
  "vastu-math",
  "vastu-schema",
+ "vastu-services",
 ]
 
 [[package]]
@@ -1781,6 +1782,7 @@ dependencies = [
  "vastu-core",
  "vastu-math",
  "vastu-schema",
+ "vastu-services",
 ]
 
 [[package]]
