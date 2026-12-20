@@ -24,8 +24,9 @@
 //! 5. The grown tree is written as nodes (elements, junctions where runs branch, a riser
 //!    node per plane a vertical run touches) and segments with bend points.
 
+use crate::occupancy::{E_V, E_X, E_Y, Mask, W_X, W_Y};
 use crate::space::{
-    self, BLOCK, CELL, EXTERNAL, PlaneKind, SHAFT, Space, WALL_ANY, WALL_X, WALL_Y,
+    self, BLOCK, CELL, EXTERNAL, Plane, PlaneKind, SHAFT, Space, WALL_ANY, WALL_X, WALL_Y,
 };
 use crate::{Finding, connection_point, drainage};
 use std::cmp::Reverse;
@@ -37,6 +38,10 @@ const BEND: u32 = 30;
 const WALL: u32 = 100;
 const RISE: u32 = 50;
 const ENTRY: u32 = 300;
+/// Step that would overlap another service or a column (w24-svc-coord occupancy).
+const OVERLAP: u32 = 2000;
+/// Step inside the clearance to another service.
+const NEAR: u32 = 200;
 const NONE: u32 = u32::MAX;
 const DIRS: [(i64, i64); 4] = [(1, 0), (-1, 0), (0, 1), (0, -1)];
 
@@ -60,6 +65,9 @@ struct Hang {
 
 struct Router<'a> {
     space: &'a Space,
+    /// Occupancy flags per global cell (`crate::occupancy`), if coordinated.
+    mask: Option<Vec<u8>>,
+    own: Option<&'a std::collections::BTreeMap<Id, Vec<(usize, u8)>>>,
     kind: SystemKind,
     gravity: bool,
     vertices: Vec<Vertex>,
@@ -79,11 +87,14 @@ pub(crate) fn route(
     pack: &RulePack,
     system: &mut System,
     terminals: &[Id],
+    mask: Option<&Mask>,
     findings: &mut Vec<Finding>,
 ) {
     let kind = system.kind;
     let mut r = Router {
         space,
+        mask: mask.map(|m| m.bits.clone()),
+        own: mask.map(|m| &m.own),
         kind,
         gravity: kind.is_gravity(),
         vertices: Vec::new(),
@@ -175,9 +186,27 @@ pub(crate) fn route(
             .fixtures
             .iter()
             .any(|f| &f.id == id && drainage::is_soil(&f.kind));
+        // Runs ending at this terminal are not compared with the new run.
+        let patch: Vec<(usize, u8)> = r
+            .own
+            .and_then(|o| o.get(id))
+            .cloned()
+            .unwrap_or_default();
+        let mut saved = Vec::with_capacity(patch.len());
+        if let Some(m) = r.mask.as_mut() {
+            for &(c, v) in &patch {
+                saved.push((c, m[c]));
+                m[c] = v;
+            }
+        }
         let joined = r
             .snap(b, &level, at)
             .and_then(|(plane, cell)| r.join(plane, cell));
+        if let Some(m) = r.mask.as_mut() {
+            for (c, v) in saved {
+                m[c] = v;
+            }
+        }
         match joined {
             Some(v) => r.hangs.push(Hang {
                 vertex: v,
@@ -214,7 +243,7 @@ pub(crate) fn route(
     system.segments = segments;
 }
 
-/// Lane below the top of a plane for each kind, metres, so services stack without overlap.
+/// Lane below the top of a plane for each kind, metres (buried and roof runs).
 fn lane(kind: SystemKind) -> f64 {
     use SystemKind::*;
     match kind {
@@ -228,6 +257,47 @@ fn lane(kind: SystemKind) -> f64 {
         HvacSupply | HvacReturn => 0.15,
         Drainage | Rainwater | Condensate => 0.0,
     }
+}
+
+/// Deepest duct the ceiling-void lane is set for (practice), metres: ducts hang tight under
+/// the beam soffits down to this depth.
+pub(crate) const DUCT_BAND: f64 = 0.3;
+
+/// z of a pressure system's horizontal runs in a plane (w24-svc-coord); for gravity
+/// systems the height their fall starts from.
+///
+/// Ceiling voids 0.45 m deep or more are banded from the sizes the villa sizing gives
+/// (practice): ducts tight under the soffits (centre `DUCT_BAND / 2` below the top), vents
+/// with the drains at the top, then two pipe lanes (cold water, transfer and condensate
+/// above; hot water and refrigerant below) and cables on a tray band just above the
+/// ceiling. Shallower voids spread the same order over their depth. Buried and roof runs
+/// keep a lane per kind below the top of the plane.
+pub(crate) fn lane_z(p: &Plane, kind: SystemKind) -> f64 {
+    use SystemKind::*;
+    if p.kind != PlaneKind::Void {
+        return (p.hi - lane(kind)).max(p.lo);
+    }
+    let depth = p.hi - p.lo;
+    let z = if depth >= 0.45 {
+        match kind {
+            HvacSupply | HvacReturn => p.hi - DUCT_BAND / 2.0,
+            Vent | Drainage | Rainwater => p.hi - 0.05,
+            ColdWater | Condensate => p.lo + 0.135,
+            HotWater | Refrigerant => p.lo + 0.075,
+            Power | Lighting | Data | FireAlarm => p.lo + 0.02,
+        }
+    } else {
+        // Shallow void: spread the lanes over the whole depth (ducts on the centre line).
+        let f = match kind {
+            HvacSupply | HvacReturn => 0.5,
+            Vent | Drainage | Rainwater => 0.9,
+            ColdWater | Condensate => 0.65,
+            HotWater | Refrigerant => 0.4,
+            Power | Lighting | Data | FireAlarm => 0.12,
+        };
+        p.lo + f * depth
+    };
+    z.clamp(p.lo, p.hi)
 }
 
 impl Router<'_> {
@@ -393,6 +463,15 @@ impl Router<'_> {
             if heading < 4 && heading != d {
                 cost += BEND;
             }
+            if let Some(m) = &self.mask {
+                let bits = m[p.offset + n];
+                let (e, w) = if d < 2 { (E_X, W_X) } else { (E_Y, W_Y) };
+                if bits & e != 0 {
+                    cost += OVERLAP;
+                } else if bits & w != 0 {
+                    cost += NEAR;
+                }
+            }
             out.push(((p.offset + n) * 5 + d, cost));
         }
         // Vertical moves: shafts and external-wall risers.
@@ -404,7 +483,14 @@ impl Router<'_> {
             if let Some(n) = target.cell(gi, gj)
                 && self.passable(q, n)
             {
-                out.push(((target.offset + n) * 5 + 4, cost));
+                let hit = self
+                    .mask
+                    .as_ref()
+                    .is_some_and(|m| m[target.offset + n] & E_V != 0);
+                out.push((
+                    (target.offset + n) * 5 + 4,
+                    cost + if hit { OVERLAP } else { 0 },
+                ));
             }
         };
         if here & SHAFT != 0 {
@@ -631,16 +717,7 @@ impl Router<'_> {
         let mut z = vec![f64::INFINITY; n];
         if !self.gravity {
             for (v, x) in self.vertices.iter().enumerate() {
-                let p = &self.space.planes[x.plane];
-                // HVAC block (w22-hvac): ducts run on the centre line of the void so that
-                // the deepest duct that fits is as deep as the void.
-                let duct = matches!(self.kind, SystemKind::HvacSupply | SystemKind::HvacReturn)
-                    && p.kind == PlaneKind::Void;
-                z[v] = if duct {
-                    (p.hi + p.lo) / 2.0
-                } else {
-                    (p.hi - lane(self.kind)).max(p.lo)
-                };
+                z[v] = lane_z(&self.space.planes[x.plane], self.kind);
             }
             return z;
         }
@@ -656,6 +733,9 @@ impl Router<'_> {
             let p = &self.space.planes[x.plane];
             let (cap, floor) = if p.kind == PlaneKind::Ground {
                 (self.space.drain_top, f64::NEG_INFINITY)
+            } else if self.kind == SystemKind::Condensate && p.kind == PlaneKind::Void {
+                // Condensate drops to the pipe lanes, clear of the ducts (w24-svc-coord).
+                (lane_z(p, SystemKind::Condensate), p.lo)
             } else {
                 (p.hi, p.lo)
             };

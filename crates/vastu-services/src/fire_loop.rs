@@ -57,6 +57,7 @@ pub(crate) fn add_return(
     space: &Space,
     pack: &RulePack,
     system: &mut System,
+    occupied: Option<&crate::occupancy::Mask>,
     findings: &mut Vec<Finding>,
 ) {
     let Some(src) = system
@@ -142,6 +143,7 @@ pub(crate) fn add_return(
         pack,
         &mut tmp,
         std::slice::from_ref(element),
+        occupied,
         &mut ignore,
     );
     let Some((pts, _)) = path(&tmp, &src.id, &target.id) else {

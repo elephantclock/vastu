@@ -509,14 +509,25 @@ pub(crate) fn route_groups(
     pack: &RulePack,
     system: &mut System,
     groups: &[(Id, Vec<Id>)],
+    mask: Option<&crate::occupancy::Mask>,
     findings: &mut Vec<Finding>,
 ) {
-    let sources: Vec<_> = system
+    let mut sources: Vec<_> = system
         .nodes
         .iter()
         .filter(|n| matches!(n.kind, NodeKind::Source { .. }))
         .cloned()
         .collect();
+    // Coordination (w24-svc-coord): ducts start at the unit's own supply or return spigot.
+    if matches!(system.kind, SystemKind::HvacSupply | SystemKind::HvacReturn) {
+        for n in &mut sources {
+            if let NodeKind::Source { element } = &n.kind
+                && let Some((_, at)) = crate::connection_point(b, element, system.kind)
+            {
+                n.position = at;
+            }
+        }
+    }
     let mut nodes = sources.clone();
     let mut segments = Vec::new();
     let (mut j, mut r, mut s) = (0, 0, 0);
@@ -530,7 +541,7 @@ pub(crate) fn route_groups(
         let mut sub = system.clone();
         sub.nodes = vec![node.clone()];
         sub.segments.clear();
-        router::route(b, space, pack, &mut sub, terminals, findings);
+        router::route(b, space, pack, &mut sub, terminals, mask, findings);
         let mut rename: BTreeMap<Id, Id> = BTreeMap::new();
         for n in sub.nodes {
             match n.kind {

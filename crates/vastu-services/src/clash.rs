@@ -101,14 +101,14 @@ impl ClashReport {
 }
 
 #[derive(Clone, Copy, PartialEq)]
-enum Section {
+pub(crate) enum Section {
     Round(f64),
     Rect(f64, f64),
 }
 
 impl Section {
     /// Half size used for the swept box and clearance (equivalent round for rect).
-    fn radius(self) -> f64 {
+    pub(crate) fn radius(self) -> f64 {
         match self {
             Self::Round(d) => d / 2.0,
             Self::Rect(w, h) => (w * h).sqrt() / 2.0,
@@ -131,7 +131,7 @@ fn up10(v: f64) -> f64 {
 }
 
 #[derive(Clone, Copy, PartialEq)]
-enum Class {
+pub(crate) enum Class {
     Water,
     Electrical,
     Other,
@@ -149,7 +149,7 @@ struct Run {
     ends: BTreeSet<String>,
 }
 
-fn class(kind: SystemKind) -> Class {
+pub(crate) fn class(kind: SystemKind) -> Class {
     match kind {
         SystemKind::ColdWater
         | SystemKind::HotWater
@@ -164,7 +164,7 @@ fn class(kind: SystemKind) -> Class {
 }
 
 /// Practice default sizes of unsized runs.
-fn section(size: Option<&SegmentSize>, kind: SystemKind) -> Section {
+pub(crate) fn section(size: Option<&SegmentSize>, kind: SystemKind) -> Section {
     match size {
         // Pipe outside diameter is taken as 1.1 x nominal bore (practice).
         Some(SegmentSize::Pipe { nominal_mm }) => Section::Round(nominal_mm * 1.1 / 1000.0),

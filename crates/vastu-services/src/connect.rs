@@ -61,9 +61,14 @@ fn elevation(b: &Building, level: &str) -> Option<f64> {
     b.levels.iter().find(|l| l.id == level).map(|l| l.elevation)
 }
 
+/// Offset of the supply (+x) and return (-x) duct spigots from the centre of a ducted indoor
+/// unit, in its own frame, metres (practice).
+pub const AHU_SPIGOT: f64 = 0.35;
+
 /// Level and absolute position where `id` connects to a system of `kind`. Fixtures use their
 /// explicit connection for that kind, else the practice heights in [`plumbing`] (drainage
-/// and vents connect at floor level); devices and equipment connect at their own position.
+/// and vents connect at floor level); devices and equipment connect at their own position,
+/// or at an explicit equipment connection, or (ducted indoor units) at [`AHU_SPIGOT`].
 pub fn connection_point(b: &Building, id: &str, kind: SystemKind) -> Option<(Id, P3)> {
     if let Some(f) = b.fixtures.iter().find(|f| f.id == id) {
         let level = &b.rooms.iter().find(|r| r.id == f.room)?.level;
@@ -88,6 +93,28 @@ pub fn connection_point(b: &Building, id: &str, kind: SystemKind) -> Option<(Id,
     if let Some(e) = b.equipment.iter().find(|e| e.id == id) {
         let z0 = elevation(b, &e.level)?;
         let [x, y, z] = e.position;
+        // Coordination (w24-svc-coord): explicit equipment connections, and separate supply
+        // and return spigots on ducted indoor units (practice), so the two ducts leave the
+        // unit apart instead of from one point.
+        let offset = match e.connections.iter().find(|c| c.system == kind) {
+            Some(c) => Some((c.at[0], c.at[1], z0 + c.at[2])),
+            None => match (&e.kind, kind) {
+                (vastu_bim::EquipmentKind::AcIndoor { .. }, SystemKind::HvacSupply) => {
+                    Some((AHU_SPIGOT, 0.0, z0 + z))
+                }
+                (vastu_bim::EquipmentKind::AcIndoor { .. }, SystemKind::HvacReturn) => {
+                    Some((-AHU_SPIGOT, 0.0, z0 + z))
+                }
+                _ => None,
+            },
+        };
+        if let Some((dx, dy, zc)) = offset {
+            let (s, co) = vastu_math::sin_cos(e.rotation_deg.to_radians());
+            return Some((
+                e.level.clone(),
+                [x + dx * co - dy * s, y + dx * s + dy * co, zc],
+            ));
+        }
         return Some((e.level.clone(), [x, y, z0 + z]));
     }
     let d = b.devices.iter().find(|d| d.id == id)?;
