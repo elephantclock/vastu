@@ -152,7 +152,23 @@ pub(super) fn run(o: Options) -> Report {
                 vastu_worker::setout_pages(&docs.setting_out),
             ),
         ];
-        for (stem, tables, pages) in &sets {
+        let mut sets: Vec<(
+            String,
+            Vec<vastu_worker::TableDoc>,
+            Vec<vastu_worker::Page>,
+            bool,
+        )> = sets
+            .into_iter()
+            .map(|(a, b, c)| (a.to_string(), b, c, false))
+            .collect();
+        // Services documents (w23-svc-clash): sleeves, first fix, inspection chambers.
+        if let Some(sv) = &docs.services {
+            for (stem, tables) in sv.sets() {
+                let pages = vastu_worker::services_pages(&tables);
+                sets.push((stem.to_string(), tables, pages, true));
+            }
+        }
+        for (stem, tables, pages, mep) in &sets {
             if formats.iter().any(|f| f == "csv") {
                 for t in tables {
                     write(
@@ -168,7 +184,18 @@ pub(super) fn run(o: Options) -> Report {
                 )?;
             }
             if formats.iter().any(|f| f == "pdf") {
-                let bytes = vastu_worker::pdf(&building, date, revision, pages).map_err(wp)?;
+                let bytes = if *mep {
+                    vastu_worker::pdf_notes(
+                        &building,
+                        date,
+                        revision,
+                        pages,
+                        &[vastu_worker::MEP_NOTE],
+                    )
+                } else {
+                    vastu_worker::pdf(&building, date, revision, pages)
+                }
+                .map_err(wp)?;
                 write(&format!("{stem}.pdf"), bytes)?;
             }
         }
@@ -184,6 +211,8 @@ pub(super) fn run(o: Options) -> Report {
             "bars": docs.bbs.rows.len(),
             "steel_kg": (docs.bbs.total_kg * 10.0).round() / 10.0,
             "pours": docs.pours.iter().map(|p| &p.id).collect::<Vec<_>>(),
+            "sleeves": docs.services.as_ref().map_or(0, |s| s.sleeves.len()),
+            "chambers": docs.services.as_ref().map_or(0, |s| s.chambers.len()),
             "files": files,
         }),
         ds,

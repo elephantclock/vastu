@@ -84,6 +84,7 @@ pub fn library() -> BTreeMap<String, Material> {
         ("svc_power", [0.90, 0.40, 0.02], 0.6, 0.),
         ("svc_data", [0.05, 0.50, 0.15], 0.6, 0.),
         ("svc_fire_alarm", [0.85, 0.01, 0.01], 0.6, 0.),
+        ("svc_circuit", [0.95, 0.75, 0.10], 0.6, 0.),
     ] {
         map.insert(
             name.into(),

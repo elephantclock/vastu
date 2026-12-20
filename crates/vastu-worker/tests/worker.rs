@@ -313,3 +313,64 @@ fn huge_tables_never_overflow_a_page() {
     let text = String::from_utf8_lossy(&bytes);
     assert!(text.matches("/Type /Page /Parent").count() > 50);
 }
+
+// --- services documents (w23-svc-clash) ---
+
+#[test]
+fn villa_services_documents_tie_sleeves_to_pours() {
+    let b = villa();
+    let d = documents(&b).unwrap();
+    let sv = d.services.as_ref().expect("villa has services");
+    assert!(!sv.sleeves.is_empty());
+    // Every beam and ground-beam sleeve names the pour that holds its host.
+    for s in sv.sleeves.iter().filter(|s| s.host_kind.ends_with("beam")) {
+        let p = d
+            .pours
+            .iter()
+            .find(|p| p.id == s.pour)
+            .expect("pour exists");
+        assert!(p.elements.contains(&s.host), "{} not in {}", s.host, p.id);
+        assert!(p.sleeves.contains(&s.id));
+    }
+    // Wall sleeves belong to no pour; a pour that holds sleeves has the pre-pour check.
+    assert!(sv.sleeves.iter().any(|s| s.pour == "built into the wall"));
+    for p in d.pours.iter().filter(|p| !p.sleeves.is_empty()) {
+        assert!(
+            p.checklist
+                .iter()
+                .any(|c| c.text.contains("sleeve schedule"))
+        );
+    }
+    // First fix: every level that has runs, with the test values.
+    let text: String = sv.first_fix.iter().map(|f| f.check.as_str()).collect();
+    assert!(text.contains("3 m head") && text.contains("500 V DC"));
+    // Chambers come from the drainage report with cover and invert levels.
+    assert!(!sv.chambers.is_empty());
+    assert!(sv.chambers.iter().all(|c| c.invert < c.cover));
+}
+
+#[test]
+fn services_outputs_are_deterministic_and_print() {
+    let b = villa();
+    let (x, y) = (documents(&b).unwrap(), documents(&b).unwrap());
+    assert_eq!(x, y);
+    let sv = x.services.as_ref().unwrap();
+    for (stem, tables) in sv.sets() {
+        assert!(!tables.is_empty(), "{stem}");
+        let pages = vastu_worker::services_pages(&tables);
+        let bytes =
+            vastu_worker::pdf_notes(&b, "2026-01-01", "A", &pages, &[vastu_worker::MEP_NOTE])
+                .unwrap();
+        assert!(bytes.starts_with(b"%PDF"));
+        assert!(!vastu_worker::xlsx(&tables).is_empty());
+        assert!(vastu_worker::csv(&tables[0]).contains("NOTE"));
+    }
+    // The pour card prints the sleeves line.
+    let page = pour_pages(&x.pours);
+    assert!(
+        page.iter()
+            .flat_map(|p| &p.tables)
+            .flat_map(|t| &t.rows)
+            .any(|r| r[0] == "Sleeves in this pour")
+    );
+}

@@ -55,6 +55,8 @@ pub struct Pour {
     pub slump: String,
     /// Pre-pour checklist with hold points.
     pub checklist: Vec<Check>,
+    /// Ids of the services sleeves cast into this pour (`SL001` ...), sorted.
+    pub sleeves: Vec<String>,
 }
 
 const SLUMP: &str = "S3, 100 to 150 mm, target 125 mm (practice, not from a cited source)";
@@ -307,6 +309,7 @@ pub fn pours(b: &Building, bbs: &Bbs) -> Result<Vec<Pour>, WorkerError> {
             steel_kg: (steel_kg * 10.0).round() / 10.0,
             slump: SLUMP.into(),
             checklist,
+            sleeves: Vec::new(),
         });
     }
     Ok(out)

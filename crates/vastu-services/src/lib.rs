@@ -22,6 +22,9 @@
 //! - A system with several sources is a forest: each connected part holds one source.
 
 pub mod checks;
+// --- Clash block (w23-svc-clash) ---
+pub mod clash;
+// --- end Clash block ---
 mod connect;
 pub mod drainage;
 pub mod electrical;
@@ -138,6 +141,9 @@ pub fn report(building: &Building, pack: &RulePack) -> serde_json::Value {
         "note": NOT_FOR_CONSTRUCTION,
         "plumbing": plumbing::analyse(building, &building.systems, pack).report,
         "drainage": drainage::analyse(building, &building.systems, pack).report,
+        // --- Clash block (w23-svc-clash) ---
+        "clash": clash::analyse(building, pack),
+        // --- end Clash block ---
     })
 }
 
@@ -194,5 +200,7 @@ pub fn must_be_tree(kind: SystemKind) -> bool {
 
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod tests_clash;
 #[cfg(test)]
 mod tests_plumbing;

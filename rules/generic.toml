@@ -376,6 +376,35 @@ description = "Largest run between drainage inspection chambers or access points
 source = "practice, cf. RAK26 p172 48.1(8)-(9) RAK-194 (RAK proxy); not a code citation"
 status = "default"
 
+# Clash and sleeves (w23-svc-clash). Practice values; preliminary.
+[values."services.clash.clearance_pipe"]
+value = 0.025
+unit = "m"
+description = "Least clear gap between two pipes or cable runs of different systems"
+source = "practice, not a code citation; sleeves cf. RAK26 p172 48.1(12) RAK-197 (RAK proxy)"
+status = "default"
+
+[values."services.clash.clearance_duct"]
+value = 0.05
+unit = "m"
+description = "Least clear gap between a duct and another service"
+source = "practice, not a code citation; sleeves cf. RAK26 p172 48.1(12) RAK-197 (RAK proxy)"
+status = "default"
+
+[values."services.clash.elec_water_parallel"]
+value = 0.15
+unit = "m"
+description = "Least clear gap between electrical and water or drainage runs that run in parallel"
+source = "practice, not a code citation; sleeves cf. RAK26 p172 48.1(12) RAK-197 (RAK proxy)"
+status = "default"
+
+[values."services.clash.sleeve_margin"]
+value = 0.05
+unit = "m"
+description = "Allowance added to the outside size of a run for its sleeve"
+source = "practice, not a code citation; sleeves cf. RAK26 p172 48.1(12) RAK-197 (RAK proxy)"
+status = "default"
+
 # Plumbing and drainage sizing (w22). Practice values; preliminary, requires MEP engineer design and stamp.
 
 [values."plumbing.flow.basin"]

@@ -45,7 +45,8 @@ pub fn polyline(s: &System, seg: &vastu_bim::Segment) -> Option<Vec<P3>> {
     Some(pts)
 }
 
-pub(crate) fn length(pts: &[P3]) -> f64 {
+/// Length of a polyline, metres (public for the worker documents, w23-svc-clash).
+pub fn length(pts: &[P3]) -> f64 {
     pts.windows(2)
         .map(|w| {
             let d = [w[1][0] - w[0][0], w[1][1] - w[0][1], w[1][2] - w[0][2]];
@@ -304,6 +305,8 @@ pub fn check(b: &Building, pack: &RulePack) -> Vec<Finding> {
         out.extend(crate::electrical::analyze(b, pack).findings);
     }
     out.extend(crate::fire::report(b, pack).findings);
+    // Clashes and sleeves (w23-svc-clash): E/W-CLS-*.
+    out.extend(crate::clash::analyse(b, pack).findings());
     out
 }
 

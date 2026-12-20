@@ -1960,11 +1960,14 @@ dependencies = [
 name = "vastu-worker"
 version = "0.0.1"
 dependencies = [
+ "serde_json",
  "thiserror",
  "vastu-bim",
  "vastu-build",
  "vastu-draw",
+ "vastu-rules",
  "vastu-schema",
+ "vastu-services",
 ]
 
 [[package]]
