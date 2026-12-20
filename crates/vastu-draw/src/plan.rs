@@ -778,7 +778,7 @@ fn draw_services(view: &mut View, model: &Model<'_>, level: &str) {
         );
     }
     for device in sorted(&model.building.devices, |d| &d.id) {
-        if model.rooms[device.room.as_str()].level != level {
+        if model.building.device_level(device) != Some(level) {
             continue;
         }
         let (layer, name, shapes) = device_symbol(&device.kind);

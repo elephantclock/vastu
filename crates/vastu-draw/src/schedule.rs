@@ -137,8 +137,12 @@ pub fn schedule(building: &Building, kind: ScheduleKind) -> Result<Table, DrawEr
                 .map(|d| {
                     vec![
                         d.id.clone(),
-                        d.room.clone(),
-                        model.rooms[d.room.as_str()].level.clone(),
+                        d.room.clone().unwrap_or_default(),
+                        model
+                            .building
+                            .device_level(d)
+                            .unwrap_or_default()
+                            .to_owned(),
                         device_type(&d.kind).into(),
                         mm(d.height),
                         format!("{:.1}", d.load_w),
@@ -170,6 +174,12 @@ fn device_type(kind: &DeviceKind) -> &str {
         DeviceKind::Isolator { .. } => "Isolator",
         DeviceKind::DataPoint => "Data point",
         DeviceKind::SmokeDetector => "Smoke detector",
+        DeviceKind::HeatDetector => "Heat detector",
+        DeviceKind::ManualCallPoint => "Manual call point",
+        DeviceKind::Sounder => "Sounder",
+        DeviceKind::ExtractFan { .. } => "Extract fan",
+        DeviceKind::Thermostat => "Thermostat",
+        DeviceKind::EmergencyLight => "Emergency light",
         DeviceKind::Other { name } => name,
     }
 }

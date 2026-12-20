@@ -272,7 +272,12 @@ impl<'a> Model<'a> {
             )?;
         }
         for device in index(&building.devices, |d| &d.id)?.into_values() {
-            lookup(&rooms, &device.room, &device.id, "room")?;
+            if let Some(room) = &device.room {
+                lookup(&rooms, room, &device.id, "room")?;
+            } else {
+                let level = device.level.as_deref().unwrap_or_default();
+                lookup(&levels, level, &device.id, "level")?;
+            }
             require(
                 finite(device.position)
                     && device.height.is_finite()

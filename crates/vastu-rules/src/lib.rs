@@ -81,9 +81,11 @@ pub fn merge_packs(packs: &[RulePack]) -> RulePack {
             .join("+"),
         values: BTreeMap::new(),
         checks: Vec::new(),
+        texts: BTreeMap::new(),
     };
     for p in packs {
         out.values.extend(p.values.clone());
+        out.texts.extend(p.texts.clone());
         for c in &p.checks {
             match out.checks.iter_mut().find(|x| x.id == c.id) {
                 Some(slot) => *slot = c.clone(),

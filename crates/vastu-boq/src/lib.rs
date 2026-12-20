@@ -115,6 +115,12 @@ fn device_name(d: &Device) -> String {
         DeviceKind::Isolator { amps } => format!("Isolator {amps} A"),
         DeviceKind::DataPoint => "Data point".into(),
         DeviceKind::SmokeDetector => "Smoke detector".into(),
+        DeviceKind::HeatDetector => "Heat detector".into(),
+        DeviceKind::ManualCallPoint => "Manual call point".into(),
+        DeviceKind::Sounder => "Fire alarm sounder".into(),
+        DeviceKind::ExtractFan { litres_per_s } => format!("Extract fan {litres_per_s} L/s"),
+        DeviceKind::Thermostat => "Thermostat".into(),
+        DeviceKind::EmergencyLight => "Emergency luminaire".into(),
         DeviceKind::Other { name } => format!("Device: {name}"),
     }
 }
@@ -136,6 +142,12 @@ fn equipment_name(e: &Equipment) -> String {
             format!("AC outdoor unit {cooling_kw} kW cooling")
         }
         EquipmentKind::Manhole => "Manhole".into(),
+        EquipmentKind::FireAlarmPanel => "Fire alarm control panel".into(),
+        EquipmentKind::InspectionChamber { depth_m } => {
+            format!("Inspection chamber, {depth_m} m deep")
+        }
+        EquipmentKind::SolarWaterHeater { litres } => format!("Solar water heater {litres} L"),
+        EquipmentKind::ElvRack => "ELV rack".into(),
         EquipmentKind::Other { name } => format!("Equipment: {name}"),
     }
 }

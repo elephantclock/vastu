@@ -127,6 +127,18 @@ pub struct Project {
 }
 
 impl Building {
+    /// Level of a device: its room's level, or its own `level` when it is outside any room.
+    pub fn device_level<'a>(&'a self, d: &'a Device) -> Option<&'a str> {
+        match &d.room {
+            Some(room) => self
+                .rooms
+                .iter()
+                .find(|r| &r.id == room)
+                .map(|r| r.level.as_str()),
+            None => d.level.as_deref(),
+        }
+    }
+
     /// Lines for the header rows of schedules and workbooks: project, revision, status, date
     /// (when known) and the issue history. `date` overrides the project date.
     pub fn header_lines(&self, date: Option<&str>) -> Vec<String> {
@@ -517,6 +529,20 @@ pub enum DeviceKind {
     },
     DataPoint,
     SmokeDetector,
+    /// Fixed-temperature or rate-of-rise heat detector (kitchens, laundries).
+    HeatDetector,
+    /// Break-glass manual call point of the fire alarm system.
+    ManualCallPoint,
+    /// Fire alarm sounder or sounder-beacon.
+    Sounder,
+    /// Extract fan (bathroom, kitchen); `litres_per_s` is the design extract rate.
+    ExtractFan {
+        litres_per_s: f64,
+    },
+    /// Room thermostat or AC controller.
+    Thermostat,
+    /// Self-contained emergency luminaire.
+    EmergencyLight,
     Other {
         name: String,
     },
@@ -527,7 +553,12 @@ pub enum DeviceKind {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Device {
     pub id: Id,
-    pub room: Id,
+    /// Room the device serves; `None` for devices outside rooms (rooftop AC isolators).
+    #[serde(default)]
+    pub room: Option<Id>,
+    /// Level of a device outside any room. Ignored when `room` is set: the room's level wins.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub level: Option<Id>,
     pub kind: DeviceKind,
     pub position: P2,
     pub height: f64,
@@ -538,15 +569,44 @@ pub struct Device {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum EquipmentKind {
-    DistributionBoard { ways: u32, main_rating_a: u32 },
+    DistributionBoard {
+        ways: u32,
+        main_rating_a: u32,
+    },
     Meter,
-    WaterTank { litres: f64 },
-    Pump { kw: f64 },
-    WaterHeater { litres: f64, kw: f64 },
-    AcIndoor { cooling_kw: f64 },
-    AcOutdoor { cooling_kw: f64 },
+    WaterTank {
+        litres: f64,
+    },
+    Pump {
+        kw: f64,
+    },
+    WaterHeater {
+        litres: f64,
+        kw: f64,
+    },
+    AcIndoor {
+        cooling_kw: f64,
+    },
+    AcOutdoor {
+        cooling_kw: f64,
+    },
+    /// Legacy name of an inspection chamber of unknown depth; prefer `InspectionChamber`.
     Manhole,
-    Other { name: String },
+    /// Fire alarm control panel (the source of the fire alarm system).
+    FireAlarmPanel,
+    /// Drainage inspection chamber; `depth_m` is cover level to invert.
+    InspectionChamber {
+        depth_m: f64,
+    },
+    /// Solar water heater with its storage cylinder.
+    SolarWaterHeater {
+        litres: f64,
+    },
+    /// Extra-low-voltage rack: router, NVR, intercom and data patching.
+    ElvRack,
+    Other {
+        name: String,
+    },
 }
 
 /// Plant and equipment items.
@@ -639,6 +699,9 @@ pub struct Segment {
 
 /// A connected service network. Must form a tree from its source for supply, power and
 /// drainage systems; checks report open ends, loops, missing falls and undersized runs.
+///
+/// A system may have several sources (one [`NodeKind::Source`] node each, for example one
+/// per water heater); it is then a forest and every component must hold exactly one source.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct System {
     pub id: Id,
@@ -646,6 +709,23 @@ pub struct System {
     pub name: String,
     pub nodes: Vec<Node>,
     pub segments: Vec<Segment>,
+    /// `route = "auto"`: the services router (`vastu-services`) fills nodes and segments.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub auto: bool,
+    /// Elements served, by id. Empty means every element whose kind connects to this
+    /// system kind and is not claimed by another system (see `vastu-services`).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub terminals: Vec<Id>,
+}
+
+impl System {
+    /// Ids of the elements feeding this system, in node order.
+    pub fn sources(&self) -> impl Iterator<Item = &str> {
+        self.nodes.iter().filter_map(|n| match &n.kind {
+            NodeKind::Source { element } => Some(element.as_str()),
+            _ => None,
+        })
+    }
 }
 
 /// A final circuit from a distribution board.
@@ -712,6 +792,18 @@ pub struct RuleCheck {
     pub message: String,
 }
 
+/// One named text value of a rule pack, e.g. `services.material.cold_water = "pp_r"`.
+/// Used for choices that are not numbers, such as default pipe and cable materials.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct RuleText {
+    pub id: Id,
+    pub value: String,
+    pub description: String,
+    /// Citation (code, edition, clause), "engineering default" or "practice".
+    pub source: String,
+    pub status: RuleStatus,
+}
+
 /// A rule pack: values and checks. Packs are data files under `rules/` and stack in order.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct RulePack {
@@ -721,6 +813,20 @@ pub struct RulePack {
     pub version: String,
     pub values: BTreeMap<Id, RuleValue>,
     pub checks: Vec<RuleCheck>,
+    /// Text values (`[texts."id"]` tables); later packs override earlier ones by id.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub texts: BTreeMap<Id, RuleText>,
+}
+
+impl RulePack {
+    /// A numeric value by id, or `fallback` when the pack does not define it.
+    pub fn value_or(&self, id: &str, fallback: f64) -> f64 {
+        self.values.get(id).map_or(fallback, |v| v.value)
+    }
+    /// A text value by id, or `fallback` when the pack does not define it.
+    pub fn text_or<'a>(&'a self, id: &str, fallback: &'a str) -> &'a str {
+        self.texts.get(id).map_or(fallback, |t| t.value.as_str())
+    }
 }
 
 // ---------------------------------------------------------------------------------------
@@ -736,12 +842,22 @@ pub enum SheetView {
     Section { from: P2, to: P2 },
     /// Elevation of the building seen from a compass direction.
     Elevation { facing: Compass },
-    /// A plan showing one discipline's services on a level.
-    ServicesPlan { level: Id, systems: Vec<SystemKind> },
+    /// A plan showing services of the given system kinds (disciplines) on a level.
+    ServicesPlan {
+        level: Id,
+        #[serde(alias = "disciplines")]
+        systems: Vec<SystemKind>,
+    },
     /// Schematic riser diagram of one or more systems.
     RiserDiagram { systems: Vec<SystemKind> },
-    /// Electrical single-line diagram of a board and its circuits.
-    SingleLine { board: Id },
+    /// Electrical single-line diagram of one board and its circuits, or of the whole
+    /// installation from the main board when `board` is `None`.
+    SingleLine {
+        #[serde(default)]
+        board: Option<Id>,
+    },
+    /// Riser (schematic vertical) diagram of one system, by system id.
+    Riser { system: Id },
     /// Tabular schedule.
     Schedule { of: ScheduleOf },
 }

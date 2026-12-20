@@ -649,3 +649,20 @@ fn results_serialise_with_snake_case_status() {
     assert!(j.contains("\"status\":\"pass\"") || j.contains("\"status\":\"not_applicable\""));
     assert!(j.contains("\"rule_status\":\"default\""));
 }
+
+#[test]
+fn text_values_parse_merge_and_reject_empty_sources() {
+    let pack = |id: &str, value: &str, source: &str| {
+        format!(
+            "id = \"{id}\"\nname = \"t\"\nversion = \"1\"\n[texts.\"services.material.cold_water\"]\nvalue = \"{value}\"\ndescription = \"d\"\nsource = \"{source}\"\nstatus = \"default\"\n"
+        )
+    };
+    let a = parse_pack("a.toml", &pack("a", "pp_r", "practice")).unwrap();
+    let b = parse_pack("b.toml", &pack("b", "pex", "practice")).unwrap();
+    assert_eq!(a.text_or("services.material.cold_water", "x"), "pp_r");
+    let merged = merge_packs(&[a, b]);
+    assert_eq!(merged.text_or("services.material.cold_water", "x"), "pex");
+    assert_eq!(merged.text_or("services.material.vent", "upvc"), "upvc");
+    let errs = parse_pack("c.toml", &pack("c", "pp_r", " ")).unwrap_err();
+    assert_eq!(errs[0].code.code, "E-RULE-002");
+}

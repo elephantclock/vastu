@@ -6,7 +6,7 @@ use serde::Deserialize;
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
 use toml::Spanned;
-use vastu_bim::{RuleCheck, RulePack, RuleStatus, RuleValue};
+use vastu_bim::{RuleCheck, RulePack, RuleStatus, RuleText, RuleValue};
 use vastu_core::{
     Code, Diagnostic, RULE_CHECK, RULE_DUPLICATE, RULE_EXPR, RULE_ID, RULE_REFERENCE, RULE_SYNTAX,
     RULE_TYPE, RULE_VALUE, Severity, SourceLoc,
@@ -86,6 +86,17 @@ struct RawPack {
     values: BTreeMap<String, Spanned<RawValue>>,
     #[serde(default)]
     checks: Vec<Spanned<RawCheck>>,
+    #[serde(default)]
+    texts: BTreeMap<String, Spanned<RawText>>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct RawText {
+    value: String,
+    description: String,
+    source: String,
+    status: RuleStatus,
 }
 
 #[derive(Deserialize)]
@@ -341,6 +352,35 @@ pub fn parse_pack(file: &str, src: &str) -> Result<RulePack, Vec<RuleError>> {
             )
         })
         .collect();
+    let mut texts = BTreeMap::new();
+    for (id, t) in &raw.texts {
+        let at = t.span().start;
+        let rt = t.get_ref();
+        if !valid_id(id) {
+            err(
+                &RULE_ID,
+                at,
+                format!("rule text id `{id}` must be lowercase [a-z0-9_] segments joined by dots"),
+            );
+        }
+        if rt.value.trim().is_empty() || rt.source.trim().is_empty() {
+            err(
+                &RULE_VALUE,
+                at,
+                format!("rule text `{id}` needs a non-empty value and source"),
+            );
+        }
+        texts.insert(
+            id.clone(),
+            RuleText {
+                id: id.clone(),
+                value: rt.value.clone(),
+                description: rt.description.clone(),
+                source: rt.source.clone(),
+                status: rt.status,
+            },
+        );
+    }
     let mut seen = BTreeSet::new();
     let mut checks = Vec::new();
     for c in &raw.checks {
@@ -392,6 +432,7 @@ pub fn parse_pack(file: &str, src: &str) -> Result<RulePack, Vec<RuleError>> {
             version: raw.version,
             values,
             checks,
+            texts,
         })
     } else {
         Err(errors)

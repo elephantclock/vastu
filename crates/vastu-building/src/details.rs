@@ -242,7 +242,14 @@ pub(super) fn fixture(out: &mut Output, b: &Building, f: &bim::Fixture, id: &str
 }
 
 pub(super) fn device(out: &mut Output, b: &Building, d: &bim::Device, id: &str) -> Result<()> {
-    let pose = at(d.position, room_z(b, &d.room)? + d.height, 0.);
+    let z = match &d.room {
+        Some(room) => room_z(b, room)?,
+        None => {
+            let id = d.level.as_deref().unwrap_or_default();
+            level(b, id)?.elevation
+        }
+    };
+    let pose = at(d.position, z + d.height, 0.);
     let size = if matches!(d.kind, bim::DeviceKind::Light { .. }) {
         [0.16, 0.16, 0.032]
     } else {

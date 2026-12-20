@@ -147,7 +147,8 @@ fn small() -> Building {
     ] {
         b.devices.push(Device {
             id: id.into(),
-            room: "maid".into(),
+            room: Some("maid".into()),
+            level: None,
             kind,
             position: [2.0, 0.2],
             height: 1.0,
