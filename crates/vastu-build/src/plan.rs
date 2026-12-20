@@ -135,7 +135,9 @@ pub fn plan_with_assets(
             // skip this, so their output is unchanged. Findings are advisory: `vastu check`
             // reports them; they never fail the build.
             if b.systems.iter().any(|s| s.auto) {
-                vastu_services::apply(&mut b, &vastu_rules::generic_pack());
+                // Same packs as `vastu check` (the world's `[rules] packs`).
+                let pack = vastu_rules::load_named(&graph.world_dir, &b.rule_packs);
+                vastu_services::apply(&mut b, &pack);
             }
             Some(b)
         }

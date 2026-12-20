@@ -1890,6 +1890,7 @@ name = "vastu-services"
 version = "0.0.1"
 dependencies = [
  "serde",
+ "serde_json",
  "vastu-bim",
  "vastu-core",
  "vastu-math",

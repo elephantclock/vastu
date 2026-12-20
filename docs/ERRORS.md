@@ -164,6 +164,38 @@
 - Fix: Add [[level]], [[wall]] and related building tables, or draw a world that has a building.
 - Example: `vastu drawings on a scenery-only world`
 
+## E-DRN
+
+### E-DRN-001 — Ground-floor drain through an upper stack
+
+- Cause: A ground-floor fixture drains through the foot of a stack that carries upper floors; ground-floor drainage must reach an inspection chamber separately.
+- Fix: Re-route the ground-floor branch to a chamber or give the stack its own chamber.
+- Example: `wc_maid drains through riser r1`
+
+### E-DRN-004 — Drain, vent or rainwater pipe undersized
+
+- Cause: A pipe is smaller than the practice minimum for its content or its loading.
+- Fix: Increase the pipe size.
+- Example: `segment s9 is 50 mm, needs 100 mm for a WC`
+
+### E-DRN-005 — Vent termination too low
+
+- Cause: A vent terminates less than 1 m above the highest opening within 2 m horizontally.
+- Fix: Raise the vent terminal or move it away from openings.
+- Example: `vent_p1 is 0.4 m above window w_bath_2`
+
+### E-DRN-006 — Rainwater connected to sewer
+
+- Cause: The rainwater system discharges into the foul drainage network; rainwater must go to a soakaway, storm drain or the plot.
+- Fix: Discharge rainwater to a soakaway or storm connection.
+- Example: `rainwater source mh_sewer is a foul chamber`
+
+### E-DRN-007 — Condensate without a trap
+
+- Cause: AC condensate must reach drainage through a trapped fixture such as a floor drain.
+- Fix: Connect condensate to a trapped floor drain or tundish.
+- Example: `condensate source mh_1 is a chamber`
+
 ## E-ENV
 
 ### E-ENV-001 — Cannot read world
@@ -385,6 +417,14 @@
 - Cause: Procedural textures require a supported side length.
 - Fix: Choose a side length from 16 to 4096 pixels.
 - Example: `size = 8`
+
+## E-PLB
+
+### E-PLB-004 — Pump below the estimated duty
+
+- Cause: The installed pump power is below the estimated hydraulic duty for its flow, head and efficiency.
+- Fix: Choose a larger pump or reduce the head and flow.
+- Example: `pump_transfer 0.25 kW, duty needs 0.8 kW`
 
 ## E-PNG
 
@@ -790,6 +830,26 @@
 - Fix: Rebuild with a writable cache directory.
 - Example: `A truncated .bin file`
 
+## W-DRN
+
+### W-DRN-002 — Inspection chamber missing
+
+- Cause: The buried external drain changes direction, has a junction or runs more than the maximum spacing without an inspection chamber. The message proposes a position.
+- Fix: Add an inspection chamber at the proposed position.
+- Example: `bend at (24.65, 12.55) has no chamber; propose a chamber there`
+
+### W-DRN-003 — Soil run flatter than the soil fall
+
+- Cause: A drain that carries a WC falls less than the soil fall of the rule pack.
+- Fix: Deepen the outlet or shorten the run.
+- Example: `segment s3 falls 1:90, needs 1:60`
+
+### W-DRN-008 — Chamber too shallow
+
+- Cause: The inspection chamber's cover-to-invert depth is less than the least cover plus the pipe size.
+- Fix: Deepen the chamber or raise the cover.
+- Example: `mh_1 depth 0.4 m, needs 0.5 m`
+
 ## W-EXPORT
 
 ### W-EXPORT-001 — Texture skipped
@@ -835,6 +895,26 @@
 - Cause: A material texture is missing and the factor fallback is used.
 - Fix: Install the map under the library root to enable it.
 - Example: `white_marble/basecolor.png missing`
+
+## W-PLB
+
+### W-PLB-001 — Water pipe too small for its flow
+
+- Cause: Even the largest pipe size on the practice list keeps this run above the velocity limit.
+- Fix: Split the network, add a second riser or raise the velocity limit with an engineer's agreement.
+- Example: `segment s5 of cold_water needs more than 63 mm for 2.4 m/s`
+
+### W-PLB-002 — Low pressure at an outlet
+
+- Cause: The static head from the tank minus friction leaves less than the practice minimum at an outlet and the model has no booster pump.
+- Fix: Add a booster pump (equipment id with booster) or raise the tank.
+- Example: `shower_bath_2 gets 2.1 m head, needs 5 m`
+
+### W-PLB-003 — Long hot-water dead leg
+
+- Cause: The hot pipe from the heater to an outlet is longer than the practice limit, so a long run of cooled water is drawn off before hot water arrives.
+- Fix: Move the heater nearer the outlet or add a heater.
+- Example: `hot run to sink_kitchen is 14 m`
 
 ## W-PROJECT
 

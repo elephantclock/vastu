@@ -120,13 +120,7 @@ pub(super) fn services(root: &Path, b: &Building) -> Option<Value> {
     if b.systems.is_empty() {
         return None;
     }
-    let names: Vec<String> = if b.rule_packs.is_empty() {
-        vec!["generic".into()]
-    } else {
-        b.rule_packs.clone()
-    };
-    let packs: Vec<RulePack> = names.iter().filter_map(|n| load(root, n).ok()).collect();
-    let pack = rules::merge_packs(&packs);
+    let pack = rules::load_named(root, &b.rule_packs);
     let findings = vastu_services::check(b, &pack);
     let mut counts = std::collections::BTreeMap::new();
     for f in &findings {

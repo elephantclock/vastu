@@ -36,6 +36,42 @@ pub fn generic_pack() -> RulePack {
     parse_pack("rules/generic.toml", GENERIC_TOML).expect("the shipped generic pack is valid")
 }
 
+/// Load and stack the named packs the way `vastu check` does: `rules/<name>.toml` in `root`,
+/// then in its ancestors and next to the executable; `generic` falls back to the shipped
+/// pack. Packs that cannot be found or parsed are skipped (the rule check reports them).
+/// An empty list means `generic`.
+pub fn load_named(root: &std::path::Path, names: &[Id]) -> RulePack {
+    let names: Vec<Id> = if names.is_empty() {
+        vec!["generic".into()]
+    } else {
+        names.to_vec()
+    };
+    let start = root.canonicalize().unwrap_or_else(|_| root.to_path_buf());
+    let packs: Vec<RulePack> = names
+        .iter()
+        .filter_map(|n| {
+            let file = format!("rules/{n}.toml");
+            let local = root.join(&file);
+            if local.is_file() {
+                return load_pack(&local).ok();
+            }
+            if n == "generic" {
+                return Some(generic_pack());
+            }
+            let mut found: Vec<std::path::PathBuf> = vec![];
+            found.extend(start.ancestors().skip(1).map(|d| d.join(&file)));
+            if let Ok(exe) = std::env::current_exe() {
+                found.extend(exe.ancestors().skip(1).map(|d| d.join(&file)));
+            }
+            found
+                .into_iter()
+                .find(|p| p.is_file())
+                .and_then(|p| load_pack(&p).ok())
+        })
+        .collect();
+    merge_packs(&packs)
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Outcome {

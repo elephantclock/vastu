@@ -45,7 +45,7 @@ pub fn polyline(s: &System, seg: &vastu_bim::Segment) -> Option<Vec<P3>> {
     Some(pts)
 }
 
-fn length(pts: &[P3]) -> f64 {
+pub(crate) fn length(pts: &[P3]) -> f64 {
     pts.windows(2)
         .map(|w| {
             let d = [w[1][0] - w[0][0], w[1][1] - w[0][1], w[1][2] - w[0][2]];
@@ -287,6 +287,9 @@ pub fn check(b: &Building, pack: &RulePack) -> Vec<Finding> {
             }
         }
     }
+    // Plumbing and drainage sizing and checks (w22).
+    out.extend(crate::plumbing::analyse(b, &b.systems, pack).findings);
+    out.extend(crate::drainage::analyse(b, &b.systems, pack).findings);
     out
 }
 
