@@ -351,7 +351,8 @@ mod drawings {
         assert_eq!(r["fail"], 0, "{r}");
         assert!(r["pass"].as_u64().unwrap() > 300, "{r}");
         assert!(r["label"].as_str().unwrap().contains("no code compliance"));
-        // Services: advisory network checks for every routed system, no findings.
+        // Services: advisory network checks for every routed system. The only finding is the
+        // electrical demand benchmark warning (W-ELE-009): heavy AC puts the villa over 80 W/m2.
         let s = &doc["services"];
         assert_eq!(
             s["label"],
@@ -359,7 +360,13 @@ mod drawings {
         );
         assert_eq!(s["advisory"], true);
         assert_eq!(s["systems"].as_array().unwrap().len(), 13);
-        assert_eq!(s["findings"].as_array().unwrap().len(), 0, "{s}");
+        let codes: Vec<_> = s["findings"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|f| f["code"].as_str().unwrap())
+            .collect();
+        assert_eq!(codes, ["W-ELE-009"], "{s}");
         assert!(
             s["disclaimer"]
                 .as_str()

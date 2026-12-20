@@ -447,6 +447,10 @@ impl BuildOutput {
                     // HVAC block (w22-hvac): loads, units, pairs, ducts.
                     "hvac": vastu_services::hvac::present(b)
                         .then(|| vastu_services::hvac::report(b, &pack)),
+                    // electrical + fire alarm (w22-electrical)
+                    "electrical": (!b.circuits.is_empty())
+                        .then(|| vastu_services::electrical::analyze(b, &pack)),
+                    "fire": vastu_services::fire::report(b, &pack),
                     }))?,
                 )?
             }

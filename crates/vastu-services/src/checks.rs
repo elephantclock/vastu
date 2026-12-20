@@ -299,6 +299,11 @@ pub fn check(b: &Building, pack: &RulePack) -> Vec<Finding> {
     // Plumbing and drainage sizing and checks (w22).
     out.extend(crate::plumbing::analyse(b, &b.systems, pack).findings);
     out.extend(crate::drainage::analyse(b, &b.systems, pack).findings);
+    // Electrical and fire alarm design checks (w22-electrical): E/W-ELE-*, E/W-FIR-*.
+    if !b.circuits.is_empty() {
+        out.extend(crate::electrical::analyze(b, pack).findings);
+    }
+    out.extend(crate::fire::report(b, pack).findings);
     out
 }
 

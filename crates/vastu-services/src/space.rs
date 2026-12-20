@@ -44,6 +44,7 @@ pub(crate) enum PlaneKind {
     Roof,
 }
 
+#[derive(Clone)]
 pub(crate) struct Plane {
     pub kind: PlaneKind,
     /// Level whose runs live here (the lowest level for `Ground`).
@@ -88,6 +89,7 @@ impl Plane {
     }
 }
 
+#[derive(Clone)]
 pub(crate) struct ShaftInfo {
     pub id: Id,
     pub purpose: ShaftPurpose,
@@ -95,6 +97,7 @@ pub(crate) struct ShaftInfo {
     pub planes: Vec<usize>,
 }
 
+#[derive(Clone)]
 pub(crate) struct Space {
     pub planes: Vec<Plane>,
     pub shafts: Vec<ShaftInfo>,

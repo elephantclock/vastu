@@ -998,3 +998,294 @@ source = "practice; not a code clause"
 status = "default"
 
 # --- end HVAC block ---
+# ---------------------------------------------------------------------------------------
+# Electrical and fire alarm (w22-electrical). Practice values paraphrased from the DoE rows
+# cited in docs/VILLA-SPEC.md 5.7 and 5.8. Preliminary: requires MEP engineer design and stamp.
+# ---------------------------------------------------------------------------------------
+
+[values."electrical.cu_resistivity"]
+value = 0.0172
+unit = "count"
+description = "Copper resistivity at 20 C (physical constant, IEC 60028 annealed copper)"
+source = "practice, cf. DoE wiring regulations 2020 (docs/uae-requirements)"
+status = "default"
+
+[values."electrical.cu_temp_coeff"]
+value = 0.00393
+unit = "count"
+description = "Copper temperature coefficient of resistance"
+source = "practice, cf. DoE wiring regulations 2020 (docs/uae-requirements)"
+status = "default"
+
+[values."electrical.conductor_temp"]
+value = 70
+unit = "count"
+description = "Conductor operating temperature for voltage drop (PVC insulation)"
+source = "practice, cf. DoE wiring regulations 2020 (docs/uae-requirements)"
+status = "default"
+
+[values."electrical.volts_1ph"]
+value = 230
+unit = "count"
+description = "Single-phase supply (cf. EL-011)"
+source = "practice, cf. DoE wiring regulations 2020 (docs/uae-requirements)"
+status = "default"
+
+[values."electrical.volts_3ph"]
+value = 400
+unit = "count"
+description = "Three-phase supply (cf. EL-011)"
+source = "practice, cf. DoE wiring regulations 2020 (docs/uae-requirements)"
+status = "default"
+
+[values."electrical.power_factor"]
+value = 0.95
+unit = "ratio"
+description = "Power factor for sub-main design current (practice)"
+source = "practice, cf. DoE wiring regulations 2020 (docs/uae-requirements)"
+status = "default"
+
+[values."electrical.vd_max_pct"]
+value = 4
+unit = "%"
+description = "Voltage drop limit, connection point to end of final circuit (cf. EL-100)"
+source = "practice, cf. DoE wiring regulations 2020 (docs/uae-requirements)"
+status = "default"
+
+[values."electrical.cable_margin"]
+value = 1.15
+unit = "ratio"
+description = "Cable rating at least this times the device rating (cf. EL-102)"
+source = "practice, cf. DoE wiring regulations 2020 (docs/uae-requirements)"
+status = "default"
+
+[values."electrical.derate_ambient"]
+value = 0.87
+unit = "ratio"
+description = "Ambient 40 C derating (cf. EL-107)"
+source = "practice, cf. DoE wiring regulations 2020 (docs/uae-requirements)"
+status = "default"
+
+[values."electrical.derate_group"]
+value = 0.80
+unit = "ratio"
+description = "Grouping for runs that share a lane (cf. EL-108, two circuits)"
+source = "practice, cf. DoE wiring regulations 2020 (docs/uae-requirements)"
+status = "default"
+
+[values."electrical.group_share_m"]
+value = 3
+unit = "m"
+description = "Shared length of lane at which circuits count as grouped (practice)"
+source = "practice, cf. DoE wiring regulations 2020 (docs/uae-requirements)"
+status = "default"
+
+[values."electrical.diversity_lighting"]
+value = 0.75
+unit = "ratio"
+description = "Lighting diversity (cf. EL-115)"
+source = "practice, cf. DoE wiring regulations 2020 (docs/uae-requirements)"
+status = "default"
+
+[values."electrical.diversity_sockets"]
+value = 0.5
+unit = "ratio"
+description = "General socket diversity (cf. EL-115)"
+source = "practice, cf. DoE wiring regulations 2020 (docs/uae-requirements)"
+status = "default"
+
+[values."electrical.diversity_fixed"]
+value = 0.5
+unit = "ratio"
+description = "Fixed appliance, water heater, cooker and motor diversity (cf. EL-115)"
+source = "practice, cf. DoE wiring regulations 2020 (docs/uae-requirements)"
+status = "default"
+
+[values."electrical.diversity_ac"]
+value = 0.9
+unit = "ratio"
+description = "Air conditioning diversity (cf. EL-115)"
+source = "practice, cf. DoE wiring regulations 2020 (docs/uae-requirements)"
+status = "default"
+
+[values."electrical.diversity_board"]
+value = 0.9
+unit = "ratio"
+description = "Extra diversity at each board level (cf. EL-116)"
+source = "practice, cf. DoE wiring regulations 2020 (docs/uae-requirements)"
+status = "default"
+
+[values."electrical.spare_pct"]
+value = 10
+unit = "%"
+description = "Spare ways per board (cf. EL-122)"
+source = "practice, cf. DoE wiring regulations 2020 (docs/uae-requirements)"
+status = "default"
+
+[values."electrical.rcd_max_circuits"]
+value = 9
+unit = "count"
+description = "Circuits per RCD (cf. EL-119)"
+source = "practice, cf. DoE wiring regulations 2020 (docs/uae-requirements)"
+status = "default"
+
+[values."electrical.rcd_zones_min"]
+value = 2
+unit = "count"
+description = "RCD zones per final board (cf. EL-119)"
+source = "practice, cf. DoE wiring regulations 2020 (docs/uae-requirements)"
+status = "default"
+
+[values."electrical.rcd_sockets_ma"]
+value = 30
+unit = "count"
+description = "RCD rating for sockets, wet, kitchen, outdoor (cf. EL-037)"
+source = "practice, cf. DoE wiring regulations 2020 (docs/uae-requirements)"
+status = "default"
+
+[values."electrical.rcd_lighting_ma"]
+value = 100
+unit = "count"
+description = "RCD rating for lighting and AC (cf. EL-038)"
+source = "practice, cf. DoE wiring regulations 2020 (docs/uae-requirements)"
+status = "default"
+
+[values."electrical.demand_min_w_m2"]
+value = 30
+unit = "count"
+description = "Domestic demand benchmark, low (cf. EL-117)"
+source = "practice, cf. DoE wiring regulations 2020 (docs/uae-requirements)"
+status = "default"
+
+[values."electrical.demand_max_w_m2"]
+value = 80
+unit = "count"
+description = "Domestic demand benchmark, high (cf. EL-117)"
+source = "practice, cf. DoE wiring regulations 2020 (docs/uae-requirements)"
+status = "default"
+
+[values."electrical.sockets_bedroom"]
+value = 3
+unit = "count"
+description = "Minimum double sockets in a bedroom (cf. EL-083)"
+source = "practice, cf. DoE wiring regulations 2020 (docs/uae-requirements)"
+status = "default"
+
+[values."electrical.sockets_living"]
+value = 4
+unit = "count"
+description = "Minimum double sockets in lounge, dining, majlis (cf. EL-083)"
+source = "practice, cf. DoE wiring regulations 2020 (docs/uae-requirements)"
+status = "default"
+
+[values."electrical.sockets_hall"]
+value = 1
+unit = "count"
+description = "Minimum double sockets in a hall or corridor (cf. EL-083)"
+source = "practice, cf. DoE wiring regulations 2020 (docs/uae-requirements)"
+status = "default"
+
+[values."electrical.sockets_kitchen"]
+value = 2
+unit = "count"
+description = "Minimum double sockets in a kitchen before worktop length (cf. EL-084)"
+source = "practice, cf. DoE wiring regulations 2020 (docs/uae-requirements)"
+status = "default"
+
+[values."electrical.socket_sink_m"]
+value = 1
+unit = "m"
+description = "Socket to sink distance (cf. EL-078)"
+source = "practice, cf. DoE wiring regulations 2020 (docs/uae-requirements)"
+status = "default"
+
+[values."electrical.switch_sink_m"]
+value = 2
+unit = "m"
+description = "Kitchen switch to sink distance (cf. EL-087)"
+source = "practice, cf. DoE wiring regulations 2020 (docs/uae-requirements)"
+status = "default"
+
+[values."electrical.cat6_max_m"]
+value = 90
+unit = "m"
+description = "Cat6 permanent link length (practice)"
+source = "practice, cf. DoE wiring regulations 2020 (docs/uae-requirements)"
+status = "default"
+
+[values."fire.smoke_radius_m"]
+value = 7.5
+unit = "m"
+description = "Smoke detector coverage radius (practice)"
+source = "practice, cf. DoE wiring regulations 2020 (docs/uae-requirements)"
+status = "default"
+
+[values."fire.heat_radius_m"]
+value = 5.3
+unit = "m"
+description = "Heat detector coverage radius (practice)"
+source = "practice, cf. DoE wiring regulations 2020 (docs/uae-requirements)"
+status = "default"
+
+[values."fire.call_point_max_m"]
+value = 30
+unit = "m"
+description = "Walking distance to a manual call point (practice)"
+source = "practice, cf. DoE wiring regulations 2020 (docs/uae-requirements)"
+status = "default"
+
+[values."electrical.ampacity.1_5"]
+value = 14
+unit = "count"
+description = "Current rating of a 1.5 mm2 PVC two-core copper cable in conduit at 30 C (reference method, cf. EL-105)"
+source = "practice, cf. EL-105"
+status = "default"
+
+[values."electrical.ampacity.2_5"]
+value = 18.5
+unit = "count"
+description = "Current rating of a 2.5 mm2 PVC two-core copper cable in conduit at 30 C (reference method, cf. EL-105)"
+source = "practice, cf. EL-105"
+status = "default"
+
+[values."electrical.ampacity.4"]
+value = 25
+unit = "count"
+description = "Current rating of a 4 mm2 PVC two-core copper cable in conduit at 30 C (reference method, cf. EL-105)"
+source = "practice, cf. EL-105"
+status = "default"
+
+[values."electrical.ampacity.6"]
+value = 32
+unit = "count"
+description = "Current rating of a 6 mm2 PVC two-core copper cable in conduit at 30 C (reference method, cf. EL-105)"
+source = "practice, cf. EL-105"
+status = "default"
+
+[values."electrical.ampacity.10"]
+value = 43
+unit = "count"
+description = "Current rating of a 10 mm2 PVC two-core copper cable in conduit at 30 C (reference method, cf. EL-105)"
+source = "practice, cf. EL-105"
+status = "default"
+
+[values."electrical.ampacity.16"]
+value = 57
+unit = "count"
+description = "Current rating of a 16 mm2 PVC two-core copper cable in conduit at 30 C (reference method, cf. EL-105)"
+source = "practice, cf. EL-105"
+status = "default"
+
+[values."electrical.ampacity.25"]
+value = 75
+unit = "count"
+description = "Current rating of a 25 mm2 PVC two-core copper cable in conduit at 30 C (reference method, cf. EL-105)"
+source = "practice, cf. EL-105"
+status = "default"
+
+[values."electrical.ampacity.35"]
+value = 92
+unit = "count"
+description = "Current rating of a 35 mm2 PVC two-core copper cable in conduit at 30 C (reference method, cf. EL-105)"
+source = "practice, cf. EL-105"
+status = "default"
