@@ -432,16 +432,20 @@ impl BuildOutput {
         // Preliminary services report (networks and checks; not for construction).
         let report = out.join("services.json");
         match self.building.as_ref().filter(|b| !b.systems.is_empty()) {
-            Some(b) => write_atomic(
-                &report,
-                &serde_json::to_vec_pretty(&serde_json::json!({
-                    "status": vastu_services::PRELIMINARY,
-                    "note": vastu_services::NOT_FOR_CONSTRUCTION,
-                    "systems": vastu_services::checks::summary(b),
-                    "findings": vastu_services::check(b, &vastu_rules::generic_pack()),
-                    "networks": b.systems,
-                }))?,
-            )?,
+            Some(b) => {
+                let root = out.parent().and_then(Path::parent).unwrap_or(out);
+                let pack = vastu_rules::load_named(root, &b.rule_packs);
+                write_atomic(
+                    &report,
+                    &serde_json::to_vec_pretty(&serde_json::json!({
+                        "status": vastu_services::PRELIMINARY,
+                        "note": vastu_services::NOT_FOR_CONSTRUCTION,
+                        "systems": vastu_services::checks::summary(b),
+                        "findings": vastu_services::check(b, &pack),
+                        "networks": b.systems,
+                    }))?,
+                )?
+            }
             None if report.exists() => fs::remove_file(&report)?,
             None => {}
         }
