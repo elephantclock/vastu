@@ -164,6 +164,56 @@
 - Fix: Add [[level]], [[wall]] and related building tables, or draw a world that has a building.
 - Example: `vastu drawings on a scenery-only world`
 
+## E-ELE
+
+### E-ELE-001 — Circuit or board overloaded
+
+- Cause: A circuit protective device is below the circuit design current, or a board incomer or the main incomer is below its diversified demand. Preliminary: requires MEP engineer design and stamp.
+- Fix: Raise the protective device and cable, split the circuit, or move load to another board.
+- Example: `c_ground_sockets_1 carries 31 A on a 20 A device`
+
+### E-ELE-002 — No cable size fits the circuit
+
+- Cause: No standard cable size meets the rating, derating and voltage-drop limits of the circuit (cable at least 1.15 times the device rating, DoE EL-102).
+- Fix: Shorten the run, split the circuit or lower the device rating.
+- Example: `c_ev_charger needs more than 35 mm2`
+
+### E-ELE-003 — Voltage drop above 4 percent
+
+- Cause: Voltage drop from the connection point to the end of a final circuit, including its sub-main share, exceeds the 4 percent limit (DoE EL-100).
+- Fix: Use a larger cable, shorten the run or move the board closer to the load.
+- Example: `c_service_sockets drops 4.6 %`
+
+### E-ELE-004 — RCD grouping wrong
+
+- Cause: A final board needs at least 2 RCD zones, at most 9 circuits per RCD and a 30 mA RCD on sockets, wet areas, kitchens and outdoors (DoE EL-118 to EL-121).
+- Fix: Group the circuits into at least two RCD zones of 9 circuits or fewer.
+- Example: `db_ground has 1 RCD zone`
+
+### E-ELE-005 — Spare ways below 10 percent
+
+- Cause: A board must keep at least 10 percent of its ways spare (DoE EL-122), and cannot hold more circuits than ways.
+- Fix: Use a board with more ways or fewer circuits.
+- Example: `db_first has 36 ways, 34 used`
+
+### E-ELE-007 — Too few sockets in room
+
+- Cause: A room has fewer double-socket equivalents than the minimum for its type (DoE EL-083, EL-084).
+- Fix: Add sockets to the room.
+- Example: `bedroom_2 has 2 of 3 double sockets`
+
+### E-ELE-008 — Socket or switch in a wet room or near a sink
+
+- Cause: A switch or socket stands in a bathroom or WC (EL-076, EL-087), a socket is within 1 m of a sink (EL-078) or a kitchen switch is within 2 m of the sink (EL-087).
+- Fix: Move the device or use a ceiling pull-cord or an outside switch.
+- Example: `sw_kitchen_1 is 1.2 m from the kitchen sink`
+
+### E-ELE-010 — Fire or emergency circuit not segregated
+
+- Cause: Fire alarm and emergency circuits must be outside RCD protection (EL-045) and run in PH 120 or MICC cable (EL-098, EL-099).
+- Fix: Move the circuit out of the RCD zones and give it PH 120 cable.
+- Example: `c_ground_emergency is in an RCD zone`
+
 ## E-ENV
 
 ### E-ENV-001 — Cannot read world
@@ -209,6 +259,26 @@
 - Cause: The exporter could not write its destination.
 - Fix: Choose a writable destination with enough free space.
 - Example: `Cannot create world.glb`
+
+## E-FIR
+
+### E-FIR-001 — Room without required detector
+
+- Cause: A room that needs a smoke detector (bedroom, corridor, living room, majlis, stair, store) or a heat detector (kitchen, laundry) has none, or has the wrong type (practice, VILLA-SPEC 5.8).
+- Fix: Add a detector of the right type in the room.
+- Example: `kitchen has no heat detector`
+
+### E-FIR-002 — Detector coverage gap
+
+- Cause: A point of a room is farther from the nearest detector than the practice radius (7.5 m smoke, 5.3 m heat).
+- Fix: Add a detector near the uncovered part of the room.
+- Example: `point 8.1 m from the nearest smoke detector in hall_g`
+
+### E-FIR-003 — No manual call point at the entrance
+
+- Cause: A manual call point is expected at the entrance, and a sounder on every floor with detectors (practice).
+- Fix: Add a manual call point by the entrance and a sounder per floor.
+- Example: `no call point in the foyer`
 
 ## E-GEOM
 
@@ -790,6 +860,26 @@
 - Fix: Rebuild with a writable cache directory.
 - Example: `A truncated .bin file`
 
+## W-ELE
+
+### W-ELE-006 — Circuit device not connected
+
+- Cause: A device of a circuit has no cable route to its board, or a power device sits on no circuit.
+- Fix: Add the device to a circuit or add a shaft or riser the router can use.
+- Example: `s_foyer_1 is on no circuit`
+
+### W-ELE-009 — Demand outside the benchmark
+
+- Cause: The diversified maximum demand per floor area is outside the 30 to 80 W/m2 domestic benchmark (DoE EL-117). It is a sanity warning only.
+- Fix: Check the load schedule and diversity factors.
+- Example: `12 W/m2`
+
+### W-ELE-011 — Data run too long
+
+- Cause: A Cat6 home run from the ELV rack exceeds 90 m (practice) or has no route.
+- Fix: Add a secondary rack or move the rack.
+- Example: `dp_master is 96 m from the rack`
+
 ## W-EXPORT
 
 ### W-EXPORT-001 — Texture skipped
@@ -811,6 +901,14 @@
 - Cause: Both build.toml and world.toml exist. Vastu uses build.toml and ignores world.toml.
 - Fix: Delete or rename world.toml so only build.toml remains.
 - Example: `build.toml and world.toml in one directory`
+
+## W-FIR
+
+### W-FIR-004 — Fire alarm loop not closed
+
+- Cause: The detection circuit should be a Class A loop (out and back by a different route). The return shares segments with the outgoing route or is missing.
+- Fix: Add a shaft or riser that gives a second route, or accept a tee and report it.
+- Example: `return shares 40 percent of the outgoing route`
 
 ## W-FLOAT
 

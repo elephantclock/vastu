@@ -25,7 +25,11 @@ pub mod checks;
 mod connect;
 pub mod drainage;
 pub mod electrical;
+mod electrical_route;
+mod electrical_rules;
+pub mod electrical_size;
 pub mod fire;
+mod fire_loop;
 pub mod hvac;
 pub mod plumbing;
 pub mod router;
@@ -70,6 +74,8 @@ impl Finding {
 pub struct ServicesOutput {
     /// Every system of the building, in order; explicit systems are returned unchanged.
     pub systems: Vec<System>,
+    /// Final circuits with their cable walks (`Circuit.route`) filled (electrical).
+    pub circuits: Vec<vastu_bim::Circuit>,
     /// Routing findings (unreachable terminals, shallow voids). [`check`] repeats the
     /// network-level ones on the result.
     pub findings: Vec<Finding>,
@@ -87,6 +93,7 @@ pub fn design(
 ) -> ServicesOutput {
     let mut out = ServicesOutput {
         systems: building.systems.clone(),
+        circuits: building.circuits.clone(),
         findings: Vec::new(),
     };
     if !building.systems.iter().any(|s| s.auto) {
@@ -97,6 +104,14 @@ pub fn design(
     for system in out.systems.iter_mut().filter(|s| s.auto) {
         let list = assigned.get(&system.id).cloned().unwrap_or_default();
         router::route(building, &space, pack, system, &list, &mut out.findings);
+        // Electrical/fire (w22): close the fire alarm detection circuit into a loop.
+        if system.kind == SystemKind::FireAlarm {
+            fire_loop::add_return(building, &space, pack, system, &mut out.findings);
+        }
+    }
+    // Electrical (w22): route every final circuit from its board.
+    if !building.circuits.is_empty() {
+        out.circuits = electrical_route::route_circuits(building, &space, pack, &mut out.findings);
     }
     out
 }
@@ -105,6 +120,11 @@ pub fn design(
 pub fn apply(building: &mut Building, pack: &RulePack) -> Vec<Finding> {
     let out = design(building, building.structure.as_ref(), pack);
     building.systems = out.systems;
+    if !out.circuits.is_empty() {
+        building.circuits = out.circuits;
+        let report = electrical::analyze(building, pack);
+        electrical::apply_sizes(building, &report);
+    }
     out.findings
 }
 

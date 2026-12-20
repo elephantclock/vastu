@@ -287,6 +287,11 @@ pub fn check(b: &Building, pack: &RulePack) -> Vec<Finding> {
             }
         }
     }
+    // Electrical and fire alarm design checks (w22-electrical): E/W-ELE-*, E/W-FIR-*.
+    if !b.circuits.is_empty() {
+        out.extend(crate::electrical::analyze(b, pack).findings);
+    }
+    out.extend(crate::fire::report(b, pack).findings);
     out
 }
 

@@ -440,6 +440,10 @@ impl BuildOutput {
                     "systems": vastu_services::checks::summary(b),
                     "findings": vastu_services::check(b, &vastu_rules::generic_pack()),
                     "networks": b.systems,
+                    // electrical + fire alarm (w22-electrical)
+                    "electrical": (!b.circuits.is_empty())
+                        .then(|| vastu_services::electrical::analyze(b, &vastu_rules::generic_pack())),
+                    "fire": vastu_services::fire::report(b, &vastu_rules::generic_pack()),
                 }))?,
             )?,
             None if report.exists() => fs::remove_file(&report)?,
