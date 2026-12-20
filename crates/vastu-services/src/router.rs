@@ -39,7 +39,7 @@ const WALL: u32 = 100;
 const RISE: u32 = 50;
 const ENTRY: u32 = 300;
 /// Step that would overlap another service or a column (w24-svc-coord occupancy).
-const OVERLAP: u32 = 2000;
+const OVERLAP: u32 = 5000;
 /// Step inside the clearance to another service.
 const NEAR: u32 = 200;
 /// Extra cost accepted to meet the network at a clear cell.
@@ -401,6 +401,17 @@ impl Router<'_> {
                         || p.cells[c] & (WALL_X | WALL_Y | WALL_ANY) != 0
                         || m[p.offset + c] & (E_X | E_Y | E_V) != 0
                     {
+                        continue;
+                    }
+                    // The elbow from the cell to the element must not pass another drop.
+                    let [cx, cy] = p.centre(c);
+                    let steps = ((cx - at[0]).hypot(cy - at[1]) / 0.05).ceil() as usize;
+                    if (1..steps).any(|k| {
+                        let t = k as f64 / steps as f64;
+                        let (x, y) = (cx + (at[0] - cx) * t, cy + (at[1] - cy) * t);
+                        p.cell(space::lattice(x), space::lattice(y))
+                            .is_some_and(|q| q != c && m[p.offset + q] & E_V != 0)
+                    }) {
                         continue;
                     }
                     let key = (di * di + dj * dj, c);

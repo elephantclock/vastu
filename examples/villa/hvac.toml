@@ -309,7 +309,7 @@ height = 3.0
 id = "rg_hall_f_1"
 room = "hall_f"
 kind = { kind = "diffuser", supply = false, litres_per_s = 142.5 }
-position = [11.07, 17.24]
+position = [11.07, 18.6]
 height = 3.0
 
 [[device]]
