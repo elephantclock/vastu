@@ -3,6 +3,7 @@ use vastu_bim::{Building, ScheduleOf, SheetView};
 use crate::font;
 use crate::ir::*;
 use crate::model::require;
+use crate::services::ServicesData;
 use crate::writers::{self, Map};
 use crate::{DrawError, ScheduleKind, elevation, invalid, plan, schedule, section, site_plan};
 
@@ -217,6 +218,26 @@ impl Sheet {
         revision: &str,
         unverified_rules: &[String],
     ) -> Result<Self, DrawError> {
+        Self::from_building_with(
+            building,
+            definition,
+            date,
+            revision,
+            unverified_rules,
+            &ServicesData::default(),
+        )
+    }
+
+    /// [`Sheet::from_building`] with the services design results (RCD zones, sub-main
+    /// cables) that single-line diagrams and board schedules print.
+    pub fn from_building_with(
+        building: &Building,
+        definition: &vastu_bim::Sheet,
+        date: &str,
+        revision: &str,
+        unverified_rules: &[String],
+        data: &ServicesData,
+    ) -> Result<Self, DrawError> {
         let info = SheetInfo {
             project: building.name.clone(),
             title: definition.title.clone(),
@@ -270,13 +291,47 @@ impl Sheet {
                 };
                 return Self::with_table(info, schedule(building, kind)?);
             }
-            SheetView::ServicesPlan { .. }
-            | SheetView::RiserDiagram { .. }
-            | SheetView::SingleLine { .. }
-            | SheetView::Riser { .. } => {
+            SheetView::ServicesPlan {
+                ref level,
+                ref systems,
+            } => {
                 let mut info = info;
                 info.notes.push(SERVICES_NOTE.into());
-                return Self::new(info, services_placeholder(&definition.view, scale));
+                let view = crate::svc_plan::services_plan(building, level, systems, scale, data)?;
+                return Self::new(info, view);
+            }
+            SheetView::SingleLine { ref board } => {
+                let mut info = info;
+                info.notes.push(SERVICES_NOTE.into());
+                let view = crate::svc_diag::single_line(building, board.as_deref(), scale, data)?;
+                return Self::new(info, view);
+            }
+            SheetView::Riser { ref system } => {
+                let found: Vec<_> = building
+                    .systems
+                    .iter()
+                    .filter(|s| s.id == *system)
+                    .collect();
+                if found.is_empty() {
+                    return Err(invalid(
+                        &definition.id,
+                        format!("unknown system {system:?}"),
+                        "name a system id from the building",
+                    ));
+                }
+                let mut info = info;
+                info.notes.push(SERVICES_NOTE.into());
+                return Self::new(info, crate::svc_diag::riser_view(building, &found, scale)?);
+            }
+            SheetView::RiserDiagram { ref systems } => {
+                let found: Vec<_> = building
+                    .systems
+                    .iter()
+                    .filter(|s| systems.contains(&s.kind))
+                    .collect();
+                let mut info = info;
+                info.notes.push(SERVICES_NOTE.into());
+                return Self::new(info, crate::svc_diag::riser_view(building, &found, scale)?);
             }
         };
         Self::new(info, view)
@@ -433,48 +488,3 @@ fn wrap(value: &str, max: f64, height: f64) -> Option<Vec<String>> {
 
 /// Status note printed on every services sheet.
 pub const SERVICES_NOTE: &str = "Preliminary: requires MEP engineer design and stamp";
-
-/// A framed "not drawn yet" panel for services views whose drawing is a later task, so a
-/// drawing set that lists them still issues instead of failing.
-fn services_placeholder(view: &SheetView, scale: u32) -> View {
-    let what = match view {
-        SheetView::ServicesPlan { level, systems } => {
-            let kinds: Vec<String> = systems.iter().map(|k| format!("{k:?}")).collect();
-            format!("Services plan, level {level}: {}", kinds.join(", "))
-        }
-        SheetView::RiserDiagram { systems } => {
-            let kinds: Vec<String> = systems.iter().map(|k| format!("{k:?}")).collect();
-            format!("Riser diagram: {}", kinds.join(", "))
-        }
-        SheetView::SingleLine { board } => format!(
-            "Single-line diagram: {}",
-            board.as_deref().unwrap_or("whole installation")
-        ),
-        SheetView::Riser { system } => format!("Riser diagram of system {system}"),
-        _ => String::new(),
-    };
-    // Model units at the sheet scale: 5 mm text on paper.
-    let mm = f64::from(scale.max(1)) / 1000.0;
-    let (w, h) = (180.0 * mm, 60.0 * mm);
-    let mut v = View::default();
-    v.push("A-ANNO-TEXT", path(rect([0.0, 0.0], [w, h]), true));
-    for (i, line) in [
-        what.as_str(),
-        "Not drawn yet: services drawings are a later task.",
-        SERVICES_NOTE,
-    ]
-    .into_iter()
-    .enumerate()
-    {
-        v.push(
-            "A-ANNO-TEXT",
-            text(
-                [w / 2.0, h - (15.0 + 15.0 * i as f64) * mm],
-                5.0 * mm,
-                Align::Centre,
-                line,
-            ),
-        );
-    }
-    v
-}

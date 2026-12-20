@@ -161,6 +161,72 @@ fn rule_notes(b: &Building) -> Vec<String> {
     }
 }
 
+/// Board schedules for the single-line sheets: the electrical design with the building's rule
+/// packs. Empty when the building has no circuits (the sheets then read the building).
+fn services_data(root: &Path, b: &Building) -> vastu_draw::ServicesData {
+    use vastu_draw::{BoardData, CircuitData};
+    let pack = vastu_rules::load_named(root, &b.rule_packs);
+    let chambers = if b.systems.is_empty() {
+        Vec::new()
+    } else {
+        vastu_services::report(b, &pack)["drainage"][0]["chambers"]
+            .as_array()
+            .map(|a| {
+                a.iter()
+                    .filter_map(|c| {
+                        Some(vastu_draw::ChamberData {
+                            id: c["id"].as_str()?.to_string(),
+                            cover_m: c["cover_level_m"].as_f64()?,
+                            invert_m: c["invert_level_m"].as_f64()?,
+                        })
+                    })
+                    .collect()
+            })
+            .unwrap_or_default()
+    };
+    if b.circuits.is_empty() {
+        return vastu_draw::ServicesData {
+            boards: Vec::new(),
+            chambers,
+        };
+    }
+    let report = vastu_services::electrical::analyze(b, &pack);
+    let boards = report
+        .boards
+        .iter()
+        .map(|r| BoardData {
+            id: r.id.clone(),
+            level: r.level.clone(),
+            parent: report
+                .single_line
+                .iter()
+                .find(|n| n.board == r.id)
+                .and_then(|n| n.parent.clone()),
+            ways: r.ways,
+            incomer_a: r.incomer_a,
+            submain: r.submain.as_ref().map(|s| (s.cable.clone(), s.length_m)),
+            demand_a: r.demand_a,
+            circuits: r
+                .circuits
+                .iter()
+                .map(|c| CircuitData {
+                    id: c.id.clone(),
+                    way: c.way,
+                    purpose: c.purpose.clone(),
+                    device_a: c.device_a,
+                    rcd: c.rcd.clone(),
+                    cable: c.cable.clone(),
+                    length_m: c.length_m,
+                    design_a: c.design_a,
+                    connected_w: c.connected_w,
+                    devices: c.devices,
+                })
+                .collect(),
+        })
+        .collect();
+    vastu_draw::ServicesData { boards, chambers }
+}
+
 fn draw_problem(world: &str, e: &DrawError) -> core::Diagnostic {
     let (code, node, hint) = match e {
         DrawError::Invalid { location, .. } => (
@@ -256,9 +322,10 @@ pub(super) fn run(o: Options) -> Report {
         picked
     };
     let notes = rule_notes(&building);
+    let data = services_data(root, &building);
     let mut sheets = Vec::new();
     for d in &selected {
-        match Sheet::from_building(&building, d, date, revision, &notes) {
+        match Sheet::from_building_with(&building, d, date, revision, &notes, &data) {
             Ok(s) => sheets.push(s),
             Err(e) => return fail(vec![draw_problem(&o.world, &e)]),
         }

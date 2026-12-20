@@ -805,15 +805,15 @@ fn symbol(
     );
 }
 
-fn circle(centre: Point, radius: f64) -> Shape {
+pub(crate) fn circle(centre: Point, radius: f64) -> Shape {
     Shape::Circle { centre, radius }
 }
 
-fn box_shape(x: f64, y: f64) -> Shape {
+pub(crate) fn box_shape(x: f64, y: f64) -> Shape {
     path(rect([-x, -y], [x, y]), true)
 }
 
-fn fixture_symbol(kind: &FixtureKind) -> (&'static str, Vec<Shape>) {
+pub(crate) fn fixture_symbol(kind: &FixtureKind) -> (&'static str, Vec<Shape>) {
     match kind {
         FixtureKind::Wc => (
             "WC",
@@ -905,20 +905,20 @@ fn device_symbol(kind: &DeviceKind) -> (&'static str, &'static str, Vec<Shape>) 
     }
 }
 
-type Rect = [Point; 2];
+pub(crate) type Rect = [Point; 2];
 
-fn overlaps(a: Rect, b: Rect, margin: f64) -> bool {
+pub(crate) fn overlaps(a: Rect, b: Rect, margin: f64) -> bool {
     a[0][0] < b[1][0] + margin
         && b[0][0] < a[1][0] + margin
         && a[0][1] < b[1][1] + margin
         && b[0][1] < a[1][1] + margin
 }
 
-fn grow([lo, hi]: Rect, by: f64) -> Rect {
+pub(crate) fn grow([lo, hi]: Rect, by: f64) -> Rect {
     [sub(lo, [by; 2]), add(hi, [by; 2])]
 }
 
-fn text_rect(t: &Text) -> Rect {
+pub(crate) fn text_rect(t: &Text) -> Rect {
     let w = crate::font::width(&t.value, t.height);
     let [lo, hi] = match t.align {
         Align::Left => [[0.0, -0.3 * t.height], [w, 1.1 * t.height]],
