@@ -14,7 +14,7 @@
 <p align="center">
   <img alt="status" src="https://img.shields.io/badge/status-early-C29B40">
   <img alt="language" src="https://img.shields.io/badge/100%25-Rust-2D3628">
-  <img alt="license" src="https://img.shields.io/badge/license-MIT%20%2F%20Apache--2.0-913D3D">
+  <img alt="license" src="https://img.shields.io/badge/license-PolyForm%20Noncommercial-913D3D">
   <img alt="agents welcome" src="https://img.shields.io/badge/AI%20agents-welcome-C06E3F">
 </p>
 
@@ -26,9 +26,9 @@ Your AI agent describes a building as text. Vastu turns it into everything neede
 
 > **Vastu output is not for construction.** Drawings, models and quantities need review and stamping by a licensed engineer. Rule packs are advisory and unverified; no code compliance is claimed.
 
-<p align="center"><a href="https://www.elephantclock.ae/vastu/assets/villa-film.mp4"><img src="site/assets/villa-hero.jpg" alt="Play the film: the example UAE villa built stage by stage, then a walk through its rooms, rendered by Vastu" width="100%"></a></p>
+<p align="center"><a href="https://www.elephantclock.ae/vastu/assets/villa-film.mp4"><img src="site/assets/villa-film-poster.jpg" alt="Play the film: the example UAE villa built stage by stage, then a walk through its rooms, rendered by Vastu" width="100%"></a></p>
 
-<p align="center"><b><a href="https://www.elephantclock.ae/vastu/assets/villa-film.mp4">▶ Watch the film (2 min 49 s)</a></b>: the villa built stage by stage from bare plot to landscaping, then a walk through its rooms. Every frame is rendered by Vastu from one text file.</p>
+<p align="center"><b><a href="https://www.elephantclock.ae/vastu/assets/villa-film.mp4">▶ Watch the film (1 min 22 s, narrated)</a></b>: the villa built stage by stage from bare plot to landscaping, then a walk through its rooms. Every frame is rendered by Vastu from one text file.</p>
 
 ## Built for AI agents
 
@@ -236,7 +236,7 @@ Details: **[CONTRIBUTING.md](CONTRIBUTING.md)**. Questions and ideas: **[Discuss
 
 ## License
 
-Dual-licensed under **MIT** or **Apache-2.0**, at your option. Contributions are accepted under the same terms.
+Vastu is **source-available** under the [PolyForm Noncommercial License 1.0.0](LICENSE): free for personal, study, research and non-profit use. **Commercial use needs a commercial licence** from ElephantClock Technology; see [COMMERCIAL.md](COMMERCIAL.md) or write to info@elephantclock.ae. Contributions are accepted under the [Contributor License Agreement](CLA.md). Versions published before 21 December 2026 were released under MIT or Apache-2.0 and keep those terms. Third-party code keeps its own licence (see `crates/vastu-core/src/blake3.rs` and `crates/vastu-draw/HERSHEY-LICENSE`).
 
 ---
 

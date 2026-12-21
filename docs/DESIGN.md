@@ -517,7 +517,7 @@ About 8–10 weeks calendar for 10 agents at about 16 effective hours/day, i.e. 
 | D2 | Texture compression | **Pure Rust:** KTX2 container, BCn via a pure-Rust encoder (e.g. `texpresso`). Mobile formats (ETC2/ASTC) get a **new pure-Rust encoder** (work item). Supercompression uses pure-Rust codecs (e.g. `lz4_flex`, `miniz_oxide`) until a pure-Rust Zstd/Basis encoder exists. |
 | D3 | Replay video | In-viewer HTML timelapse + PNG frames by default. **MP4/WebM via pure-Rust AV1 (`rav1e`) + a pure-Rust muxer.** No ffmpeg dependency. |
 | D4 | Material library | Ship a small core set (~150 MB) in the repo; fetch extras once with checksums. |
-| D5 | Project licence | MIT/Apache-2.0 dual licence. |
+| D5 | Project licence | PolyForm Noncommercial 1.0.0 with commercial licences from ElephantClock (from 21 December 2026; MIT/Apache-2.0 before). Dependencies stay permissive. |
 | D6 | Name | **Vastu** for the tool (CLI `vastu`, crates `vastu-*`); **Mestri** for the builder agent that drives it (§3.1). |
 
 ### 19.1 "Pure Rust" in practice

@@ -9,6 +9,9 @@ Thank you for helping build Vastu. This project is designed so that **people wor
 - **Hardware:** run the GPU/phone test suite on devices we don't have (NVIDIA/AMD GPUs, Android/iOS phones).
 - **Reference art:** approve or critique "beautiful by default" reference frames.
 
+## Licence and CLA
+Vastu is source-available under the PolyForm Noncommercial License, and ElephantClock offers commercial licences ([COMMERCIAL.md](COMMERCIAL.md)). To keep that possible, every contribution is made under the [Contributor License Agreement](CLA.md): you keep your copyright and grant ElephantClock the right to distribute your contribution under these and commercial terms. Tick the CLA box in the pull request.
+
 ## Workflow
 1. **Find work:** issues labelled [`agent-ready`](https://github.com/elephantclock/vastu/issues?q=is%3Aopen+label%3Aagent-ready) have a clear scope, files to touch and acceptance criteria. `good-first-issue` marks small ones.
 2. **Claim it:** comment on the issue. Claims lapse after 7 days without a PR or an update.

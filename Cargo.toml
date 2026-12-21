@@ -5,7 +5,7 @@ members = ["crates/*"]
 [workspace.package]
 version = "0.0.1"
 edition = "2024"
-license = "MIT OR Apache-2.0"
+license = "LicenseRef-PolyForm-Noncommercial-1.0.0"
 repository = "https://github.com/elephantclock/vastu"
 rust-version = "1.88"
 

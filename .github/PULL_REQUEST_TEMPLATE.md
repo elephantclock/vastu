@@ -6,6 +6,9 @@ Closes #
 - [ ] New error paths have codes + fix hints + tests
 - [ ] Preview images attached (if rendering changed)
 
+## Contributor License Agreement
+- [ ] I agree to the [CLA](../CLA.md) for this contribution.
+
 ## AI assistance
 Agent/model used (e.g. "Gemini CLI", "Claude Code", "Copilot", "Qwen Code", "none"):
 I reviewed and understand every change: [ ]
