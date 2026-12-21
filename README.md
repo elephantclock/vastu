@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <a href="https://elephantclock.github.io/vastu/"><b>Website</b></a> ·
+  <a href="https://www.elephantclock.ae/vastu/"><b>Website</b></a> ·
   <a href="docs/DESIGN.md"><b>Design</b></a> ·
   <a href="docs/ROADMAP.md"><b>Roadmap</b></a> ·
   <a href="https://github.com/users/elephantclock/projects/1"><b>Project board</b></a> ·
@@ -26,9 +26,9 @@ Your AI agent describes a building as text. Vastu turns it into everything neede
 
 > **Vastu output is not for construction.** Drawings, models and quantities need review and stamping by a licensed engineer. Rule packs are advisory and unverified; no code compliance is claimed.
 
-<p align="center"><a href="https://elephantclock.github.io/vastu/assets/villa-film.mp4"><img src="site/assets/villa-hero.jpg" alt="Play the film: the example UAE villa built stage by stage, then a walk through its rooms, rendered by Vastu" width="100%"></a></p>
+<p align="center"><a href="https://www.elephantclock.ae/vastu/assets/villa-film.mp4"><img src="site/assets/villa-hero.jpg" alt="Play the film: the example UAE villa built stage by stage, then a walk through its rooms, rendered by Vastu" width="100%"></a></p>
 
-<p align="center"><b><a href="https://elephantclock.github.io/vastu/assets/villa-film.mp4">▶ Watch the film (2 min 49 s)</a></b>: the villa built stage by stage from bare plot to landscaping, then a walk through its rooms. Every frame is rendered by Vastu from one text file.</p>
+<p align="center"><b><a href="https://www.elephantclock.ae/vastu/assets/villa-film.mp4">▶ Watch the film (2 min 49 s)</a></b>: the villa built stage by stage from bare plot to landscaping, then a walk through its rooms. Every frame is rendered by Vastu from one text file.</p>
 
 ## Built for AI agents
 
