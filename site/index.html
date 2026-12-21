@@ -33,6 +33,21 @@
   <script>if (location.hostname.endsWith('github.io')) location.replace('https://www.elephantclock.ae/vastu/' + location.hash);</script>
   <link rel="icon" href="assets/vastu-mark.svg" type="image/svg+xml">
   <link rel="stylesheet" href="style.css">
+  <!-- Clarity tracking code for https://elephantclock.ae/ (same project as the main site) -->
+  <script type="text/javascript">
+    /* Microsoft Clarity - deferred until first user interaction (or 10s) to avoid load-time cost; only on elephantclock.ae */
+    (function(w,d,id){
+      if(!/(^|\.)elephantclock\.ae$/.test(w.location.hostname))return;
+      w.clarity=w.clarity||function(){(w.clarity.q=w.clarity.q||[]).push(arguments)};
+      var done=false,evts=["mousemove","touchstart","scroll","keydown","click"];
+      function go(){if(done)return;done=true;
+        var t=d.createElement("script");t.async=1;t.src="https://www.clarity.ms/tag/"+id+"?ref=bwt";
+        var s=d.getElementsByTagName("script")[0];s.parentNode.insertBefore(t,s);
+        evts.forEach(function(e){w.removeEventListener(e,go)});clearTimeout(tm);}
+      evts.forEach(function(e){w.addEventListener(e,go,{once:true,passive:true})});
+      var tm=setTimeout(go,10000);
+    })(window,document,"x3xp2q93jg");
+  </script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
